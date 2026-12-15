@@ -1,0 +1,232 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--
+        Doudi Launcher theme, built on the Americas Launcher design system:
+        dark flat surfaces, one blue accent for the main action, grey tonal buttons,
+        radius 8 for controls and 16 for cards.
+    -->
+
+    <FontFamily x:Key="Font.Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
+    <FontFamily x:Key="Font.Display">Segoe UI Variable Display, Segoe UI</FontFamily>
+
+    <!-- Surfaces -->
+    <SolidColorBrush x:Key="Surface.Window" Color="#101014" />
+    <SolidColorBrush x:Key="Surface.Sidebar" Color="#121216" />
+    <SolidColorBrush x:Key="Surface.Card" Color="#1C1C21" />
+    <SolidColorBrush x:Key="Surface.CardHover" Color="#202026" />
+    <SolidColorBrush x:Key="Surface.Elevated" Color="#2A2A30" />
+
+    <!-- Borders -->
+    <SolidColorBrush x:Key="Border.Card" Color="#26262C" />
+    <SolidColorBrush x:Key="Border.CardHover" Color="#38383F" />
+    <SolidColorBrush x:Key="Border.Divider" Color="#222227" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="Text.Primary" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Text.Secondary" Color="#C7C7CF" />
+    <SolidColorBrush x:Key="Text.Muted" Color="#A3A3AD" />
+    <SolidColorBrush x:Key="Text.OnHero" Color="#0B0B0E" />
+
+    <!-- Accent -->
+    <SolidColorBrush x:Key="Accent.Hero" Color="#26BBFF" />
+    <SolidColorBrush x:Key="Accent.Blue" Color="#0F7BD8" />
+    <SolidColorBrush x:Key="Accent.Soft" Color="#12324A" />
+    <SolidColorBrush x:Key="Accent.Stop" Color="#E5484D" />
+
+    <!-- Hero banner: dark wash from the bottom-left, so the text stays readable -->
+    <LinearGradientBrush x:Key="HeroScrim" StartPoint="0,1" EndPoint="0.85,0.05">
+        <GradientStop Color="#F5101014" Offset="0" />
+        <GradientStop Color="#E6101014" Offset="0.3" />
+        <GradientStop Color="#8C101014" Offset="0.55" />
+        <GradientStop Color="#26101014" Offset="0.8" />
+        <GradientStop Color="#00101014" Offset="1" />
+    </LinearGradientBrush>
+
+    <!-- Status -->
+    <SolidColorBrush x:Key="Status.Success" Color="#4ADE80" />
+    <SolidColorBrush x:Key="Status.Warning" Color="#F0C850" />
+    <SolidColorBrush x:Key="Status.Danger" Color="#F87171" />
+    <SolidColorBrush x:Key="Status.Idle" Color="#A3A3AD" />
+
+    <!-- One game in the sidebar. -->
+    <Style x:Key="GameRow" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Surface.Card}" />
+        <Setter Property="CornerRadius" Value="10" />
+        <Setter Property="Padding" Value="12,9" />
+        <Setter Property="Cursor" Value="Hand" />
+    </Style>
+
+    <!-- ================================ Buttons ================================ -->
+
+    <Style x:Key="HeroButton" TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Accent.Hero}" />
+        <Setter Property="Foreground" Value="{StaticResource Text.OnHero}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="42" />
+        <Setter Property="Padding" Value="16,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid SnapsToDevicePixels="True">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        </Border>
+                        <Border x:Name="Hover" Background="#14FFFFFF" CornerRadius="8" Opacity="0"
+                                IsHitTestVisible="False" />
+                        <Border x:Name="Press" Background="#29000000" CornerRadius="8" Opacity="0"
+                                IsHitTestVisible="False" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Hover" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Press" Property="Opacity" Value="1" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.4" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="TonalButton" TargetType="Button" BasedOn="{StaticResource HeroButton}">
+        <Setter Property="Background" Value="{StaticResource Surface.Elevated}" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Height" Value="38" />
+    </Style>
+
+    <!-- The main button in red, for Stop. -->
+    <Style x:Key="StopButton" TargetType="Button" BasedOn="{StaticResource HeroButton}">
+        <Setter Property="Background" Value="{StaticResource Accent.Stop}" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+    </Style>
+
+    <!-- ================================ Text box ================================ -->
+
+    <Style TargetType="TextBox">
+        <Setter Property="Background" Value="#16161A" />
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+        <Setter Property="CaretBrush" Value="{StaticResource Text.Primary}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Border.Card}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12,0" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="8">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Border.CardHover}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Accent.Hero}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.5" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ================================= Card ================================= -->
+
+    <Style x:Key="PortCard" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource Surface.Card}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Border.Card}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Padding" Value="20" />
+        <Setter Property="Margin" Value="0,0,16,16" />
+        <Setter Property="Width" Value="220" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Surface.CardHover}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Border.CardHover}" />
+            </Trigger>
+            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter Property="BorderBrush" Value="{StaticResource Accent.Hero}" />
+                <Setter Property="Background" Value="{StaticResource Surface.CardHover}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- The Add port tile sits in the port grid and looks like a card -->
+    <Style x:Key="AddPortCard" TargetType="Border">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{StaticResource Border.Card}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="16" />
+        <Setter Property="Margin" Value="0,0,16,16" />
+        <Setter Property="Width" Value="220" />
+        <Setter Property="Height" Value="200" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{StaticResource Surface.Card}" />
+                <Setter Property="BorderBrush" Value="{StaticResource Accent.Hero}" />
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ============================ Context menu ============================= -->
+
+    <Style TargetType="ContextMenu">
+        <Setter Property="Background" Value="{StaticResource Surface.Card}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{StaticResource Border.Card}"
+                            BorderThickness="1" CornerRadius="10" Padding="4">
+                        <StackPanel IsItemsHost="True" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="MenuItem">
+        <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="MenuItem">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="6" Padding="{TemplateBinding Padding}"
+                            MinWidth="120">
+                        <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Surface.Elevated}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

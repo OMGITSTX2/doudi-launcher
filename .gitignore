@@ -1,0 +1,20 @@
+# Build output
+src/bin/
+src/obj/
+Doudi Launcher/
+
+# Launcher state (port list, logs)
+data/
+
+# Temp screenshots used while working
+shot*.png
+shot*.jpg
+shot-small.jpg
+icon-preview.png
+
+# The app ships no pictures: game art and the icon preview stay out of git
+data/artwork/
+
+# Editor files
+.vs/
+*.user

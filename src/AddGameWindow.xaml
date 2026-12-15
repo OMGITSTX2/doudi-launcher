@@ -1,0 +1,77 @@
+<Window x:Class="DoudiLauncher.AddGameWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Add game"
+        Height="410" Width="660"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{StaticResource Surface.Window}"
+        Foreground="{StaticResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Add a game" FontFamily="{StaticResource Font.Display}"
+                   FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" />
+
+        <!-- Folder -->
+        <TextBlock Grid.Row="1" Text="Game folder" FontSize="12"
+                   Foreground="{StaticResource Text.Muted}" Margin="0,16,0,6" />
+        <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="FolderBox" Height="38" VerticalContentAlignment="Center"
+                     ToolTip="The folder that holds the game files." />
+            <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click"
+                    Style="{StaticResource TonalButton}" Width="110" Margin="10,0,0,0" />
+        </Grid>
+
+        <!-- Name and artwork -->
+        <Grid Grid.Row="3" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Name in the sidebar" FontSize="12" Foreground="{StaticResource Text.Muted}" />
+                <TextBox x:Name="NameBox" Height="38" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Bottom">
+                <TextBlock Text="Artwork (optional)" FontSize="12" Foreground="{StaticResource Text.Muted}" />
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button Content="Choose picture" Click="ChooseArt_Click"
+                            Style="{StaticResource TonalButton}" Width="130" />
+                    <Button Content="Clear" Click="ClearArt_Click"
+                            Style="{StaticResource TonalButton}" Width="70" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <TextBlock Grid.Row="4" x:Name="StatusText"
+                   Text="Pick the game folder. The exe is not guessed: the first time you press Play, the launcher opens a file browser in the game folder. The ports already in the folder show after you add the game. The picture is your own file; the app ships no game pictures."
+                   FontSize="12" Foreground="{StaticResource Text.Muted}" TextWrapping="Wrap"
+                   Margin="0,14,0,0" VerticalAlignment="Top" />
+
+        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="FolderOfGamesButton" Content="Add every game in a folder" Click="AddFolderOfGames_Click"
+                    Style="{StaticResource TonalButton}" Width="210"
+                    ToolTip="Adds each game folder it finds. You pick each exe on the first Play." />
+            <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="100" Margin="10,0,0,0" />
+            <Button x:Name="AddButton" Content="Add game" Click="Add_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="140" Margin="10,0,0,0" />
+        </StackPanel>
+    </Grid>
+</Window>

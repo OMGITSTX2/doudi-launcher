@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DoudiLauncher</AssemblyName>
+    <RootNamespace>DoudiLauncher</RootNamespace>
+    <!-- Shown under the app name in the sidebar. -->
+    <Version>2.1.4</Version>
+    <!-- The private build uses the private icon when it is there. The public build has only the doodle. -->
+    <IconFile Condition="Exists('Assets\DoudiIcon.private.ico')">Assets\DoudiIcon.private.ico</IconFile>
+    <IconFile Condition="'$(IconFile)' == ''">Assets\DoudiIcon.ico</IconFile>
+    <ApplicationIcon>$(IconFile)</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The app ships no game pictures. A game uses the picture the user picks. -->
+    <Resource Include="Assets\DoudiIcon.png" />
+    <Resource Include="Assets\DoudiIcon.private.png" Condition="Exists('Assets\DoudiIcon.private.png')" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,186 @@
+<Window x:Class="DoudiLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:svc="clr-namespace:DoudiLauncher.Services"
+        Title="Doudi Launcher"
+        Height="780" Width="1280" MinHeight="600" MinWidth="980"
+        Background="{StaticResource Surface.Window}"
+        Foreground="{StaticResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True"
+        WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+        <svc:RoundedClipConverter x:Key="RoundedClip" />
+
+        <!-- One port card. Built in code so the Add port tile can sit in the same grid. -->
+        <DataTemplate x:Key="PortCardTemplate">
+            <Border Style="{StaticResource PortCard}" Height="200" Cursor="Hand"
+                    MouseLeftButtonUp="PortCard_Click">
+                <Border.ContextMenu>
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                        <MenuItem Header="Remove" Click="RemovePort_Click" Tag="{Binding}"
+                                  ToolTip="Remove from this list. The files stay on disk." />
+                    </ContextMenu>
+                </Border.ContextMenu>
+
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Bottom">
+                        <Button Click="Launch_Click" IsEnabled="{Binding CanLaunch}">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource HeroButton}">
+                                    <Setter Property="Content" Value="{Binding MainLabel}" />
+                                    <Setter Property="ToolTip" Value="{Binding MainToolTip}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+                                            <Setter Property="Content" Value="Stop" />
+                                            <Setter Property="ToolTip" Value="Close the port." />
+                                            <Setter Property="Background" Value="{StaticResource Accent.Stop}" />
+                                            <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button Content="Launch launcher" Click="LaunchLauncher_Click"
+                                Style="{StaticResource TonalButton}" Margin="0,8,0,0"
+                                Visibility="{Binding ShowLauncherButton, Converter={StaticResource BoolToVis}}"
+                                ToolTip="Start the port's own launcher window." />
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Top">
+                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Font.Display}"
+                                   FontSize="19" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Text.Primary}"
+                                   TextTrimming="CharacterEllipsis" />
+                        <TextBlock Text="{Binding Status}" FontSize="12"
+                                   Foreground="{StaticResource Text.Muted}" Margin="0,6,0,0"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============================== Sidebar ============================== -->
+        <Border Grid.Column="0" Background="{StaticResource Surface.Sidebar}"
+                BorderBrush="{StaticResource Border.Divider}" BorderThickness="0,0,1,0">
+            <Grid Margin="20,22,20,20">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0">
+                    <Border Width="72" Height="72" CornerRadius="18" HorizontalAlignment="Left"
+                            RenderOptions.BitmapScalingMode="HighQuality">
+                        <Border.Background>
+                            <ImageBrush ImageSource="{Binding AppIcon}" Stretch="UniformToFill" />
+                        </Border.Background>
+                    </Border>
+
+                    <TextBlock Text="Doudi Launcher" FontFamily="{StaticResource Font.Display}"
+                               FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}"
+                               Margin="0,16,0,0" />
+                    <TextBlock x:Name="VersionText" Text="{Binding AppVersion}" FontSize="11"
+                               Foreground="{StaticResource Text.Muted}" Margin="0,4,0,0" />
+                    <Border Height="1" Background="{StaticResource Border.Divider}" Margin="0,14,0,0" />
+
+                    <TextBlock Text="Play" FontSize="11" Foreground="{StaticResource Text.Muted}"
+                               Margin="4,18,0,0" />
+                </StackPanel>
+
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden"
+                              HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                    <StackPanel>
+                        <StackPanel x:Name="GameList" />
+
+                        <Border x:Name="AddGameRow" Style="{StaticResource GameRow}"
+                                MouseLeftButtonUp="AddGame_Click" Margin="0,2,0,0">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5"
+                                           Fill="Transparent" VerticalAlignment="Center" />
+                                <TextBlock Text="+  Add game" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Text.Secondary}" Margin="10,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+
+        <!-- ============================= Main area ============================= -->
+        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Hidden"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24,22,24,24">
+
+                <!-- Hero banner: the selected game, or the selected port -->
+                <Grid Height="400" x:Name="Hero" Visibility="{Binding HasGames, Converter={StaticResource BoolToVis}}">
+                    <!-- One rounded clip holds the picture, the dark wash and the text, so the corners stay clean. -->
+                    <Border Background="#FF101014">
+                        <Border.Clip>
+                            <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="16">
+                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                                <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                            </MultiBinding>
+                        </Border.Clip>
+                        <Grid>
+                            <Image Source="{Binding HeroImage}" Stretch="UniformToFill" VerticalAlignment="Top"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                            <Border Background="{StaticResource HeroScrim}" />
+
+                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,0,28">
+                                <TextBlock Text="{Binding HeroLabel}" FontSize="11" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Text.Secondary}" />
+                                <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource Font.Display}"
+                                           FontSize="36" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Text.Primary}" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding HeroStatus}" FontSize="13"
+                                           Foreground="{StaticResource Text.Secondary}" Margin="0,8,0,0" />
+                                <TextBlock Text="{Binding HeroDescription}" FontSize="13"
+                                           Foreground="{StaticResource Text.Secondary}" Margin="0,8,0,0"
+                                           MaxWidth="560" TextWrapping="Wrap" MaxHeight="88"
+                                           TextTrimming="CharacterEllipsis" Opacity="0.9" />
+                            </StackPanel>
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                        VerticalAlignment="Bottom" Margin="0,0,30,30">
+                                <Button x:Name="PlayButton" Content="{Binding PlayLabel}" Click="Play_Click"
+                                        Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
+                                        Style="{StaticResource HeroButton}" Width="150" Height="44" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <TextBlock x:Name="NoGamesText"
+                           Text="No games yet. Click + Add game in the sidebar, then pick the game folder and its exe. The ports already in that folder show after you add the game."
+                           FontSize="14" Foreground="{StaticResource Text.Muted}" Margin="0,40,0,0"
+                           TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
+
+                <StackPanel x:Name="PortsSection">
+                    <TextBlock Text="Ports" FontFamily="{StaticResource Font.Display}" FontSize="20"
+                               FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Margin="0,26,0,0" />
+                    <TextBlock x:Name="PortsCount" FontSize="13" Foreground="{StaticResource Text.Muted}"
+                               Margin="0,4,0,0" />
+
+                    <WrapPanel x:Name="CardPanel" Orientation="Horizontal" Margin="0,16,0,0" />
+
+                    <TextBlock x:Name="EmptyText"
+                               Text="No ports yet. Click Add port and paste the GitHub link of a port, or pick a zip file."
+                               FontSize="13" Foreground="{StaticResource Text.Muted}" Margin="0,4,0,0"
+                               HorizontalAlignment="Left" VerticalAlignment="Top" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Window>

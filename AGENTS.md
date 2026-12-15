@@ -1,0 +1,120 @@
+# Doudi Launcher - working rules
+
+Local WPF launcher for the games on this PC and for the ports of those games.
+Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-private.
+
+## Two builds, one code
+
+- The private build may use the face photo and the official artwork. The private files are
+  `src\Assets\DoudiIcon.private.png`, `src\Assets\DoudiIcon.private.ico` and
+  `PHOTO-2023-12-21-20-57-03.jpg`. They are tracked in the private repo only.
+- The public build must have no photo and nothing that belongs to a game company: no game
+  picture, no logo, no game file. Its icon is the simple smiley face from
+  `tools/make-icon.ps1`, drawn by the script itself.
+- The build takes `Assets\DoudiIcon.private.ico` when it exists, else `Assets\DoudiIcon.ico`.
+  So the public exe is built in the public folder, where the private files are not.
+- Game pictures live in `data\artwork\`, which is not in git.
+- The public repo starts from a fresh history. Do not push the old history of the private
+  repo to it.
+- The public repo has its own README: `README.public.md`. It talks about games only. It has
+  no ports, no PortWatch VI and no private build text. `README.md` is the private one. When
+  the text of the app changes, change both files.
+- Do not write about ports in the public repo: no port cards, no port download, no
+  PortWatch VI.
+
+## Version numbers
+
+- A big change adds **0.1** to the middle number and sets the last number to 0:
+  1.1.2 -> 2.0.0 -> 2.1.0.
+- A small change adds **0.0.1**: 2.0.0 -> 2.0.1 -> 2.0.2 ... 2.0.9.
+- The last number never goes above 9. After 2.0.9 comes 2.0.9.1.
+- Never add 0.1 to the middle number for a small change.
+- A big change is big in scale: a lot is added, changed or removed.
+- The private and public builds always have the same first three numbers. A change that
+  touches only one build adds a fourth number to that build only. Example: a new public
+  icon gives public 2.1.0.1 while private stays 2.1.0. A change to both builds moves
+  both together.
+
+Released so far: private 2.1.4, public 2.1.4. Next small change is 2.1.5, next big
+change is 2.2.0.
+
+## After a big change, or after 10 small changes, do all of this without asking
+
+1. Build:
+
+   ```
+   cd "<launcher folder>"
+   dotnet publish src\DoudiLauncher.csproj -c Release -r win-x64 --self-contained true ^
+     -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true ^
+     -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false ^
+     -o "Doudi Launcher"
+   ```
+
+2. Look at the window when the change is visual (start the exe, take a picture).
+3. Update `README.md`.
+4. Commit and push to `master` of the private repo.
+5. Copy the tracked files to the public repo with a fresh history, without the private
+   files, and push:
+
+   ```
+   git -C "<launcher folder>" archive HEAD | tar -x -C <empty folder> --exclude="*.private.*" --exclude="PHOTO-*"
+   cd <empty folder> && mv README.public.md README.md
+   cd <empty folder> && git init && git add -A && git commit -m "Doudi Launcher <version>"
+   git remote add origin https://github.com/OMGITSTX2/doudi-launcher.git
+   git push -f origin master
+   ```
+
+6. Build the public exe in that folder (so it gets the public icon), and make the release:
+
+   ```
+   dotnet publish src\DoudiLauncher.csproj -c Release -r win-x64 --self-contained true ^
+     -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true ^
+     -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false ^
+     -o "Doudi Launcher"
+   gh release create v2.0.1 "Doudi Launcher\DoudiLauncher.exe" --title "Doudi Launcher 2.0.1" --notes "what changed"
+   ```
+
+7. Say the release link in the answer.
+8. Update "Released so far" above and set the count below back to 0.
+
+Small changes since the last release: 0 (last release 2.1.4)
+
+## Rules of the app
+
+- The launcher starts games and ports. It does not edit game or port settings.
+- The app version is `<Version>` in `src\DoudiLauncher.csproj`. It shows under the app name
+  in the sidebar. Bump it for every change, per the rules above.
+- A port reads the game path from its own settings file, never from the launcher.
+- Adding a port: GitHub link (repo + PortWatch VI data) or a zip file. The files go into a
+  folder in the game folder. An installed port can get its description updated instead.
+- Adding a game: a folder and a name. The exe is not guessed and stays empty. The first
+  Play opens a file browser in the game folder, and the user picks the exe there. Right-click
+  the game and choose Choose exe... to change it later. A folder of games can be added in
+  one step (`GameScanner.ScanFolder`); each game still gets its exe on its first Play.
+- The app makes no game by itself. The list starts empty, and the app knows no game by
+  name. Ports show only after the user adds a game folder. When a game is added, the ports
+  already in that folder are found by `PortScanner.SeedFromRoot`; the exe of a port is
+  never taken as the game exe.
+- Play starts the selected game. While it runs, the Play button is red and says Stop. Stop
+  closes the game and its child processes. When the game closes, the button goes back to
+  Play. The same rule applies to a port's Launch button: it turns red and says Stop while
+  the port runs, Stop closes the port, and the button goes back to Launch when it closes.
+  Each port has its own state, so two ports can run at the same time. A game can set
+  `hidePlay` to true in its game data. Then its banner has no Play button, and the game
+  starts from its ports only.
+- Port buttons: `Launch` starts the port exe, `Launch launcher` opens the port's own
+  launcher window. A port with both exes shows both buttons. A port with only the exe
+  shows `Launch`. A port with only the launcher shows one button that says
+  `Launch launcher`. `PortEntry.MainLabel` and `ShowLauncherButton` hold this.
+- Port names: the card shows the port name only, not the platform tag. The folder
+  `tequila-win64` is the port Tequila (`PortScanner.CleanName`). The folder on disk keeps
+  its name. Port ids use the clean name too.
+- Port detection: `PortScanner.Detect` finds the launcher (`launcher` in the name or a
+  known name) and the port exe. A new port with no known exe name gets the exe with the
+  port name, like `tequila.exe`. A helper like `tequila-mods.exe` is never the port exe.
+- No online lookup of game exes: no free service gives that data. The exe is always picked
+  by hand.
+- Colours, buttons and text styles live in `src/Themes/DoudiTheme.xaml`.
+- The window draws in software (`RenderMode.SoftwareOnly`), because a PC with a graphics
+  driver problem showed a white window with hardware drawing.
+- `data\` holds `games.json`, the logs and the artwork. It is not in git.
