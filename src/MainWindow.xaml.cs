@@ -2260,6 +2260,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             MoveSelection(e.Key);
             e.Handled = true;
         }
+        else if (e.Key == Key.Enter &&
+                 Keyboard.Modifiers == ModifierKeys.None &&
+                 _game is not null &&
+                 !_game.HidePlay &&
+                 !_gameRuns.ContainsKey(_game) &&
+                 Keyboard.FocusedElement is not ButtonBase &&
+                 Keyboard.FocusedElement is not TextBoxBase &&
+                 Keyboard.FocusedElement is not ComboBox &&
+                 Keyboard.FocusedElement is not ComboBoxItem)
+        {
+            _ = PlayGameAsync(_game);
+            e.Handled = true;
+        }
     }
 
     /// <summary>Moves the selected game with the arrow keys, Page Up/Down, Home and End.</summary>

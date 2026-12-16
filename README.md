@@ -65,7 +65,8 @@ merged and released.
   notification area** are options in Settings.
 - Hotkeys: **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **F11**
   fullscreen, **F5** reload the library from disk, **Esc** closes the filter panel.
-  **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the current view.
+  **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the current view;
+  **Enter** starts the selected game when no button, text box or menu has focus.
 - Startup flags: `--fullscreen`, `--minimized`, `--game "<name or id>"`.
 
 ## First run
