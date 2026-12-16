@@ -51,9 +51,11 @@ states, progress bars, kept scroll position, separate destructive actions,
 fix-focused error text and readable line length. `4.0.3` adds a second polish pass:
 labels above filter controls, empty-state action buttons in Import, Library health and
 Statistics, disabled Remove and random Pick another states, live Apply button
-tooltips, running-game menu guards, and an Open app.log button in Settings. 4.0.0,
-4.0.1, 4.0.2 and 4.0.3 are merged into `master` and released. Do not merge or release
-future branch work without maintainer approval. Latest public release: 4.0.3.
+tooltips, running-game menu guards, and an Open app.log button in Settings. `4.0.4` adds
+a clear search button, Esc clears the focused search, Add game fills the name from the
+folder path, and Add game shows a disabled Clear picture state. 4.0.0, 4.0.1, 4.0.2,
+4.0.3 and 4.0.4 are merged into `master` and released. Do not merge or release future
+branch work without maintainer approval. Latest public release: 4.0.4.
 
 ## Maintainer release checklist
 
@@ -250,6 +252,10 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   `RemoveButton` state in EmulatorsWindow; disabled Remove/Uninstall menu items while a
   game runs; tooltips for missing exe or image in FullscreenWindow; and Settings
   **Open app.log**.
+- 4.0.4 adds a search clear button (`SearchClearButton`, `ClearSearch_Click`) and Esc in
+  the focused search box; `AutoFillName` in `AddGameWindow` fills the name from the
+  folder path until the user edits it; `ArtClearButton` is disabled until a picture is
+  chosen with an explanatory tooltip.
 
 ## Verification
 
@@ -265,6 +271,7 @@ Checked on a Windows test machine with sandbox copies:
   tooltips for missing files, launcher, runtime and running state, and tooltip updates
   when the running state changes).
 - console harness run against 4.0.3: 140 passed, 0 failed (4.0.3 changes are UI-only).
+- console harness run against 4.0.4: 140 passed, 0 failed (4.0.4 changes are UI-only).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

@@ -55,8 +55,9 @@
                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                     <Button Content="Choose picture" Click="ChooseArt_Click"
                             Style="{StaticResource TonalButton}" Width="130" />
-                    <Button Content="Clear" Click="ClearArt_Click"
-                            Style="{StaticResource TonalButton}" Width="70" Margin="8,0,0,0" />
+                    <Button x:Name="ArtClearButton" Content="Clear" Click="ClearArt_Click"
+                            Style="{StaticResource TonalButton}" Width="70" Margin="8,0,0,0"
+                            IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a picture first, then Clear." />
                 </StackPanel>
             </StackPanel>
         </Grid>

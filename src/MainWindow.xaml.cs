@@ -1916,6 +1916,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         SearchBox.Text = "";
         SearchHint.Visibility = Visibility.Visible;
+        if (SearchClearButton is not null) SearchClearButton.Visibility = Visibility.Collapsed;
 
         if (FilterKeyBox is not null && FilterKeyBox.Items.Count > 0) FilterKeyBox.SelectedIndex = 0;
         if (GenreFilter is not null && GenreFilter.Items.Count > 0) GenreFilter.SelectedIndex = 0;
@@ -1934,9 +1935,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (SearchHint is not null)
             SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (SearchClearButton is not null)
+            SearchClearButton.Visibility = SearchBox.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         if (!IsLoaded || _loadingFilters) return;
         ApplyFilters();
+    }
+
+    private void ClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        if (SearchBox.Text.Length == 0) return;
+        SearchBox.Text = "";
+        SearchBox.Focus();
     }
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e)
@@ -2059,6 +2069,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         SearchBox.Text = preset.Search ?? "";
         SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (SearchClearButton is not null)
+            SearchClearButton.Visibility = SearchBox.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         SelectByText(FilterKeyBox, preset.FilterKey, "All");
         SelectByText(GenreFilter, preset.Genre, "Any genre");
         SelectByText(PlatformFilter, preset.Platform, "Any platform");
@@ -3030,9 +3042,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ReloadLibraryFromDisk();
             e.Handled = true;
         }
+        else if (e.Key == Key.Escape && SearchBox.Text.Length > 0 && SearchBox.IsKeyboardFocusWithin)
+        {
+            SearchBox.Text = "";
+            e.Handled = true;
+        }
         else if (e.Key == Key.Escape && FilterPanel.Visibility == Visibility.Visible)
         {
             FilterPanel.Visibility = Visibility.Collapsed;
+            UpdateFiltersButtonState();
             e.Handled = true;
         }
         else if (Keyboard.Modifiers == ModifierKeys.None &&

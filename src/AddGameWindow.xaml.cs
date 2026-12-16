@@ -11,6 +11,7 @@ public partial class AddGameWindow : Window
 {
     private readonly List<GameEntry> _existing;
     private string _artPath = "";
+    private string _autoName = "";
 
     /// <summary>The games the dialog made.</summary>
     public List<GameEntry> Added { get; } = new();
@@ -23,7 +24,24 @@ public partial class AddGameWindow : Window
         Loaded += (_, _) => FolderBox.Focus();
     }
 
-    private void FolderBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateAddState();
+    private void FolderBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        AutoFillName();
+        UpdateAddState();
+    }
+
+    /// <summary>Fills the name from the folder path while the name is empty or still the auto-filled one.</summary>
+    private void AutoFillName()
+    {
+        if (FolderBox is null || NameBox is null) return;
+        var folder = FolderBox.Text.Trim().TrimEnd('\\', '/');
+        if (folder.Length == 0) return;
+        var name = Path.GetFileName(folder);
+        if (name.Length == 0) return;
+        if (NameBox.Text.Trim().Length > 0 && NameBox.Text != _autoName) return;
+        _autoName = name;
+        NameBox.Text = name;
+    }
 
     private void UpdateAddState()
     {
@@ -32,6 +50,14 @@ public partial class AddGameWindow : Window
         AddButton.IsEnabled = hasFolder;
         AddButton.ToolTip = hasFolder ? "Add this game folder to the library." : "Pick a game folder first.";
         AddHintText.Visibility = hasFolder ? Visibility.Collapsed : Visibility.Visible;
+
+        if (ArtClearButton is not null)
+        {
+            ArtClearButton.IsEnabled = _artPath.Length > 0;
+            ArtClearButton.ToolTip = ArtClearButton.IsEnabled
+                ? "Remove the chosen picture. The game gets a plain colour."
+                : "Pick a picture first, then Clear.";
+        }
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -56,7 +82,11 @@ public partial class AddGameWindow : Window
         FolderBox.Text = folder;
 
         var name = Path.GetFileName(folder);
-        if (NameBox.Text.Trim().Length == 0) NameBox.Text = name;
+        if (NameBox.Text.Trim().Length == 0 || NameBox.Text == _autoName)
+        {
+            _autoName = name;
+            NameBox.Text = name;
+        }
 
         Status("Folder picked. You pick the game exe the first time you press Play. The ports already in this folder show after you add the game.");
     }
@@ -82,18 +112,20 @@ public partial class AddGameWindow : Window
 
             File.Copy(dialog.FileName, target, overwrite: true);
             _artPath = target;
+            UpdateAddState();
 
             Status("Picture saved in the launcher data folder: " + Path.GetFileName(target));
         }
         catch (Exception ex)
         {
-            Status("The picture could not be saved. " + ex.Message);
+            Status("The picture could not be saved. " + ex.Message + " Check that the data folder is writable and that the file is a supported image, then try again.");
         }
     }
 
     private void ClearArt_Click(object sender, RoutedEventArgs e)
     {
         _artPath = "";
+        UpdateAddState();
         Status("Picture cleared. The game gets a plain colour.");
     }
 

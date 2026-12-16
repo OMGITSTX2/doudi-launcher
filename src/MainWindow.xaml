@@ -214,13 +214,18 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Grid Width="210">
-                            <TextBox x:Name="SearchBox" Height="34" VerticalContentAlignment="Center"
+                            <TextBox x:Name="SearchBox" Height="34" VerticalContentAlignment="Center" Padding="10,0,28,0"
                                      TextChanged="SearchBox_TextChanged"
                                      AutomationProperties.Name="Search library"
                                      ToolTip="Search any text. Use quotes for a phrase. Filters: genre:rpg, tag:co-op, collection:backlog, source:steam, status:completed, year:2013, is:favorite, is:missing. Put - before a term to exclude it." />
                             <TextBlock x:Name="SearchHint" Text="Search library..." FontSize="12"
                                        Foreground="{DynamicResource Text.Muted}" Margin="12,0,0,0"
                                        VerticalAlignment="Center" IsHitTestVisible="False" />
+                            <Button x:Name="SearchClearButton" Content="×" Click="ClearSearch_Click"
+                                    Style="{StaticResource TonalButton}" Width="24" Height="24" Padding="0" FontSize="14"
+                                    HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                    Visibility="Collapsed" ToolTip="Clear search text."
+                                    AutomationProperties.Name="Clear search text" />
                         </Grid>
                         <Button x:Name="FiltersButton" Content="Filters" Click="FiltersButton_Click"
                                 Style="{StaticResource TonalButton}" Height="34" Width="76" Margin="8,0,0,0"

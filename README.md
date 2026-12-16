@@ -64,7 +64,9 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   selected preset are marked; backups, restores, store imports and folder-size scans
   show progress; the list keeps its scroll position when it redraws; destructive
   actions (Remove, Uninstall, Restore, Reset play time) are red and set apart; error
-  messages tell you the next step; and Settings has **Open app.log** for error details.
+  messages tell you the next step; **Add game** fills the name from the folder path;
+  the search box has a clear button and Esc clears the text; and Settings has **Open
+  app.log** for error details.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,
