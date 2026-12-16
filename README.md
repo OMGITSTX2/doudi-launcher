@@ -209,7 +209,8 @@ Checked on this PC with the build of this branch:
 - launch and stop of games and emulator games, automatic exit detection, play time and
   session saving.
 - Details, Grid and List views; search; genre filter; filter presets; grouping controls.
-- game editor save, action dialog, metadata window error handling when offline.
+- Add game dialog (folder and name saved, exe left empty, date added set), game editor
+  save, action dialog, metadata window error handling when offline.
 - import of installed store games (the scanner found installed entries on this PC and the picker added them to a sandbox copy).
 - statistics, random picker, fullscreen layout and closing with Esc.
 - Dark, Midnight and Light themes, live theme switching, and a custom JSON theme.
@@ -228,6 +229,6 @@ Not checked yet:
 - live metadata results from Steam Store or IGDB (the test PC could not reach the
   services; the "search failed" path was checked).
 - launching web links, custom actions, installers and admin launches by hand.
-- the Add game and Add port dialogs (not clicked through again after the last edits).
+- the Add port dialog (not clicked through again after the last edits).
 - syncing with a real cloud drive folder.
 - "Start with Windows" (the test did not change the registry).

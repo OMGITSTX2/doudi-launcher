@@ -2171,7 +2171,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_gameRuns.Count > 0 || _portRuns.Count > 0)
         {
-            ShowSnackbar("Close the running games first, then restore a backup.");
+            ShowSnackbar("Close the running games first, then reload the library.");
             return;
         }
 
