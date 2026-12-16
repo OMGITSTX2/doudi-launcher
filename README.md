@@ -5,6 +5,7 @@ library, starts them with one click, and shows the banner, cover and details you
 for each game.
 
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
+Website: https://omgitstx2.github.io/doudi-launcher/
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
 ## Features
