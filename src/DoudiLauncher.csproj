@@ -10,7 +10,7 @@
     <AssemblyName>DoudiLauncher</AssemblyName>
     <RootNamespace>DoudiLauncher</RootNamespace>
     <!-- Shown under the app name in the sidebar. -->
-    <Version>4.0.8</Version>
+    <Version>4.0.9</Version>
     <!-- The private build uses the private icon when it is there. The public build has only the doodle. -->
     <IconFile Condition="Exists('Assets\DoudiIcon.private.ico')">Assets\DoudiIcon.private.ico</IconFile>
     <IconFile Condition="'$(IconFile)' == ''">Assets\DoudiIcon.ico</IconFile>

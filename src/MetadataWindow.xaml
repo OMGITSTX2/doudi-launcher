@@ -38,6 +38,7 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="Game name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                 <TextBox x:Name="SearchBox" Height="38" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                         TextChanged="SearchBox_TextChanged"
                          AutomationProperties.Name="Game name" ToolTip="Game name to search for" />
             </StackPanel>
             <StackPanel Grid.Column="2">
@@ -46,7 +47,8 @@
                           SelectionChanged="ProviderBox_SelectionChanged" />
             </StackPanel>
             <Button x:Name="SearchButton" Grid.Column="4" Content="Search" Click="Search_Click" IsDefault="True"
-                    Style="{StaticResource HeroButton}" Width="110" Height="38" VerticalAlignment="Bottom" />
+                    Style="{StaticResource HeroButton}" Width="110" Height="38" VerticalAlignment="Bottom"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Type a game name first." />
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="2" Text="Type a name and press Search."

@@ -48,6 +48,7 @@
                     <StackPanel>
                         <TextBlock Text="Name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                         <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                                 TextChanged="NameBox_TextChanged"
                                  AutomationProperties.Name="Emulator name" />
 
                         <TextBlock Text="Platforms (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
@@ -78,8 +79,13 @@
         </Grid>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <TextBlock x:Name="SaveHintText" Text="Every emulator needs a name." FontSize="12"
+                       Foreground="{DynamicResource Text.Secondary}" VerticalAlignment="Center"
+                       Margin="0,0,12,0" Visibility="Collapsed" />
             <Button Content="Cancel" Click="Cancel_Click" IsCancel="True" Style="{StaticResource TonalButton}" Width="110" />
-            <Button Content="Save emulators" Click="Save_Click" IsDefault="True" Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" />
+            <Button x:Name="SaveButton" Content="Save emulators" Click="Save_Click" IsDefault="True" Style="{StaticResource HeroButton}"
+                    Width="160" Margin="10,0,0,0"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Every emulator needs a name." />
         </StackPanel>
     </Grid>
 </Window>

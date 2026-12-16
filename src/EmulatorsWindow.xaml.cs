@@ -59,6 +59,33 @@ public partial class EmulatorsWindow : Window
 
         _loading = false;
         UpdateRemoveState();
+        UpdateSaveState();
+    }
+
+    private void NameBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_loading) UpdateSaveState();
+    }
+
+    /// <summary>Save waits for a name on every emulator, and a visible hint says what to fix.</summary>
+    private void UpdateSaveState()
+    {
+        if (SaveButton is null || SaveHintText is null || NameBox is null) return;
+        for (var i = 0; i < _emulators.Count; i++)
+        {
+            var name = (i == _selectedIndex ? NameBox.Text : _emulators[i].Name) ?? "";
+            if (name.Trim().Length == 0)
+            {
+                SaveButton.IsEnabled = false;
+                SaveButton.ToolTip = "Every emulator needs a name. Type a name for each emulator.";
+                SaveHintText.Visibility = Visibility.Visible;
+                return;
+            }
+        }
+
+        SaveButton.IsEnabled = true;
+        SaveButton.ToolTip = "Save the emulator list.";
+        SaveHintText.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>Remove needs a selected emulator, and the tooltip says so while it is disabled.</summary>

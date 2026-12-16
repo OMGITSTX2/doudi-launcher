@@ -31,6 +31,7 @@ public partial class MetadataWindow : Window
         SearchBox.Text = game.Name;
         ProviderBox.ItemsSource = new[] { "Steam Store", "IGDB" };
         ProviderBox.SelectedIndex = 0;
+        UpdateSearchState();
 
         Loaded += async (_, _) =>
         {
@@ -56,10 +57,23 @@ public partial class MetadataWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        SearchButton.IsEnabled = !busy;
+        UpdateSearchState();
         UpdateApplyState();
         ProviderBox.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateSearchState();
+
+    /// <summary>Search needs a game name, and its tooltip says what is missing while disabled.</summary>
+    private void UpdateSearchState()
+    {
+        if (SearchButton is null || SearchBox is null) return;
+        var hasName = SearchBox.Text.Trim().Length > 0;
+        SearchButton.IsEnabled = !_busy && hasName;
+        SearchButton.ToolTip = _busy
+            ? "Wait for the current search to finish."
+            : hasName ? "Search for this game." : "Type a game name first.";
     }
 
     /// <summary>Enables Apply only with a selected result, and tells the user what to do when it is disabled.</summary>

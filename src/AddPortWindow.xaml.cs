@@ -28,6 +28,7 @@ public partial class AddPortWindow : Window
         InitializeComponent();
         _ports = ports.ToList();
         _root = root;
+        UpdateAddButtonState();
         Loaded += (_, _) => LinkBox.Focus();
     }
 
@@ -45,13 +46,27 @@ public partial class AddPortWindow : Window
 
     private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (_busy || StatusText is null) return;
-        // A new link clears an old error so the status text matches what is in the box now.
-        if (StatusText.Text.StartsWith("Paste a GitHub link", StringComparison.Ordinal) ||
-            StatusText.Text.StartsWith("Did not work.", StringComparison.Ordinal))
+        if (!_busy && StatusText is not null)
         {
-            Status("Press Add port to install from this link, or choose From a zip file.");
+            // A new link clears an old error so the status text matches what is in the box now.
+            if (StatusText.Text.StartsWith("Paste a GitHub link", StringComparison.Ordinal) ||
+                StatusText.Text.StartsWith("Did not work.", StringComparison.Ordinal))
+            {
+                Status("Press Add port to install from this link, or choose From a zip file.");
+            }
         }
+        UpdateAddButtonState();
+    }
+
+    /// <summary>Add port needs a GitHub link, and a tooltip explains the disabled state.</summary>
+    private void UpdateAddButtonState()
+    {
+        if (AddButton is null || LinkBox is null) return;
+        var hasLink = LinkBox.Text.Trim().Length > 0;
+        AddButton.IsEnabled = !_busy && hasLink;
+        AddButton.ToolTip = _busy
+            ? "Wait for the port work to finish."
+            : hasLink ? "Install the port from this GitHub link." : "Paste a GitHub link first.";
     }
 
     private void Status(string text)
@@ -73,6 +88,7 @@ public partial class AddPortWindow : Window
     private void SetBusy(bool busy)
     {
         _busy = busy;
+        UpdateAddButtonState();
         ZipButton.IsEnabled = !busy;
         LinkBox.IsEnabled = !busy;
         Mouse.OverrideCursor = busy ? Cursors.Wait : null;
