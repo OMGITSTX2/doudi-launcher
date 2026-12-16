@@ -6,7 +6,7 @@ games, and shows the pictures you choose for them.
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
-Branch `next` holds the 3.0.0, 3.1.0, 3.2.0 and 3.2.1 feature work. `master` stays at
+Branch `next` holds the 3.0.0, 3.1.0, 3.2.0, 3.2.1 and 3.3.0 feature work. `master` stays at
 2.1.4 until the branch is merged and released.
 
 ## What it does
@@ -210,6 +210,14 @@ alone, and the game title, status, description, favorite star and action buttons
 a card under it. In Grid view, the RUNNING badge and the favorite star sit under the
 cover, so the rounded corner no longer clips the star.
 
+## What is new in 3.3.0
+
+3.3.0 is a check-and-fix build on top of 3.2.1. It finishes the UI checks that were still
+open: the Ctrl+N, Ctrl+, and Ctrl+1/2/3 hotkeys by key press; real mouse drops of a folder
+and an exe from File Explorer on the window; the tray tooltip with running game counts;
+the exit prompt with a running game; and the Grid RUNNING badge under the cover. No new
+features or file format changes.
+
 ## Build
 
 Needs the .NET 8 SDK. Run `build.cmd`, or:
@@ -242,10 +250,10 @@ the latest.
   number to that build: 2.1.3.1.
 
 For this `next` branch the user set `3.0.0` for the first big library feature set,
-`3.1.0` for the additions after it, `3.2.0` for the check-and-fix build and `3.2.1` for
-the artwork layout fix.
+`3.1.0` for the additions after it, `3.2.0` for the check-and-fix build, `3.2.1` for
+the artwork layout fix and `3.3.0` for the remaining check-and-fix work.
 
-Released so far: 2.1.4. Branch `next` carries the 3.0.0, 3.1.0, 3.2.0 and 3.2.1 work. The
+Released so far: 2.1.4. Branch `next` carries the 3.0.0, 3.1.0, 3.2.0, 3.2.1 and 3.3.0 work. The
 rules are in `AGENTS.md`.
 
 ## Status
@@ -297,12 +305,20 @@ Checked on this PC with the build of this branch:
   and Uninstall menu entries show for a game with those files.
 - "Start with Windows" in Settings: the check box added the HKCU Run entry for the exe,
   showed it when reopened, and removed it when turned off.
+- the hotkeys Ctrl+N (Add game dialog) and Ctrl+, (Settings dialog), and Ctrl+1/2/3 by key
+  press (the saved view changed to Grid, List and Details).
+- real mouse drops from File Explorer on the main window: a dropped folder added a new game
+  with that folder and no exe; a dropped exe in the folder of a game without an exe set its
+  exe path.
+- the tray tooltip while a game runs: it showed `Doudi Launcher - 1 game running` and went
+  back to `Doudi Launcher` after the game stopped.
+- the exit prompt with a running game: it showed the warning text with Yes and No; No kept
+  the launcher and game open; Yes closed the launcher and the game kept running.
+- Grid view while a game runs: the RUNNING badge and favorite star showed under the cover
+  without covering the artwork.
 
 Not checked yet:
 
-- dragging files onto the window with the mouse (the drop import rules were checked in a
-  console test), the new hotkeys Ctrl+N, Ctrl+1/2/3 and Ctrl+, by key press, the tray
-  tooltip with running game counts, and the exit prompt with a running game.
 - an Xbox controller in fullscreen on real hardware (no controller is on this PC; the
   mapping was checked in the console test and fullscreen polling with no controller was
   checked in the window).

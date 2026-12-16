@@ -36,9 +36,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   both together.
 
 Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.0.0 big change,
-the 3.1.0 additions, the 3.2.0 check-and-fix build and the 3.2.1 artwork layout fix for
-the public build (version numbers set by the user); it is not released until it is
-merged and published.
+the 3.1.0 additions, the 3.2.0 check-and-fix build, the 3.2.1 artwork layout fix and the
+3.3.0 remaining check-and-fix build for the public build (version numbers set by the user);
+it is not released until it is merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -121,12 +121,13 @@ Small changes since the last release: 0 (last release 2.1.4)
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
 
-## 3.0.0, 3.1.0, 3.2.0 and 3.2.1 branch notes (`next`)
+## 3.0.0, 3.1.0, 3.2.0, 3.2.1 and 3.3.0 branch notes (`next`)
 
 - Branch `next` starts from the public release and keeps every 2.1.4 feature. The big
   library feature set is version `3.0.0`; the `3.1.0` additions build on it; `3.2.0` is a
-  check-and-fix build; `3.2.1` is the artwork layout fix (current `<Version>`). The user
-  set these version numbers. Do not merge or release it without the user asking.
+  check-and-fix build; `3.2.1` is the artwork layout fix; `3.3.0` is the check-and-fix
+  build for the remaining UI checks (current `<Version>`). The user set these version
+  numbers. Do not merge or release it without the user asking.
 - `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
   `Models\LibraryModels.cs`; old files without them still load.
 - New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
@@ -177,3 +178,14 @@ Small changes since the last release: 0 (last release 2.1.4)
   clip; the RUNNING badge and favorite star sit in a row under the cover. Stars use
   `Segoe UI Symbol` so the glyphs show fully. Do not put overlays or badges back on
   artwork. Checked with screenshots in a temp sandbox for Details and Grid views.
+- 3.3.0 is a check-and-fix build with no app behavior changes. Checks in a temp sandbox
+  passed for: Ctrl+N (Add game dialog), Ctrl+, (Settings dialog) and Ctrl+1/2/3 by key
+  press (saved view Grid, List, Details); real mouse drag-drop from File Explorer of a
+  folder (new game with that folder and no exe) and an exe (filled the empty game's exe);
+  tray tooltip `Doudi Launcher - 1 game running` then back to `Doudi Launcher` after Stop;
+  exit prompt with a running game (warning text, Yes/No; No kept launcher and game open,
+  Yes closed the launcher and left the game running); Grid view RUNNING badge and
+  favorite star under the cover while running (screenshot). Still not verified in 3.3.0:
+  physical Xbox controller in fullscreen, live IGDB with real keys, UAC-gated admin
+  launches and Install/Uninstall from the menu, and real OneDrive cloud upload (same
+  environment limits as 3.2.0).
