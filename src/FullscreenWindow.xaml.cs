@@ -164,7 +164,11 @@ public partial class FullscreenWindow : Window
 
         PlayButton.Content = "▶  Play";
         FavButton.Content = game.Favorite ? "★  Favorite" : "☆  Favorite";
-        PlayButton.ToolTip = "Start this game.";
+        PlayButton.ToolTip = game.HasEmulator && !game.HasImage
+            ? "Pick the game image first. Close fullscreen and press Play to choose it."
+            : !game.CanPlay
+                ? "This game has no exe yet. Close fullscreen and press Play to pick it, or use Edit game."
+                : "Start this game.";
         FavButton.ToolTip = "Toggle favorite for this game.";
 
         foreach (var pair in _cards)

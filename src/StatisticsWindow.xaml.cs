@@ -8,6 +8,8 @@ namespace DoudiLauncher;
 
 public partial class StatisticsWindow : Window
 {
+    public bool AddGameRequested { get; private set; }
+
     public StatisticsWindow(IEnumerable<GameEntry> games)
     {
         InitializeComponent();
@@ -22,6 +24,8 @@ public partial class StatisticsWindow : Window
 
     private void Build(List<GameEntry> games)
     {
+        EmptyBanner.Visibility = games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         var ports = games.SelectMany(g => g.Ports).ToList();
         var totalPlaytime = games.Sum(g => g.PlaytimeSeconds) + ports.Sum(p => p.PlaytimeSeconds);
         var totalSessions = games.Sum(g => g.Sessions.Count);
@@ -284,6 +288,12 @@ public partial class StatisticsWindow : Window
             Foreground = (Brush)FindResource("Text.Muted"),
             TextWrapping = TextWrapping.Wrap,
         });
+    }
+
+    private void AddGame_Click(object sender, RoutedEventArgs e)
+    {
+        AddGameRequested = true;
+        Close();
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => DialogResult = true;

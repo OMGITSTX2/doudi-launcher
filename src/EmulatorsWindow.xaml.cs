@@ -58,6 +58,17 @@ public partial class EmulatorsWindow : Window
         }
 
         _loading = false;
+        UpdateRemoveState();
+    }
+
+    /// <summary>Remove needs a selected emulator, and the tooltip says so while it is disabled.</summary>
+    private void UpdateRemoveState()
+    {
+        if (RemoveButton is null) return;
+        RemoveButton.IsEnabled = _selectedIndex >= 0 && _selectedIndex < _emulators.Count;
+        RemoveButton.ToolTip = RemoveButton.IsEnabled
+            ? "Remove the selected emulator from the list. Game files are not touched."
+            : "Pick an emulator first, then Remove.";
     }
 
     private void RefreshTexts()
@@ -67,6 +78,7 @@ public partial class EmulatorsWindow : Window
         EmulatorsList.ItemsSource = _emulators.Select(RowText).ToList();
         EmulatorsList.SelectedIndex = selected;
         _loading = false;
+        UpdateRemoveState();
     }
 
     private void LoadFields(EmulatorEntry e)
@@ -97,6 +109,7 @@ public partial class EmulatorsWindow : Window
         _selectedIndex = next;
         LoadFields(_emulators[next]);
         RefreshTexts();
+        UpdateRemoveState();
     }
 
     private void Add_Click(object sender, RoutedEventArgs e)
@@ -148,7 +161,7 @@ public partial class EmulatorsWindow : Window
 
         if (_emulators.Any(x => string.IsNullOrWhiteSpace(x.Name)))
         {
-            MessageBox.Show(this, "Every emulator needs a name.", "Emulators", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Every emulator needs a name. Select the emulator with an empty name, type a name, then press Save emulators.", "Emulators", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 

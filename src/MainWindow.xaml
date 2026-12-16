@@ -235,44 +235,45 @@
                     Padding="20,10,20,10" Visibility="Collapsed">
                 <StackPanel>
                     <WrapPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Show" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="FilterKeyBox" Width="140" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Show" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="FilterKeyBox" Width="140" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: show" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Genre" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="GenreFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Genre" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="GenreFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: genre" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Platform" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="PlatformFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Platform" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="PlatformFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: platform" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="SourceFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Source" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="SourceFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: source" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Completion" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="CompletionFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Completion" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="CompletionFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: completion" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Tag" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="TagFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Tag" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="TagFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: tag" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Category" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="CategoryFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Category" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="CategoryFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: category" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Collection" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="CollectionFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Collection" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="CollectionFilter" Width="130" SelectionChanged="Filter_Changed" AutomationProperties.Name="Filter: collection" />
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
-                            <TextBlock Text="Group by" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                            <ComboBox x:Name="GroupFilter" Width="120" SelectionChanged="Group_Changed" />
+                        <StackPanel Margin="0,0,12,8">
+                            <TextBlock Text="Group by" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="GroupFilter" Width="120" SelectionChanged="Group_Changed" AutomationProperties.Name="Group games by" />
                         </StackPanel>
                         <Button Content="Clear filters" Click="ClearFilters_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="104" Margin="0,0,12,8" />
+                                Height="34" Width="104" Margin="0,0,12,8" VerticalAlignment="Bottom"
+                                ToolTip="Clear all filters and search text." />
                     </WrapPanel>
 
                     <WrapPanel>

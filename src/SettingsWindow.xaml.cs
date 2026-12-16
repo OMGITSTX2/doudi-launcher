@@ -192,6 +192,28 @@ public partial class SettingsWindow : Window
         SystemTools.OpenFolder(AppPaths.BackupsDir);
     }
 
+    private void OpenLog_Click(object sender, RoutedEventArgs e)
+    {
+        var log = Path.Combine(AppPaths.DataDir, "app.log");
+        if (!File.Exists(log))
+        {
+            MessageBox.Show(this, "No app.log yet. It is created after the first start or error.", "App log",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(log) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                "Could not open app.log. Open the data folder and open app.log by hand.\n\n" + ex.Message,
+                "App log", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (_restored)

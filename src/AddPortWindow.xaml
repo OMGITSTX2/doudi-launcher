@@ -27,6 +27,7 @@
                    Foreground="{DynamicResource Text.Muted}" Margin="0,16,0,6" />
 
         <TextBox Grid.Row="2" x:Name="LinkBox" Height="38" VerticalContentAlignment="Center"
+                 AutomationProperties.Name="GitHub link of the port"
                  ToolTip="For example https://github.com/Androtim/MiniXS" />
 
         <TextBlock Grid.Row="3" x:Name="StatusText"

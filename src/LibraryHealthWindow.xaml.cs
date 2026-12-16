@@ -25,6 +25,7 @@ public partial class LibraryHealthWindow : Window
     public GameEntry? ActionGame { get; private set; }
     public HealthAction ActionKind { get; private set; }
     public bool SizesChanged { get; private set; }
+    public bool AddGameRequested { get; private set; }
 
     public LibraryHealthWindow(IEnumerable<GameEntry> games, IEnumerable<EmulatorEntry> emulators)
     {
@@ -65,19 +66,57 @@ public partial class LibraryHealthWindow : Window
 
         if (_issues.Count == 0)
         {
-            var empty = new TextBlock
+            if (_games.Count == 0)
             {
-                Text = _games.Count == 0
-                    ? "The library is empty. Add a game to check it here."
-                    : "No problems found. The library looks healthy.",
-                FontSize = 13,
-                Foreground = (Brush)FindResource("Text.Muted"),
-                TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 640,
-                HorizontalAlignment = HorizontalAlignment.Left,
-                Margin = new Thickness(8, 8, 8, 12),
-            };
-            IssuesPanel.Children.Add(empty);
+                var panel = new StackPanel
+                {
+                    MaxWidth = 640,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(8, 8, 8, 12),
+                };
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "No games yet",
+                    FontFamily = (FontFamily)FindResource("Font.Display"),
+                    FontSize = 18,
+                    FontWeight = FontWeights.SemiBold,
+                    Foreground = (Brush)FindResource("Text.Primary"),
+                });
+                panel.Children.Add(new TextBlock
+                {
+                    Text = "Add a game first. Library health then checks its files, duplicates and missing details.",
+                    FontSize = 13,
+                    Foreground = (Brush)FindResource("Text.Muted"),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 8, 0, 0),
+                });
+                var add = new Button
+                {
+                    Content = "Add a game...",
+                    Style = (Style)FindResource("HeroButton"),
+                    Width = 150,
+                    Height = 38,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(0, 14, 0, 0),
+                };
+                add.Click += (_, _) => { AddGameRequested = true; Close(); };
+                panel.Children.Add(add);
+                IssuesPanel.Children.Add(panel);
+            }
+            else
+            {
+                var empty = new TextBlock
+                {
+                    Text = "No problems found. The library looks healthy.",
+                    FontSize = 13,
+                    Foreground = (Brush)FindResource("Text.Muted"),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 640,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    Margin = new Thickness(8, 8, 8, 12),
+                };
+                IssuesPanel.Children.Add(empty);
+            }
         }
         else
         {

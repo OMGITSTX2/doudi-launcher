@@ -38,15 +38,15 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Theme" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <ComboBox x:Name="ThemeBox" Margin="0,6,0,0" Height="36" />
+                                <ComboBox x:Name="ThemeBox" Margin="0,6,0,0" Height="36" AutomationProperties.Name="Theme" />
                                 <TextBlock Text="Built-in: Dark, Midnight, Light, Forest, Ocean, Rose and Auto (follows Windows). Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
                                            FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Default view" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <ComboBox x:Name="ViewBox" Margin="0,6,0,0" Height="36" />
+                                <ComboBox x:Name="ViewBox" Margin="0,6,0,0" Height="36" AutomationProperties.Name="Default view" />
                                 <TextBlock Text="Group games by" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
-                                <ComboBox x:Name="GroupBox" Margin="0,6,0,0" Height="36" />
+                                <ComboBox x:Name="GroupBox" Margin="0,6,0,0" Height="36" AutomationProperties.Name="Group games by" />
                             </StackPanel>
                         </Grid>
                         <WrapPanel Margin="0,14,0,0">
@@ -84,6 +84,8 @@
                             <Button Content="Open data folder" Click="OpenData_Click" Style="{StaticResource TonalButton}" Width="150" Margin="0,0,8,8" />
                             <Button Content="Open themes folder" Click="OpenThemes_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
                             <Button Content="Open backups folder" Click="OpenBackups_Click" Style="{StaticResource TonalButton}" Width="170" Margin="0,0,8,8" />
+                            <Button Content="Open app.log" Click="OpenLog_Click" Style="{StaticResource TonalButton}" Width="120" Margin="0,0,8,8"
+                                    ToolTip="Open the log file to read error details." />
                         </WrapPanel>
                         <TextBlock Text="A backup is a zip with games, settings, emulators, scripts, themes and artwork."
                                    FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,10" MaxWidth="620" HorizontalAlignment="Left" />
@@ -137,11 +139,13 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="IGDB client id" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <TextBox x:Name="IgdbIdBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                                <TextBox x:Name="IgdbIdBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="IGDB client id" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="IGDB client secret" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <TextBox x:Name="IgdbSecretBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                                <TextBox x:Name="IgdbSecretBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="IGDB client secret" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>

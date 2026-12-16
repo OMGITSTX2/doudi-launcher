@@ -41,11 +41,13 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                                <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Game name" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
                                 <TextBlock Text="Sorting name (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                                <TextBox x:Name="SortBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                                <TextBox x:Name="SortBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Sorting name" />
                             </StackPanel>
                         </Grid>
 
@@ -55,7 +57,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="FolderBox" Height="36" VerticalContentAlignment="Center" />
+                            <TextBox x:Name="FolderBox" Height="36" VerticalContentAlignment="Center"
+                                     AutomationProperties.Name="Game folder" />
                             <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click"
                                     Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
                         </Grid>
@@ -67,7 +70,8 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ExeBox" Height="36" VerticalContentAlignment="Center" />
+                            <TextBox x:Name="ExeBox" Height="36" VerticalContentAlignment="Center"
+                                     AutomationProperties.Name="Game exe" />
                             <Button Grid.Column="1" Content="Browse..." Click="BrowseExe_Click"
                                     Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
                             <Button Grid.Column="2" Content="Clear" Click="ClearExe_Click"
@@ -83,6 +87,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Launch URL (for store games)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                 <TextBox x:Name="UriBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Launch URL"
                                          ToolTip="Example: steam://rungameid/12345. Used when the exe is empty." />
                             </StackPanel>
                             <StackPanel Grid.Column="2">

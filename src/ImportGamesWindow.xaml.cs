@@ -85,7 +85,7 @@ public partial class ImportGamesWindow : Window
             AddRow(candidate);
         }
 
-        StatusText.Text = failed
+        var emptyText = failed
             ? "The scan failed. Press Scan again and check app.log for details."
             : _shown.Count > 0
                 ? _shown.Count + " game(s) found."
@@ -93,11 +93,54 @@ public partial class ImportGamesWindow : Window
                     ? "All installed store games are already in your library. Press Scan again after installing a new game."
                     : "No store games were found. Install a game in Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net or Xbox, then press Scan again.";
 
+        StatusText.Text = emptyText;
+        if (_shown.Count == 0) RowsPanel.Children.Add(BuildEmptyState(failed, found.Count > 0, emptyText));
+
         _busy = false;
         RescanButton.IsEnabled = true;
         SelectAllButton.IsEnabled = _shown.Count > 0;
         SelectNoneButton.IsEnabled = _shown.Count > 0;
         UpdateCount();
+    }
+
+    /// <summary>An empty import list explains what happened and offers Scan again.</summary>
+    private StackPanel BuildEmptyState(bool failed, bool allInLibrary, string message)
+    {
+        var panel = new StackPanel
+        {
+            MaxWidth = 460,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(18, 22, 18, 12),
+        };
+        panel.Children.Add(new TextBlock
+        {
+            Text = failed ? "The scan did not finish" : allInLibrary ? "All store games are already added" : "No installed store games were found",
+            FontFamily = (System.Windows.Media.FontFamily)FindResource("Font.Display"),
+            FontSize = 19,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (System.Windows.Media.Brush)FindResource("Text.Primary"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        panel.Children.Add(new TextBlock
+        {
+            Text = message,
+            FontSize = 13,
+            Foreground = (System.Windows.Media.Brush)FindResource("Text.Muted"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 8, 0, 0),
+        });
+        var scan = new Button
+        {
+            Content = "Scan again",
+            Style = (Style)FindResource("HeroButton"),
+            Width = 140,
+            Height = 38,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(0, 14, 0, 0),
+        };
+        scan.Click += Rescan_Click;
+        panel.Children.Add(scan);
+        return panel;
     }
 
     private void AddRow(StoreGameCandidate candidate)
@@ -209,7 +252,7 @@ public partial class ImportGamesWindow : Window
 
         if (Added.Count == 0)
         {
-            StatusText.Text = "Those games are already in the list.";
+            StatusText.Text = "Those games are already in the library. Close this window to see them.";
             return;
         }
 

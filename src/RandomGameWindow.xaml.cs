@@ -69,11 +69,15 @@ public partial class RandomGameWindow : Window
                 : "Change the filters to pick from more games.";
             PlayButton.IsEnabled = false;
             PlayButton.ToolTip = "No game to play. Change the filters or add a game.";
+            AnotherButton.IsEnabled = false;
+            AnotherButton.ToolTip = "Change the filters or add more games to pick again.";
             return;
         }
 
         PlayButton.IsEnabled = true;
         PlayButton.ToolTip = "Play this game.";
+        AnotherButton.IsEnabled = true;
+        AnotherButton.ToolTip = "Pick a different random game.";
         _current = candidates[_random.Next(candidates.Count)];
         CoverImage.Source = GameArt.Cover(_current);
         NameText.Text = _current.Name;

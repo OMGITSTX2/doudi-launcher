@@ -25,6 +25,18 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,12">
             <StackPanel>
+                <Border x:Name="EmptyBanner" Style="{StaticResource SectionCard}" Margin="0,0,0,12"
+                        Visibility="Collapsed">
+                    <StackPanel MaxWidth="600" HorizontalAlignment="Left">
+                        <TextBlock Text="No games yet" FontFamily="{StaticResource Font.Display}" FontSize="18"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Text="Add a game to see play time, activity and completion stats here."
+                                   FontSize="13" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                                   Margin="0,8,0,0" />
+                        <Button Content="Add a game..." Click="AddGame_Click" Style="{StaticResource HeroButton}"
+                                Width="150" Height="38" HorizontalAlignment="Left" Margin="0,14,0,0" />
+                    </StackPanel>
+                </Border>
                 <WrapPanel x:Name="StatsPanel" Margin="0,0,0,4" />
 
                 <Border Style="{StaticResource SectionCard}" Margin="0,8,0,12">

@@ -1133,11 +1133,25 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!string.IsNullOrWhiteSpace(game.UninstallerPath) && File.Exists(game.UninstallerPath))
         {
             menu.Items.Add(new Separator());
-            menu.Items.Add(DangerMenu("Uninstall", () => RunInstaller(game, uninstall: true)));
+            var uninstall = DangerMenu("Uninstall", () => RunInstaller(game, uninstall: true));
+            if (gameRunsContains(game))
+            {
+                uninstall.IsEnabled = false;
+                uninstall.ToolTip = "Close the game first.";
+                uninstall.SetValue(ToolTipService.ShowOnDisabledProperty, true);
+            }
+            menu.Items.Add(uninstall);
         }
 
         menu.Items.Add(new Separator());
-        menu.Items.Add(DangerMenu("Remove game", () => RemoveGame(game)));
+        var remove = DangerMenu("Remove game", () => RemoveGame(game));
+        if (gameRunsContains(game))
+        {
+            remove.IsEnabled = false;
+            remove.ToolTip = "Close the game first, then remove it.";
+            remove.SetValue(ToolTipService.ShowOnDisabledProperty, true);
+        }
+        menu.Items.Add(remove);
 
         return menu;
     }
@@ -2798,6 +2812,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var dialog = new StatisticsWindow(Games) { Owner = this };
         dialog.ShowDialog();
+        if (dialog.AddGameRequested) OpenAddGameDialog();
     }
 
     // ---------------------------------------------------------------- command palette and library health
@@ -2908,6 +2923,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             var dialog = new LibraryHealthWindow(Games, _emulators) { Owner = this };
             var accepted = dialog.ShowDialog() == true;
+
+            if (dialog.AddGameRequested)
+            {
+                _healthOpen = false;
+                OpenAddGameDialog();
+                return;
+            }
 
             if (dialog.SizesChanged)
             {

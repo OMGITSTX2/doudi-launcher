@@ -35,9 +35,9 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Add" Click="Add_Click" Style="{StaticResource TonalButton}" Width="70" />
-                        <Button Content="Remove" Click="Remove_Click" Style="{StaticResource StopButton}"
+                        <Button x:Name="RemoveButton" Content="Remove" Click="Remove_Click" Style="{StaticResource StopButton}"
                                 Width="80" Height="34" FontSize="12" Margin="8,0,0,0"
-                                ToolTip="Remove the selected emulator from the list. Game files are not touched." />
+                                ToolTipService.ShowOnDisabled="True" ToolTip="Pick an emulator first, then Remove." />
                     </StackPanel>
                     <ListBox x:Name="EmulatorsList" SelectionChanged="EmulatorsList_SelectionChanged" />
                 </DockPanel>
@@ -47,10 +47,12 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel>
                         <TextBlock Text="Name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                        <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center" />
+                        <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="Emulator name" />
 
                         <TextBlock Text="Platforms (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                         <TextBox x:Name="PlatformsBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="Platforms"
                                  ToolTip="For example: PlayStation 2, GameCube, Wii" />
 
                         <TextBlock Text="Emulator exe" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
@@ -59,12 +61,14 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="ExeBox" Height="36" VerticalContentAlignment="Center" />
+                            <TextBox x:Name="ExeBox" Height="36" VerticalContentAlignment="Center"
+                                     AutomationProperties.Name="Emulator exe" />
                             <Button Grid.Column="1" Content="Browse..." Click="Browse_Click" Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
                         </Grid>
 
                         <TextBlock Text="Arguments" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                        <TextBox x:Name="ArgsBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center" />
+                        <TextBox x:Name="ArgsBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                                 AutomationProperties.Name="Emulator arguments" />
 
                         <TextBlock Text="Built-in profiles start with the usual exe name. Pick the exe on this PC if it is elsewhere. {ImagePath} is the game image you pick in Edit game."
                                    FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,4,0,0" />

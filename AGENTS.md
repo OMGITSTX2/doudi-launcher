@@ -48,9 +48,12 @@ automatic daily backups, Ocean/Rose/Auto themes and many check-and-fix repairs. 
 adds low-impact game mode. `4.0.2` adds UX polish from 10 design tips: labels above
 inputs, teaching empty states with action buttons, disabled-button reasons, selected
 states, progress bars, kept scroll position, separate destructive actions,
-fix-focused error text and readable line length. 4.0.0, 4.0.1 and 4.0.2 are merged into
-`master` and released. Do not merge or release future branch work without maintainer
-approval. Latest public release: 4.0.2.
+fix-focused error text and readable line length. `4.0.3` adds a second polish pass:
+labels above filter controls, empty-state action buttons in Import, Library health and
+Statistics, disabled Remove and random Pick another states, live Apply button
+tooltips, running-game menu guards, and an Open app.log button in Settings. 4.0.0,
+4.0.1, 4.0.2 and 4.0.3 are merged into `master` and released. Do not merge or release
+future branch work without maintainer approval. Latest public release: 4.0.3.
 
 ## Maintainer release checklist
 
@@ -240,6 +243,13 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   for backup, restore, store import and folder-size scan; scroll keep in `RefreshUi`;
   danger-coloured separated uninstall/remove/restore/reset controls; and error text that
   states the fix.
+- 4.0.3 adds filter-panel labels above controls and `AutomationProperties.Name` on filter,
+  Settings, GameEdit and Emulators fields; empty states with action buttons in
+  ImportGamesWindow, LibraryHealthWindow and StatisticsWindow; live `UpdateApplyState`
+  tooltips in MetadataWindow; disabled `AnotherButton` in RandomGameWindow; disabled
+  `RemoveButton` state in EmulatorsWindow; disabled Remove/Uninstall menu items while a
+  game runs; tooltips for missing exe or image in FullscreenWindow; and Settings
+  **Open app.log**.
 
 ## Verification
 
@@ -254,6 +264,7 @@ Checked on a Windows test machine with sandbox copies:
 - console harness run against 4.0.2: 140 passed, 0 failed (6 new checks cover port button
   tooltips for missing files, launcher, runtime and running state, and tooltip updates
   when the running state changes).
+- console harness run against 4.0.3: 140 passed, 0 failed (4.0.3 changes are UI-only).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

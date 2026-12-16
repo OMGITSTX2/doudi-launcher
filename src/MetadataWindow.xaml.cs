@@ -57,12 +57,21 @@ public partial class MetadataWindow : Window
     {
         _busy = busy;
         SearchButton.IsEnabled = !busy;
-        ApplyButton.IsEnabled = !busy && ResultsList.SelectedItem is MetadataResult;
-        ApplyButton.ToolTip = busy
-            ? "Wait for the current search to finish."
-            : "Pick a search result first, then Apply to game.";
+        UpdateApplyState();
         ProviderBox.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;
+    }
+
+    /// <summary>Enables Apply only with a selected result, and tells the user what to do when it is disabled.</summary>
+    private void UpdateApplyState()
+    {
+        var hasResult = ResultsList.SelectedItem is MetadataResult;
+        ApplyButton.IsEnabled = !_busy && hasResult;
+        ApplyButton.ToolTip = _busy
+            ? "Wait for the current search to finish."
+            : hasResult
+                ? "Copy this result into the game."
+                : "Pick a search result first, then Apply to game.";
     }
 
     private async void Search_Click(object sender, RoutedEventArgs e)
@@ -188,7 +197,7 @@ public partial class MetadataWindow : Window
 
     private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        ApplyButton.IsEnabled = !_busy && ResultsList.SelectedItem is MetadataResult;
+        UpdateApplyState();
 
         if (ResultsList.SelectedItem is not MetadataResult result)
         {
