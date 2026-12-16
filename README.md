@@ -73,7 +73,8 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   buttons say why they are disabled while a scan runs. Edit game Save waits for a name
   and folder, and preset Load and Delete wait for a saved preset, with a visible hint or
   tooltip that says why. Metadata Search waits for a game name, and Emulators Save waits
-  for a name on every emulator.
+  for a name on every emulator. On high-DPI screens the main window fits inside the
+  screen work area and restores saved positions inside the screen.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

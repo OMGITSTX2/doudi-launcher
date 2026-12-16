@@ -60,10 +60,12 @@ in Game edit, line-length widths, and a wait cursor while Add game scans a folde
 when the source changes, sets the Edit game window title, and shortens Edit game
 helper lines. `4.0.7` clears old Add port link errors when the link changes, and updates
 health and import scan button tooltips while a scan runs. 4.0.0, 4.0.1, 4.0.2, 4.0.3,
-4.0.4, 4.0.5, 4.0.6, 4.0.7, 4.0.8 and 4.0.9 are merged into `master` and released. Do
-not merge or release future branch work without maintainer approval. Latest public
-release: 4.0.9. `4.0.8` adds save and preset disabled states. `4.0.9` adds disabled
-states and tooltips for Metadata Search, Add port, and Emulators Save.
+4.0.4, 4.0.5, 4.0.6, 4.0.7, 4.0.8, 4.0.9 and 4.0.10 are merged into `master` and
+released. Do not merge or release future branch work without maintainer approval.
+Latest public release: 4.0.10. `4.0.8` adds save and preset disabled states. `4.0.9`
+adds disabled states and tooltips for Metadata Search, Add port, and Emulators Save.
+`4.0.10` fixes the main window startup position and size on high-DPI displays and
+clamps saved positions inside the work area.
 
 ## Maintainer release checklist
 
@@ -278,6 +280,14 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   Statistics subtitle line wrapping.
 - 4.0.9 adds `UpdateSearchState` in MetadataWindow, `UpdateAddButtonState` in AddPortWindow,
   and `UpdateSaveState` in EmulatorsWindow with visible hints and tooltips.
+- 4.0.10 scales screen bounds by DPI in MainWindow `ApplyWindowBounds`, centers the
+  default size in the work area, and clamps old saved positions inside it.
+- 4.0.10 screenshot check on 2560x1440 at 150% scaling: main window rect 230,51,2100,1290
+  fits work area 2560x1392. Settings, Library health, Statistics, Command palette, Import
+  installed games, Add game, Filters, Edit game, Metadata, Random empty toast and
+  Fullscreen empty toast shown. Live Steam metadata search returned 10 results for Portal 2.
+  No physical controller or UAC test.
+- console harness run against 4.0.10: 140 passed, 0 failed.
 
 ## Verification
 

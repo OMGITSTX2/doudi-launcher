@@ -503,38 +503,61 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ApplyWindowBounds()
     {
-        // Fit the default size to the screen, then restore the last size and position.
-        var work = SystemParameters.WorkArea;
+        // On high-DPI displays WPF reports screen metrics in raw pixels. Convert them
+        // to DIPs so Left/Top and Width/Height use the same units and the window fits.
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1;
+        var rawWork = SystemParameters.WorkArea;
+        var work = new Rect(rawWork.Left / scaleX, rawWork.Top / scaleY,
+            rawWork.Width / scaleX, rawWork.Height / scaleY);
+
         var width = Math.Min(_settings.WindowWidth, Math.Max(MinWidth, work.Width));
         var height = Math.Min(_settings.WindowHeight, Math.Max(MinHeight, work.Height));
         if (width < MinWidth) width = MinWidth;
         if (height < MinHeight) height = MinHeight;
 
+        double? savedLeft = null;
+        double? savedTop = null;
         if (_settings.HasWindowBounds)
         {
             var left = _settings.WindowLeft;
             var top = _settings.WindowTop;
 
             // Keep the title bar reachable when a monitor was removed.
-            var visible = left + width > SystemParameters.VirtualScreenLeft + 80 &&
-                          left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 80 &&
-                          top + 60 > SystemParameters.VirtualScreenTop &&
-                          top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 60;
+            var virtualLeft = SystemParameters.VirtualScreenLeft / scaleX;
+            var virtualTop = SystemParameters.VirtualScreenTop / scaleY;
+            var virtualWidth = SystemParameters.VirtualScreenWidth / scaleX;
+            var virtualHeight = SystemParameters.VirtualScreenHeight / scaleY;
+            var visible = left + width > virtualLeft + 80 &&
+                          left < virtualLeft + virtualWidth - 80 &&
+                          top + 60 > virtualTop &&
+                          top < virtualTop + virtualHeight - 60;
 
             if (visible)
             {
-                WindowStartupLocation = WindowStartupLocation.Manual;
-                Left = left;
-                Top = top;
-            }
-            else
-            {
-                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                // An older version could save a window partly off-screen on a high-DPI
+                // display. If it overlaps the primary work area, fit it fully inside.
+                var overlapsWork = left < work.Right && left + width > work.Left &&
+                                   top < work.Bottom && top + height > work.Top;
+                if (overlapsWork)
+                {
+                    var maxLeft = work.Left + Math.Max(0, work.Width - width);
+                    var maxTop = work.Top + Math.Max(0, work.Height - height);
+                    left = Math.Clamp(left, work.Left, maxLeft);
+                    top = Math.Clamp(top, work.Top, maxTop);
+                }
+
+                savedLeft = left;
+                savedTop = top;
             }
         }
 
+        WindowStartupLocation = WindowStartupLocation.Manual;
         Width = width;
         Height = height;
+        Left = savedLeft ?? work.Left + Math.Max(0, (work.Width - width) / 2);
+        Top = savedTop ?? work.Top + Math.Max(0, (work.Height - height) / 2);
         if (_settings.WindowMaximized) WindowState = WindowState.Maximized;
     }
 
