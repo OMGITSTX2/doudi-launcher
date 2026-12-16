@@ -43,8 +43,8 @@ Versions on branch `next`: `3.0.0` is the big library feature set, `3.1.0` adds
 collections, search operators, drag-drop, tray game counts and more, `3.2.0` is a
 check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the remaining
 UI checks, `3.3.1` simplifies the public smiley icon and `3.4.0` adds small motion details.
-Branch `next` is not released until it is merged and published. Do not merge or release
-it without maintainer approval. Latest public release: 2.1.4.
+3.4.0 is merged into `master` and released. Do not merge or release future branch work
+without maintainer approval. Latest public release: 3.4.0.
 
 ## Maintainer release checklist
 
@@ -64,16 +64,21 @@ Run this after a big change, or after 10 small changes:
 3. Update `README.md` and `README.public.md` in the private repo (and `README.md` in the
    public repo).
 4. Commit and push to `master` of the private repo.
-5. Copy the tracked files to the public repo with a fresh history, without the private
-   files, and push:
+5. Update the public repo without the private files. The public repo has its own history
+   and a `next` branch. In `Launcher-next`, fast-forward `master` to `next` and push both
+   branches:
 
    ```
-   git -C "<launcher folder>" archive HEAD | tar -x -C <empty folder> --exclude="*.private.*" --exclude="PHOTO-*"
-   cd <empty folder> && mv README.public.md README.md
-   cd <empty folder> && git init && git add -A && git commit -m "Doudi Launcher <version>"
-   git remote add origin https://github.com/OMGITSTX2/doudi-launcher.git
-   git push -f origin master
+   git checkout master && git merge --ff-only next
+   git push origin master next
+   git checkout next
    ```
+
+   Never add `*.private.*`, `PHOTO-*` or `README.public.md` to the public repo; its
+   `README.md` is the games-only copy. Only when the public history must be rebuilt, copy
+   the tracked files to an empty folder with
+   `git archive HEAD | tar -x -C <empty folder> --exclude="*.private.*" --exclude="PHOTO-*"`,
+   move `README.public.md` to `README.md`, run `git init`, commit, and `git push -f origin master`.
 
 6. Build the public exe in that folder, so it gets the public icon, and make the release:
 
@@ -190,6 +195,7 @@ Run this after a big change, or after 10 small changes:
 
 Checked on a Windows test machine with sandbox copies:
 
+- console harness run against 3.4.0: 97 passed, 0 failed.
 - single-file publish, start, main window, version number and software drawing.
 - launch and stop of games and emulator games, automatic exit detection, play time and
   session saving.
@@ -242,3 +248,6 @@ Not verified without extra hardware or accounts:
   covered by the console test).
 - real cloud upload by the OneDrive app (copying the library into a OneDrive folder is
   checked).
+
+Rechecked on 2026-12-16: no Xbox controller is connected (XInput slots 0-3 return 1167);
+IGDB key fields and environment are empty; no UAC prompt was clicked.
