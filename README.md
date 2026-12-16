@@ -71,7 +71,8 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   with a tooltip that says why. The sort direction button says the current order, and
   Metadata clears old results when you change the source. Changing the port link clears
   old errors, and the health and import scan buttons say why they are disabled while a
-  scan runs.
+  scan runs. Edit game Save waits for a name and folder, and preset Load and Delete wait
+  for a saved preset, with a visible hint or tooltip that says why.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

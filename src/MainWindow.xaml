@@ -295,12 +295,15 @@
                         <StackPanel Margin="0,0,8,0">
                             <TextBlock Text="Saved presets" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
                             <ComboBox x:Name="PresetBox" Width="150" Height="34" ToolTip="Pick a saved preset"
+                                      SelectionChanged="PresetBox_SelectionChanged"
                                       AutomationProperties.Name="Saved presets" />
                         </StackPanel>
-                        <Button Content="Load" Click="LoadPreset_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="64" Margin="0,0,6,0" VerticalAlignment="Bottom" ToolTip="Show this preset on the library." />
-                        <Button Content="Delete" Click="DeletePreset_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="70" VerticalAlignment="Bottom" ToolTip="Delete the selected preset." />
+                        <Button x:Name="LoadPresetButton" Content="Load" Click="LoadPreset_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="64" Margin="0,0,6,0" VerticalAlignment="Bottom"
+                                IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a saved preset first, then Load." />
+                        <Button x:Name="DeletePresetButton" Content="Delete" Click="DeletePreset_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="70" VerticalAlignment="Bottom"
+                                IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a saved preset first, then Delete." />
                     </WrapPanel>
                 </StackPanel>
             </Border>

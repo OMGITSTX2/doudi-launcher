@@ -20,7 +20,8 @@
         <StackPanel Grid.Row="0">
             <TextBlock Text="Library statistics" FontFamily="{StaticResource Font.Display}" FontSize="24"
                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
-            <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+            <TextBlock x:Name="SubtitleText" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0"
+                       TextWrapping="Wrap" MaxWidth="680" HorizontalAlignment="Left" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,12">

@@ -2026,6 +2026,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ? names.FirstOrDefault(n => n.Equals(selectName, StringComparison.OrdinalIgnoreCase)) ?? names[0]
                 : names[0];
         }
+        UpdatePresetButtons();
+    }
+
+    private void PresetBox_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePresetButtons();
+
+    /// <summary>Load and Delete need a picked preset, and their tooltips say so while disabled.</summary>
+    private void UpdatePresetButtons()
+    {
+        if (LoadPresetButton is null || DeletePresetButton is null || PresetBox is null) return;
+        var has = PresetBox.SelectedItem is string name && !string.IsNullOrWhiteSpace(name);
+        LoadPresetButton.IsEnabled = has;
+        LoadPresetButton.ToolTip = has ? "Show this preset on the library." : "Pick a saved preset first, then Load.";
+        DeletePresetButton.IsEnabled = has;
+        DeletePresetButton.ToolTip = has ? "Delete the selected preset." : "Pick a saved preset first, then Delete.";
     }
 
     private void SavePreset_Click(object sender, RoutedEventArgs e)

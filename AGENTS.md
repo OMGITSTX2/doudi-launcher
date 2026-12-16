@@ -60,8 +60,11 @@ in Game edit, line-length widths, and a wait cursor while Add game scans a folde
 when the source changes, sets the Edit game window title, and shortens Edit game
 helper lines. `4.0.7` clears old Add port link errors when the link changes, and updates
 health and import scan button tooltips while a scan runs. 4.0.0, 4.0.1, 4.0.2, 4.0.3,
-4.0.4, 4.0.5, 4.0.6 and 4.0.7 are merged into `master` and released. Do not merge or
-release future branch work without maintainer approval. Latest public release: 4.0.7.
+4.0.4, 4.0.5, 4.0.6, 4.0.7 and 4.0.8 are merged into `master` and released. Do not
+merge or release future branch work without maintainer approval. Latest public release:
+4.0.8. `4.0.8` disables Edit game Save until a name and folder exist with a visible
+hint, disables preset Load and Delete until a preset is selected, and wraps Statistics
+subtitle text.
 
 ## Maintainer release checklist
 
@@ -272,6 +275,8 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   lines at 620px.
 - 4.0.7 adds `LinkBox_TextChanged` in AddPortWindow to clear old link errors, and updates
   Library health and Import scan button tooltips while scanning.
+- 4.0.8 adds `UpdateSaveState` in GameEditWindow, `UpdatePresetButtons` in MainWindow, and
+  Statistics subtitle line wrapping.
 
 ## Verification
 
@@ -291,6 +296,7 @@ Checked on a Windows test machine with sandbox copies:
 - console harness run against 4.0.5: 140 passed, 0 failed (4.0.5 changes are UI-only).
 - console harness run against 4.0.6: 140 passed, 0 failed (4.0.6 changes are UI-only).
 - console harness run against 4.0.7: 140 passed, 0 failed (4.0.7 changes are UI-only).
+- console harness run against 4.0.8: 140 passed, 0 failed (4.0.8 changes are UI-only).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

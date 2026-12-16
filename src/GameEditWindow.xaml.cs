@@ -89,7 +89,20 @@ public partial class GameEditWindow : Window
         UpdateHistoryText();
         UpdateSizeText();
 
+        UpdateSaveState();
         Loaded += (_, _) => NameBox.Focus();
+    }
+
+    private void Basics_TextChanged(object sender, TextChangedEventArgs e) => UpdateSaveState();
+
+    /// <summary>Save waits for a name and a folder, and a visible hint says what is missing.</summary>
+    private void UpdateSaveState()
+    {
+        if (SaveButton is null || SaveHintText is null || NameBox is null || FolderBox is null) return;
+        var ready = NameBox.Text.Trim().Length > 0 && FolderBox.Text.Trim().Length > 0;
+        SaveButton.IsEnabled = ready;
+        SaveButton.ToolTip = ready ? "Save changes to this game." : "Type a name and pick a folder first.";
+        SaveHintText.Visibility = ready ? Visibility.Collapsed : Visibility.Visible;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
