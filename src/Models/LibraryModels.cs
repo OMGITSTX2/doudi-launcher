@@ -91,6 +91,7 @@ public sealed class AppSettings
 
     public string SyncFolder { get; set; } = "";
     public bool AutoSync { get; set; }
+    public bool AutoBackup { get; set; } = true;
 
     // Window size and position, kept between runs.
     public bool HasWindowBounds { get; set; }

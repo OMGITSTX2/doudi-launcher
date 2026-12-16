@@ -14,6 +14,7 @@ public partial class AddPortWindow : Window
     private readonly List<PortEntry> _ports;
     private readonly string _root;
     private bool _busy;
+    private bool _closing;
 
     /// <summary>The new port, when the link installed one.</summary>
     public PortEntry? Added { get; private set; }
@@ -33,6 +34,12 @@ public partial class AddPortWindow : Window
     {
         base.OnSourceInitialized(e);
         DarkTitleBar.Apply(this);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        _closing = true;
+        base.OnClosing(e);
     }
 
     private void Status(string text)
@@ -121,6 +128,7 @@ public partial class AddPortWindow : Window
         }
 
         SetBusy(true);
+        var tempDir = Path.Combine(Path.GetTempPath(), "doudi-port-" + Guid.NewGuid().ToString("N"));
 
         try
         {
@@ -186,8 +194,10 @@ public partial class AddPortWindow : Window
                         ?? throw new InvalidOperationException(
                             "The latest release has no zip or exe file. Use From a zip file instead.");
 
-            var file = Path.Combine(Path.GetTempPath(), asset.Name);
+            Directory.CreateDirectory(tempDir);
+            var file = Path.Combine(tempDir, Path.GetFileName(asset.Name));
             await GitHubClient.DownloadAsync(asset, file, new Progress<string>(Status));
+            if (_closing) return;
 
             Status("Installing " + asset.Name + "...");
             SetProgress(0.9);
@@ -207,11 +217,12 @@ public partial class AddPortWindow : Window
         }
         catch (Exception ex)
         {
-            Status("Failed. " + ex.Message);
+            if (!_closing) Status("Failed. " + ex.Message);
         }
         finally
         {
-            SetBusy(false);
+            TryDeleteDirectory(tempDir);
+            if (!_closing) SetBusy(false);
         }
     }
 
@@ -247,6 +258,18 @@ public partial class AddPortWindow : Window
         catch (Exception)
         {
             // A leftover file in the temp folder does not matter.
+        }
+    }
+
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path)) Directory.Delete(path, recursive: true);
+        }
+        catch (Exception)
+        {
+            // A leftover folder in the temp folder does not matter.
         }
     }
 }

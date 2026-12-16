@@ -37,7 +37,7 @@ public static class GameFiltering
 
     public static readonly string[] SortKeys =
     {
-        "Name", "Last played", "Play time", "Release date", "Date added", "User score", "Completion", "Developer", "Publisher", "Source",
+        "Name", "Last played", "Play time", "Size on disk", "Release date", "Date added", "User score", "Completion", "Developer", "Publisher", "Source",
     };
 
     public static readonly string[] GroupKeys =
@@ -102,7 +102,7 @@ public static class GameFiltering
                 if (!g.NeedsAttention) return false;
                 break;
             case "Installed":
-                if (!g.CanPlay && string.IsNullOrWhiteSpace(g.Folder)) return false;
+                if (!g.CanPlay && !Directory.Exists(g.Folder)) return false;
                 break;
         }
 
@@ -153,6 +153,7 @@ public static class GameFiltering
         {
             "Last played" => (a, b) => Compare(a.LastPlayed ?? DateTime.MinValue, b.LastPlayed ?? DateTime.MinValue),
             "Play time" => (a, b) => a.PlaytimeSeconds.CompareTo(b.PlaytimeSeconds),
+            "Size on disk" => (a, b) => a.InstallSizeBytes.CompareTo(b.InstallSizeBytes),
             "Release date" => (a, b) => Compare(ParseDate(a.ReleaseDate), ParseDate(b.ReleaseDate)),
             "Date added" => (a, b) => Compare(a.Added ?? DateTime.MinValue, b.Added ?? DateTime.MinValue),
             "User score" => (a, b) => Compare(a.UserScore ?? -1, b.UserScore ?? -1),

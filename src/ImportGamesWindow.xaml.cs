@@ -11,6 +11,7 @@ public partial class ImportGamesWindow : Window
     private readonly List<StoreGameCandidate> _shown = new();
     private readonly List<CheckBox> _boxes = new();
     private bool _busy;
+    private bool _closing;
 
     /// <summary>The games the user chose to import.</summary>
     public List<GameEntry> Added { get; } = new();
@@ -26,6 +27,12 @@ public partial class ImportGamesWindow : Window
     {
         base.OnSourceInitialized(e);
         DarkTitleBar.Apply(this);
+    }
+
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        _closing = true;
+        base.OnClosing(e);
     }
 
     private async Task ScanAsync()
@@ -51,6 +58,8 @@ public partial class ImportGamesWindow : Window
             found = new List<StoreGameCandidate>();
             App.Log(ex, "import: scan failed");
         }
+
+        if (_closing) return;
 
         var existingFolders = new HashSet<string>(
             _existing.Where(g => !string.IsNullOrWhiteSpace(g.Folder))
@@ -154,8 +163,10 @@ public partial class ImportGamesWindow : Window
             .ToList();
         if (selected.Count == 0) return;
 
-        var usedIds = new HashSet<string>(_existing.Select(g => g.Id), StringComparer.OrdinalIgnoreCase);
-        var usedFolders = new HashSet<string>(_existing.Select(g => g.Folder.TrimEnd('\\', '/')), StringComparer.OrdinalIgnoreCase);
+        var usedIds = new HashSet<string>(_existing.Select(g => g.Id ?? ""), StringComparer.OrdinalIgnoreCase);
+        var usedFolders = new HashSet<string>(
+            _existing.Where(g => !string.IsNullOrWhiteSpace(g.Folder)).Select(g => g.Folder.TrimEnd('\\', '/')),
+            StringComparer.OrdinalIgnoreCase);
 
         foreach (var candidate in selected)
         {
@@ -183,6 +194,12 @@ public partial class ImportGamesWindow : Window
                 CompletionStatus = "Not Played",
                 Ports = PortScanner.SeedFromRoot(candidate.Folder),
             });
+        }
+
+        if (Added.Count == 0)
+        {
+            StatusText.Text = "Those games are already in the list.";
+            return;
         }
 
         DialogResult = true;

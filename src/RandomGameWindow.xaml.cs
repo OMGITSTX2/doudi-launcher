@@ -17,6 +17,14 @@ public partial class RandomGameWindow : Window
     {
         InitializeComponent();
         _pool = pool.ToList();
+
+        AvoidRecentBox.Checked += (_, _) => Pick(_current);
+        AvoidRecentBox.Unchecked += (_, _) => Pick(_current);
+        FavoritesBox.Checked += (_, _) => Pick(_current);
+        FavoritesBox.Unchecked += (_, _) => Pick(_current);
+        UnplayedBox.Checked += (_, _) => Pick(_current);
+        UnplayedBox.Unchecked += (_, _) => Pick(_current);
+
         Pick(current);
     }
 
@@ -26,14 +34,44 @@ public partial class RandomGameWindow : Window
         DarkTitleBar.Apply(this);
     }
 
+    private bool MatchesFilters(GameEntry game)
+    {
+        if (AvoidRecentBox.IsChecked == true && game.LastPlayed is not null &&
+            game.LastPlayed.Value.Date >= DateTime.Today.AddDays(-7))
+            return false;
+
+        if (FavoritesBox.IsChecked == true && !game.Favorite) return false;
+        if (UnplayedBox.IsChecked == true && (game.PlaytimeSeconds > 0 || game.PlayCount > 0)) return false;
+        return true;
+    }
+
     private void Pick(GameEntry? avoid)
     {
-        if (_pool.Count == 0) return;
+        var candidates = _pool.Where(MatchesFilters).ToList();
 
-        var candidates = _pool.Count > 1 && avoid is not null
-            ? _pool.Where(g => !ReferenceEquals(g, avoid)).ToList()
-            : _pool;
+        if (candidates.Count > 1 && avoid is not null)
+        {
+            var withoutCurrent = candidates.Where(g => !ReferenceEquals(g, avoid)).ToList();
+            if (withoutCurrent.Count > 0) candidates = withoutCurrent;
+        }
 
+        PoolText.Text = candidates.Count == 1
+            ? "1 game matches the filters"
+            : candidates.Count + " games match the filters";
+
+        if (candidates.Count == 0)
+        {
+            _current = null;
+            CoverImage.Source = null;
+            NameText.Text = "No matching games";
+            MetaText.Text = _pool.Count == 0
+                ? "There are no games in the current view."
+                : "Change the filters to pick from more games.";
+            PlayButton.IsEnabled = false;
+            return;
+        }
+
+        PlayButton.IsEnabled = true;
         _current = candidates[_random.Next(candidates.Count)];
         CoverImage.Source = GameArt.Cover(_current);
         NameText.Text = _current.Name;
@@ -46,6 +84,7 @@ public partial class RandomGameWindow : Window
 
     private void Play_Click(object sender, RoutedEventArgs e)
     {
+        if (_current is null) return;
         Chosen = _current;
         DialogResult = true;
     }

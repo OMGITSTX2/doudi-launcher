@@ -31,14 +31,14 @@ public static class GameArt
     /// </summary>
     public static ImageSource? Artwork(GameEntry game, int index = -1)
     {
-        if (!string.IsNullOrWhiteSpace(game.ArtPath) && File.Exists(game.ArtPath))
-            return Load(game.ArtPath);
+        if (!string.IsNullOrWhiteSpace(game.ArtPath) && File.Exists(game.ArtPath) && Load(game.ArtPath) is { } chosen)
+            return chosen;
 
         var files = Files(game);
-        if (files.Count > 0)
+        for (var i = 0; i < files.Count; i++)
         {
-            var position = index < 0 ? 0 : index % files.Count;
-            return Load(files[position]);
+            var position = (Math.Max(0, index) + i) % files.Count;
+            if (Load(files[position]) is { } picture) return picture;
         }
 
         return Placeholder(game.Name, index < 0 ? 0 : index);
@@ -47,14 +47,14 @@ public static class GameArt
     /// <summary>The cover picture for grid and list views.</summary>
     public static ImageSource? Cover(GameEntry game)
     {
-        if (!string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath))
-            return Load(game.CoverPath, CoverDecodeWidth);
+        if (!string.IsNullOrWhiteSpace(game.CoverPath) && File.Exists(game.CoverPath) && Load(game.CoverPath, CoverDecodeWidth) is { } cover)
+            return cover;
 
-        if (!string.IsNullOrWhiteSpace(game.ArtPath) && File.Exists(game.ArtPath))
-            return Load(game.ArtPath, CoverDecodeWidth);
+        if (!string.IsNullOrWhiteSpace(game.ArtPath) && File.Exists(game.ArtPath) && Load(game.ArtPath, CoverDecodeWidth) is { } chosen)
+            return chosen;
 
-        var files = Files(game);
-        if (files.Count > 0) return Load(files[0], CoverDecodeWidth);
+        foreach (var file in Files(game))
+            if (Load(file, CoverDecodeWidth) is { } picture) return picture;
 
         return PlaceholderCover(game.Name, game.Id);
     }
@@ -62,8 +62,8 @@ public static class GameArt
     /// <summary>A small picture for list rows: the icon, or the cover.</summary>
     public static ImageSource? SmallImage(GameEntry game)
     {
-        if (!string.IsNullOrWhiteSpace(game.IconPath) && File.Exists(game.IconPath))
-            return Load(game.IconPath, 160);
+        if (!string.IsNullOrWhiteSpace(game.IconPath) && File.Exists(game.IconPath) && Load(game.IconPath, 160) is { } icon)
+            return icon;
 
         return Cover(game);
     }

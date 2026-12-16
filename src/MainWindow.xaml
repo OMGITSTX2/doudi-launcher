@@ -142,6 +142,19 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Commands" Click="CommandPalette_Click"
+                                Style="{StaticResource TonalButton}" Height="34" FontSize="12"
+                                ToolTip="Search games and commands (Ctrl+K)" />
+                        <Button Grid.Column="2" Content="Library health" Click="LibraryHealth_Click"
+                                Style="{StaticResource TonalButton}" Height="34" FontSize="12"
+                                ToolTip="Check missing files, duplicates and missing details" />
+                    </Grid>
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
                         <Button Grid.Column="0" Content="Statistics" Click="Statistics_Click"
                                 Style="{StaticResource TonalButton}" Height="34" FontSize="12" />
                         <Button Grid.Column="2" Content="Settings" Click="Settings_Click"
@@ -368,6 +381,8 @@
                             <WrapPanel x:Name="DetailsMetaPanel" />
                             <TextBlock x:Name="DetailsNotesText" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
                                        TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <TextBlock x:Name="DetailsSessionsText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
                             <WrapPanel x:Name="DetailsLinksPanel" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>

@@ -10,15 +10,27 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 ## Features
 
 - **Library sidebar** with search, filters, sorting, grouping and saved filter presets.
-  Filters include **Running** and **Needs attention** (a missing exe, game image or
-  folder).
+  Filters include **Running**, **Installed** (the game folder exists on this PC) and
+  **Needs attention** (a missing exe, game image or folder). Sorting also has **Size on
+  disk**.
+- **Command palette:** press **Ctrl+K** or click **Commands** in the sidebar. Type a game
+  name to play or select it, or type a command to add/import games, open Library health,
+  statistics, random game, fullscreen, change the view or quick filter, toggle hidden
+  games, make a desktop shortcut, open the game folder, reload the library or open
+  Settings. **Enter** plays or runs, **Shift+Enter** selects a game only, **Esc** closes.
+- **Library health:** click **Library health** in the sidebar to find missing game
+  folders, exes, images and emulator profiles, duplicate names, folders, exes and ids,
+  and games without artwork or a description. Buttons on each row can open the
+  folder or pick the exe; **Edit** opens the game editor and **Show** selects the game.
+  **Scan folder sizes** measures every game folder and saves the sizes. **Copy report**
+  copies a text list of all issues.
 - **Three views:** **Details** (large banner and game details), **Grid** (cover cards)
   and **List** (compact rows). All views use the same search and filters.
 - **Search** reads words in the name, folder, exe, notes, description, lists, links and
   actions. Use quotes for a phrase (`"dark souls"`), `-` before a term to exclude it, and
   fields such as `genre:rpg`, `tag:co-op`, `collection:backlog`, `source:steam`,
-  `status:completed` or `year:2013`. States are `is:favorite`, `is:missing`,
-  `is:running` and `is:unplayed`.
+  `status:completed` or `year:2013` (the release year must match exactly). States are
+  `is:favorite`, `is:missing`, `is:running` and `is:unplayed`.
 - **Add games:**
   - **+ Add game** takes a game folder and a name. The exe is not guessed: the first time
     you press **Play**, the launcher opens a file browser in the game folder. Pick the
@@ -59,26 +71,38 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   right-click menu when the file exists.
 - **Play time** is counted while a game runs and saved every 25 seconds and on exit.
   **Statistics** shows totals, most played games, recent activity, a 14-day activity
-  chart, longest and average session, completion statuses, sources and genres.
-- **Random game** picks from the games in the current view. **Fullscreen** gives a
+  chart, longest and average session, completion statuses, sources and genres. The
+  Details view also lists your recent saved sessions for the selected game.
+- **Game menu extras:** right-click a game to set its **completion status** from a
+  submenu,   **Calculate folder size**, **Create desktop shortcut** (a Windows `.lnk` on
+  your desktop), or **Copy** the folder path or exe path. A game that is already
+  starting cannot be started a second time at the same moment.
+- **Random game** picks from the games in the current view. Filters in the window can
+  avoid games played in the last 7 days, show **Favorites only** or **Unplayed only**, and
+  the window says when no game matches and disables Play. **Fullscreen** gives a
   TV-style view controlled by the keyboard or an Xbox controller (arrows / D-pad,
   A / Enter to play, Y / F for favorite, B / Esc to close).
-- **Settings** has themes (**Dark**, **Midnight**, **Light**, **Forest**, plus custom
-  JSON themes in `data\themes`), default view, grouping, hidden games, tray behavior,
-  hide the launcher when a game starts, start with Windows, start fullscreen or minimized,
-  exit confirmation, metadata keys, and backup, restore and folder sync.
+- **Settings** has themes (**Dark**, **Midnight**, **Light**, **Forest**, **Ocean**,
+  **Rose**, and **Auto**, which follows the Windows light or dark setting), plus custom
+  JSON themes in `data\themes`; default view, grouping, hidden games, tray behavior, hide
+  the launcher when a game starts, start with Windows, start fullscreen or minimized, exit
+  confirmation, metadata keys, and backup, restore and folder sync.
 - **Back up library...** writes a zip with games, settings, emulators, themes, scripts
   and artwork. **Restore backup...** puts a backup back and keeps a safety zip of the
   current library first. **Sync** copies the library files to a folder you pick, for
-  example a cloud drive folder.
+  example a cloud drive folder. With **Make one automatic backup a day** on (the default),
+  the launcher writes a backup to `data\backups\auto` once a day and keeps the newest
+  five. **Open backups folder** opens that folder in File Explorer. Backups are written
+  to a temporary file first, so a stopped backup does not leave a broken zip.
 - **Notification area icon:** open the window, pick a random game, open fullscreen, open
   Settings or exit. **Close to the notification area** and **Minimize to the
   notification area** are options in Settings.
-- **Hotkeys:** **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **Ctrl+N**
-  add game, **Ctrl+1/2/3** switch view, **Ctrl+,** settings, **F11** fullscreen, **F5**
-  reload the library from disk, and **Esc** closes the filter panel. **Up/Down**,
-  **Page Up/Down**, **Home** and **End** select a game in the current view. **Enter**
-  starts the selected game when no button, text box or menu has focus.
+- **Hotkeys:** **Ctrl+K** command palette, **Ctrl+F** search, **Ctrl+R** random game,
+  **Ctrl+E** edit game, **Ctrl+N** add game, **Ctrl+1/2/3** switch view, **Ctrl+,**
+  settings, **F11** fullscreen, **F5** reload the library from disk, and **Esc** closes the
+  filter panel. **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the
+  current view. **Enter** starts the selected game when no button, text box or menu has
+  focus. Ctrl+R, Ctrl+E and Ctrl+N do nothing while you type in a text box.
 - **Startup flags:** `--fullscreen`, `--minimized`, `--game "<name or id>"`, `--play`,
   `--view <details|grid|list>`, `--search "<text>"`. For example:
   `DoudiLauncher.exe --game "Hades" --play --minimized`. `--game` matches an id, an exact
@@ -161,8 +185,10 @@ Launcher
     ImportGamesWindow    import installed store games
     SettingsWindow       options, backup, restore, sync
     StatisticsWindow     library statistics
-    RandomGameWindow     random game picker
+    RandomGameWindow     random game picker with filters
     FullscreenWindow     fullscreen library for keyboard and controller
+    CommandPaletteWindow Ctrl+K game and command search
+    LibraryHealthWindow  check missing files, duplicates and details
     ActionEditWindow     edit one custom action
     AddGameWindow        add a game, or a folder of games
   tools\make-icon.ps1    draws the icon
@@ -172,13 +198,16 @@ State files in `Launcher\data\`:
 
 - `games.json` – the games, always a JSON list. You can edit it by hand.
 - `settings.json` – theme, view, sort, filter presets, window size and position, tray and
-  startup options, sync folder and optional IGDB keys.
+  startup options, automatic backup, sync folder and optional IGDB keys. The previous
+  good copy is kept as `settings.json.bak`; if `settings.json` is broken at start, the
+  launcher loads the `.bak` and saves the broken file as `settings.json.broken`.
 - `emulators.json` – emulator profiles. Built-in profiles are written when you save the
   Emulators window.
 - `artwork\<game id>\*` – pictures of a game.
 - `themes\<name>.json` – your own colour themes.
 - `scripts\` – a place for your scripts.
 - `backups\` – manual backups and the safety copy made before a restore.
+- `backups\auto\auto-*.zip` – daily automatic backups (newest five kept).
 - `logs\` – log files written by things the launcher starts.
 - `app.log` – start-up lines, and any error.
 
@@ -195,8 +224,8 @@ A custom theme is a JSON file in `data\themes`:
 }
 ```
 
-`Base` can be `Dark`, `Midnight`, `Light` or `Forest`. Any colour key from `DoudiTheme.xaml`
-can be overridden. Optional `HeroScrim` takes five colour stops.
+`Base` can be `Dark`, `Midnight`, `Light`, `Forest`, `Ocean` or `Rose`. Any colour key from
+`DoudiTheme.xaml` can be overridden. Optional `HeroScrim` takes five colour stops.
 
 ## Build from source
 

@@ -60,10 +60,10 @@ public sealed class PortEntry : INotifyPropertyChanged
     }
 
     [JsonIgnore]
-    public bool HasRuntime => !string.IsNullOrWhiteSpace(Runtime);
+    public bool HasRuntime => PortFileExists(Runtime);
 
     [JsonIgnore]
-    public bool HasGui => !string.IsNullOrWhiteSpace(Launcher);
+    public bool HasGui => PortFileExists(Launcher);
 
     /// <summary>Launch works when the port has any exe: its own, or only its launcher.</summary>
     [JsonIgnore]
@@ -131,8 +131,29 @@ public sealed class PortEntry : INotifyPropertyChanged
     public string BuildArguments(string gameExe) =>
         Arguments.Replace("{gameExe}", gameExe, StringComparison.OrdinalIgnoreCase);
 
-    public string ResolvePath(string relative) =>
-        Path.GetFullPath(Path.Combine(Folder, relative.Replace('/', Path.DirectorySeparatorChar)));
+    public string ResolvePath(string relative)
+    {
+        var root = Path.GetFullPath(Folder);
+        var full = Path.GetFullPath(Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar)));
+        var prefix = root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar;
+        if (!full.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+            !full.Equals(root.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar), StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The port path is outside its folder.");
+        return full;
+    }
+
+    private bool PortFileExists(string relative)
+    {
+        if (string.IsNullOrWhiteSpace(relative)) return false;
+        try
+        {
+            return File.Exists(ResolvePath(relative));
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 
     public event PropertyChangedEventHandler? PropertyChanged;
 

@@ -16,6 +16,7 @@ public partial class MetadataWindow : Window
     private bool _closing;
     private bool _skeletonVisible;
     private CancellationTokenSource? _applyCts;
+    private CancellationTokenSource? _searchCts;
     private string _searchProvider = "Steam Store";
 
     public bool Applied { get; private set; }
@@ -48,6 +49,7 @@ public partial class MetadataWindow : Window
     {
         _closing = true;
         _applyCts?.Cancel();
+        _searchCts?.Cancel();
         base.OnClosing(e);
     }
 
@@ -85,9 +87,12 @@ public partial class MetadataWindow : Window
         ResultsList.ItemsSource = null;
         ApplyButton.IsEnabled = false;
 
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
         try
         {
-            var results = await MetadataService.SearchAsync(provider, query, _settings);
+            var results = await MetadataService.SearchAsync(provider, query, _settings, cts.Token);
             if (_closing) return;
 
             ResultsList.ItemsSource = results;
@@ -101,12 +106,18 @@ public partial class MetadataWindow : Window
                 StatusText.Text = "No results. Try a shorter name or the other provider.";
             }
         }
+        catch (OperationCanceledException)
+        {
+            // The window closed while the search was running.
+        }
         catch (Exception ex)
         {
             if (!_closing) StatusText.Text = "Search failed. " + ex.Message;
         }
         finally
         {
+            if (ReferenceEquals(_searchCts, cts)) _searchCts = null;
+            cts.Dispose();
             if (!_closing)
             {
                 SetBusy(false);
@@ -157,7 +168,7 @@ public partial class MetadataWindow : Window
         var fadeIn = new DoubleAnimation(0, 1, duration) { EasingFunction = ease };
         fadeOut.Completed += (_, _) =>
         {
-            if (_skeletonVisible) return;
+            if (_skeletonVisible || _closing) return;
             SkeletonOverlay.BeginAnimation(OpacityProperty, null);
             SkeletonOverlay.Opacity = 1;
             SkeletonOverlay.Visibility = Visibility.Collapsed;

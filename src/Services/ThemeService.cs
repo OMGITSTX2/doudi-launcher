@@ -16,7 +16,7 @@ public static class ThemeService
 
     private static readonly Dictionary<string, string[]> ThemeGradients = new();
 
-    public static readonly string[] BuiltInThemes = { "Dark", "Midnight", "Light", "Forest" };
+    public static readonly string[] BuiltInThemes = { "Dark", "Midnight", "Light", "Forest", "Ocean", "Rose", "Auto" };
 
     public static List<string> AvailableThemes()
     {
@@ -56,10 +56,16 @@ public static class ThemeService
             : name.Equals("Midnight", StringComparison.OrdinalIgnoreCase) ? "Midnight"
             : name.Equals("Light", StringComparison.OrdinalIgnoreCase) ? "Light"
             : name.Equals("Forest", StringComparison.OrdinalIgnoreCase) ? "Forest"
+            : name.Equals("Ocean", StringComparison.OrdinalIgnoreCase) ? "Ocean"
+            : name.Equals("Rose", StringComparison.OrdinalIgnoreCase) ? "Rose"
+            : name.Equals("Auto", StringComparison.OrdinalIgnoreCase) ? ResolveAutoTheme()
             : "";
 
         if (builtIn.Length > 0)
-            return new ThemePalette(builtIn, BuiltIn(builtIn));
+        {
+            var paletteName = name.Equals("Auto", StringComparison.OrdinalIgnoreCase) ? "Auto" : builtIn;
+            return new ThemePalette(paletteName, BuiltIn(builtIn));
+        }
 
         var file = Path.Combine(AppPaths.ThemesDir, name + ".json");
         if (File.Exists(file))
@@ -89,7 +95,7 @@ public static class ThemeService
                             .Select(x => x.GetString() ?? "")
                             .Where(x => x.Length > 0)
                             .ToArray();
-                        if (stops.Length >= 3) gradients["HeroScrim"] = stops;
+                        if (stops.Length >= 5) gradients["HeroScrim"] = stops;
                     }
                     else if (property.Name.Equals("Base", StringComparison.OrdinalIgnoreCase) &&
                              property.Value.ValueKind == JsonValueKind.String)
@@ -104,7 +110,9 @@ public static class ThemeService
 
                 var merged = BuiltIn(baseName.Equals("Light", StringComparison.OrdinalIgnoreCase) ? "Light" :
                     baseName.Equals("Midnight", StringComparison.OrdinalIgnoreCase) ? "Midnight" :
-                    baseName.Equals("Forest", StringComparison.OrdinalIgnoreCase) ? "Forest" : "Dark");
+                    baseName.Equals("Forest", StringComparison.OrdinalIgnoreCase) ? "Forest" :
+                    baseName.Equals("Ocean", StringComparison.OrdinalIgnoreCase) ? "Ocean" :
+                    baseName.Equals("Rose", StringComparison.OrdinalIgnoreCase) ? "Rose" : "Dark");
 
                 foreach (var pair in colors)
                     merged[pair.Key] = pair.Value;
@@ -121,6 +129,24 @@ public static class ThemeService
         }
 
         return new ThemePalette("Dark", BuiltIn("Dark"));
+    }
+
+    /// <summary>Auto follows the Windows app mode: Light when Windows uses light mode, else Dark.</summary>
+    private static string ResolveAutoTheme()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
+                @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            if (key?.GetValue("AppsUseLightTheme") is int value) return value == 0 ? "Dark" : "Light";
+            if (key?.GetValue("AppsUseLightTheme") is long longValue) return longValue == 0 ? "Dark" : "Light";
+        }
+        catch (Exception)
+        {
+            // Registry access can fail on a locked-down PC.
+        }
+
+        return "Dark";
     }
 
     private static Dictionary<string, string> BuiltIn(string name)
@@ -228,6 +254,50 @@ public static class ThemeService
             dark["Text.OnHero"] = "#07130E";
             dark["Scrim.Overlay"] = "#CC0D1411";
             dark["HeroScrimBase"] = "#0D1411";
+        }
+        else if (name == "Ocean")
+        {
+            dark["Surface.Window"] = "#0A151B";
+            dark["Surface.Sidebar"] = "#0C1920";
+            dark["Surface.Card"] = "#14242D";
+            dark["Surface.CardHover"] = "#192D38";
+            dark["Surface.Elevated"] = "#233C4A";
+            dark["Surface.Input"] = "#0F1E26";
+            dark["Surface.Hero"] = "#0A151B";
+            dark["Border.Card"] = "#213A47";
+            dark["Border.CardHover"] = "#36596B";
+            dark["Border.Divider"] = "#1B2F3B";
+            dark["Text.Primary"] = "#F5FCFF";
+            dark["Text.Secondary"] = "#C2D9E3";
+            dark["Text.Muted"] = "#8FAAB8";
+            dark["Accent.Hero"] = "#4FD3E8";
+            dark["Accent.Blue"] = "#1C86A8";
+            dark["Accent.Soft"] = "#123D4A";
+            dark["Text.OnHero"] = "#061116";
+            dark["Scrim.Overlay"] = "#CC0A151B";
+            dark["HeroScrimBase"] = "#0A151B";
+        }
+        else if (name == "Rose")
+        {
+            dark["Surface.Window"] = "#160E15";
+            dark["Surface.Sidebar"] = "#1A1019";
+            dark["Surface.Card"] = "#241722";
+            dark["Surface.CardHover"] = "#2C1D2A";
+            dark["Surface.Elevated"] = "#3A2537";
+            dark["Surface.Input"] = "#1B101B";
+            dark["Surface.Hero"] = "#160E15";
+            dark["Border.Card"] = "#3A2537";
+            dark["Border.CardHover"] = "#59395A";
+            dark["Border.Divider"] = "#2C1B2C";
+            dark["Text.Primary"] = "#FFF7FC";
+            dark["Text.Secondary"] = "#E3C9D9";
+            dark["Text.Muted"] = "#B496AA";
+            dark["Accent.Hero"] = "#FF7AB8";
+            dark["Accent.Blue"] = "#B8447E";
+            dark["Accent.Soft"] = "#4A1E35";
+            dark["Text.OnHero"] = "#1A0812";
+            dark["Scrim.Overlay"] = "#CC160E15";
+            dark["HeroScrimBase"] = "#160E15";
         }
 
         return dark;

@@ -83,7 +83,7 @@ public partial class HoldConfirmWindow : Window
     private void HoldButton_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key != Key.Space && e.Key != Key.Enter) return;
-        BeginHold();
+        if (!e.IsRepeat && !_holding) BeginHold();
         e.Handled = true;
     }
 

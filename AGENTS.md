@@ -42,9 +42,11 @@ Doudi Launcher is a local WPF launcher for Windows games and their ports.
 Versions on branch `next`: `3.0.0` is the big library feature set, `3.1.0` adds
 collections, search operators, drag-drop, tray game counts and more, `3.2.0` is a
 check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the remaining
-UI checks, `3.3.1` simplifies the public smiley icon and `3.4.0` adds small motion details.
-3.4.0 is merged into `master` and released. Do not merge or release future branch work
-without maintainer approval. Latest public release: 3.4.0.
+UI checks, `3.3.1` simplifies the public smiley icon, `3.4.0` adds small motion details and
+`4.0.0` adds the command palette, Library health, folder-size tools, random filters,
+automatic daily backups, Ocean/Rose/Auto themes and many check-and-fix repairs. 4.0.0 is
+merged into `master` and released. Do not merge or release future branch work without
+maintainer approval. Latest public release: 4.0.0.
 
 ## Maintainer release checklist
 
@@ -140,7 +142,8 @@ Run this after a big change, or after 10 small changes:
   `Collections` is a list on each game, a filter and a preset field.
 - `Needs attention` and `Running` are filter keys in `GameFiltering.FilterKeys`.
   `Window_Drop` accepts folders and exe, bat, cmd or lnk files.
-- Built-in themes: Dark, Midnight, Light and Forest.
+- Built-in themes: Dark, Midnight, Light, Forest, Ocean, Rose and Auto. Auto follows
+the Windows `AppsUseLightTheme` setting and resolves at apply time.
 
 ## Branch notes (`next`)
 
@@ -190,12 +193,41 @@ Run this after a big change, or after 10 small changes:
   search runs and fades it away to reveal the results; the Add port button becomes a
   progress bar; and game/port context menus grow from the pointer (`Services\Motion.cs`).
   The public README motion note stays games-only and does not mention ports.
+- 4.0.0 adds `Services\CommandSearch.cs` and `CommandPaletteWindow` (Ctrl+K or the
+  Commands sidebar button; games and commands; quick filters and hidden toggle; filters,
+  views, health, random, shortcut, folder); `Services\LibraryHealthService.cs` and
+  `LibraryHealthWindow` (missing folders/exes/images/emulators/ports, duplicate
+  name/folder/exe/id, missing artwork/description, folder-size scan, copy report, row
+  actions); `Services\FolderSizeService.cs` (safe iterative scan, skips reparse points
+  and a top-level Launcher folder); `Services\ShortcutService.cs` (WScript.Shell `.lnk`);
+  game menu Set status submenu, Calculate folder size, Create desktop shortcut and Copy
+  folder/exe path (the custom `MenuItem` template in `DoudiTheme.xaml` now supports
+  submenus with `PART_Popup`); random picker filters (avoid recent 7 days, favorites only,
+  unplayed only, empty pool message); `BackupService.AutoBackupIfDue` (one zip a day in
+  `data\backups\auto`, newest five kept) with the Settings checkbox and Open backups
+  folder button; themes Ocean, Rose and Auto; details card recent sessions; GameFiltering
+  Size on disk sort and file-aware Installed filter; exact `year:` matching; corrupt image
+  fallback in GameArt; settings `.bak` recovery and `.broken` copy; atomic backup temp
+  write; double-launch guard; hidden summary counts; port-exit refresh; Ctrl+R/E/N guards
+  while typing; hold-dialog key repeat guard; tray icon dispose; scanner and port
+  enumeration guards; unique Add game artwork names; and port `ResolvePath` traversal
+  check plus file-aware `HasRuntime`/`HasGui`.
+  - New files in public and private: `CommandPaletteWindow.xaml(.cs)`,
+    `LibraryHealthWindow.xaml(.cs)`, `Services\CommandSearch.cs`,
+    `Services\LibraryHealthService.cs`, `Services\FolderSizeService.cs`,
+    `Services\ShortcutService.cs`. The public README stays games-only.
 
 ## Verification
 
 Checked on a Windows test machine with sandbox copies:
 
-- console harness run against 3.4.0: 97 passed, 0 failed.
+- console harness run against 4.0.0: 121 passed, 0 failed (24 new checks cover palette
+  commands/search, year and Installed filters, folder size, Library health, desktop
+  shortcut, port path safety and themes).
+- 4.0.0 sandbox UI run: 54 checks passed (Ctrl+K and Commands palette, palette to
+  Library health, health size scan saved, copy report, quick filter commands, details
+  sessions, game menu status/copy/size, random filters, auto backup created, Ocean and
+  Auto themes saved, version 4.0.0).
 - single-file publish, start, main window, version number and software drawing.
 - launch and stop of games and emulator games, automatic exit detection, play time and
   session saving.
@@ -223,7 +255,8 @@ Checked on a Windows test machine with sandbox copies:
   and the Remove game hold-to-confirm dialog stays open and drains after an early release,
   then removes the game after a full hold. Remove port, Reset play time and Remove emulator
   use the same `HoldConfirmWindow`.
-- Dark, Midnight and Light themes; live theme switching; a custom JSON theme.
+- Dark, Midnight, Light, Forest, Ocean, Rose, Auto and custom JSON themes; live theme
+  switching. 4.0.0 checks Ocean and Auto (Windows dark setting on the test PC).
 - window size, position and maximized state saved between runs.
 - backup zip, restore with safety copy, folder sync into a OneDrive folder (no real cloud
   upload was checked).

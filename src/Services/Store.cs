@@ -109,24 +109,55 @@ public static class Store
 
     public static AppSettings LoadSettings()
     {
+        if (!File.Exists(AppPaths.SettingsPath)) return new AppSettings();
+
+        if (TryLoadSettings(AppPaths.SettingsPath, out var settings)) return settings;
+
+        // Keep the broken file for diagnosis, then try the previous save.
+        try { File.Copy(AppPaths.SettingsPath, AppPaths.SettingsPath + ".broken", overwrite: true); } catch (Exception) { }
+        var backup = AppPaths.SettingsPath + ".bak";
+        if (File.Exists(backup) && TryLoadSettings(backup, out settings))
+        {
+            App.Log("settings: main file was broken, loaded the backup");
+            return settings;
+        }
+
+        App.Log("settings: read failed, using defaults");
+        return new AppSettings();
+    }
+
+    private static bool TryLoadSettings(string path, out AppSettings settings)
+    {
+        settings = new AppSettings();
         try
         {
-            if (!File.Exists(AppPaths.SettingsPath)) return new AppSettings();
-            var text = File.ReadAllText(AppPaths.SettingsPath);
-            var settings = JsonSerializer.Deserialize<AppSettings>(text, Options) ?? new AppSettings();
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            settings = JsonSerializer.Deserialize<AppSettings>(text, Options) ?? new AppSettings();
             NormalizeSettings(settings);
-            return settings;
+            return true;
         }
         catch (Exception ex)
         {
-            App.Log(ex, "settings: read failed");
-            return new AppSettings();
+            App.Log(ex, "settings: read failed for " + Path.GetFileName(path));
+            return false;
         }
     }
 
     public static void SaveSettings(AppSettings settings)
     {
         AppPaths.EnsureDirs();
+
+        try
+        {
+            if (File.Exists(AppPaths.SettingsPath))
+                File.Copy(AppPaths.SettingsPath, AppPaths.SettingsPath + ".bak", overwrite: true);
+        }
+        catch (Exception)
+        {
+            // A backup copy is nice to have, not required.
+        }
+
         WriteAtomic(AppPaths.SettingsPath, JsonSerializer.Serialize(settings, Options));
         BackupService.SyncAfterSave();
     }

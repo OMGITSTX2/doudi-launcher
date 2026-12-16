@@ -39,7 +39,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Theme" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                 <ComboBox x:Name="ThemeBox" Margin="0,6,0,0" Height="36" />
-                                <TextBlock Text="Built-in: Dark, Midnight, Light and Forest. Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
+                                <TextBlock Text="Built-in: Dark, Midnight, Light, Forest, Ocean, Rose and Auto (follows Windows). Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
                                            FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -82,9 +82,11 @@
                             <Button Content="Emulators..." Click="Emulators_Click" Style="{StaticResource TonalButton}" Width="130" Margin="0,0,8,8" />
                             <Button Content="Open data folder" Click="OpenData_Click" Style="{StaticResource TonalButton}" Width="150" Margin="0,0,8,8" />
                             <Button Content="Open themes folder" Click="OpenThemes_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
+                            <Button Content="Open backups folder" Click="OpenBackups_Click" Style="{StaticResource TonalButton}" Width="170" Margin="0,0,8,8" />
                         </WrapPanel>
                         <TextBlock Text="A backup is a zip with games, settings, emulators, scripts, themes and artwork. Restore replaces the current library."
                                    FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                        <CheckBox x:Name="AutoBackupBox" Content="Make one automatic backup a day (keep the newest 5 in data\backups\auto)" Margin="0,0,0,8" />
                         <CheckBox x:Name="AutoSyncBox" Content="Sync the library to this folder after every change (for example a cloud drive folder)" Margin="0,0,0,8" />
                         <Grid>
                             <Grid.ColumnDefinitions>

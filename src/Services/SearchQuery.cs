@@ -142,7 +142,7 @@ public sealed class SearchQuery
             "rating" or "ratings" => ListTest(g => g.AgeRatings, value),
             "source" => g => Contains(g.SourceDisplay, value),
             "status" or "completion" => g => g.CompletionStatus.Equals(value, StringComparison.OrdinalIgnoreCase),
-            "year" => g => Contains(g.ReleaseDate, value),
+            "year" => g => MatchesYear(g.ReleaseDate, value),
             "version" => g => Contains(g.Version, value),
             _ => null,
         };
@@ -167,6 +167,14 @@ public sealed class SearchQuery
 
     private static Func<GameEntry, bool> ListTest(Func<GameEntry, List<string>> pick, string value) =>
         g => pick(g).Any(v => Contains(v, value));
+
+    private static bool MatchesYear(string? releaseDate, string value)
+    {
+        if (string.IsNullOrWhiteSpace(releaseDate)) return false;
+        if (!int.TryParse(value.Trim(), out var wanted)) return false;
+        var digits = new string(releaseDate.Where(char.IsDigit).ToArray());
+        return digits.Length >= 4 && int.TryParse(digits[..4], out var year) && year == wanted;
+    }
 
     private static bool Contains(string? text, string value) =>
         !string.IsNullOrWhiteSpace(text) && text.Contains(value, StringComparison.OrdinalIgnoreCase);

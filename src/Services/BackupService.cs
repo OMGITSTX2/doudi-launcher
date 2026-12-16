@@ -117,12 +117,14 @@ public static class BackupService
         AppPaths.EnsureDirs();
         var full = Path.GetFullPath(zipPath);
         Directory.CreateDirectory(Path.GetDirectoryName(full)!);
-
-        if (File.Exists(full)) File.Delete(full);
+        var temp = full + ".tmp";
+        if (File.Exists(temp)) File.Delete(temp);
 
         var count = 0;
 
-        using (var archive = ZipFile.Open(full, ZipArchiveMode.Create))
+        try
+        {
+        using (var archive = ZipFile.Open(temp, ZipArchiveMode.Create))
         {
             var data = Path.GetFullPath(AppPaths.DataDir);
             var logDir = Path.GetFullPath(AppPaths.LogDir);
@@ -134,6 +136,7 @@ public static class BackupService
                 if (fileFull.StartsWith(logDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 if (fileFull.StartsWith(backupsDir + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
                 if (fileFull.Equals(full, StringComparison.OrdinalIgnoreCase)) continue;
+                if (fileFull.Equals(temp, StringComparison.OrdinalIgnoreCase)) continue;
                 if (fileFull.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) continue;
                 if (fileFull.EndsWith(".bak", StringComparison.OrdinalIgnoreCase)) continue;
 
@@ -150,7 +153,47 @@ public static class BackupService
             writer.WriteLine("Files: " + count);
         }
 
-        return count;
+            File.Move(temp, full, overwrite: true);
+            return count;
+        }
+        catch
+        {
+            try { if (File.Exists(temp)) File.Delete(temp); } catch (Exception) { }
+            throw;
+        }
+    }
+
+    /// <summary>Makes one automatic backup a day and keeps the newest five. Returns the new zip path, or null.</summary>
+    public static string? AutoBackupIfDue()
+    {
+        try
+        {
+            var settings = Store.LoadSettings();
+            if (!settings.AutoBackup) return null;
+
+            Directory.CreateDirectory(AppPaths.AutoBackupsDir);
+            var existing = Directory.GetFiles(AppPaths.AutoBackupsDir, "auto-*.zip")
+                .Select(path => new FileInfo(path))
+                .OrderByDescending(info => info.LastWriteTimeUtc)
+                .ToList();
+
+            if (existing.Any(info => info.LastWriteTime.Date == DateTime.Today)) return null;
+
+            var target = Path.Combine(AppPaths.AutoBackupsDir, "auto-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".zip");
+            CreateBackup(target);
+
+            foreach (var old in existing.Skip(4)) // The new file plus four old files = five.
+            {
+                try { old.Delete(); } catch (Exception) { }
+            }
+
+            return target;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "auto backup failed");
+            return null;
+        }
     }
 
     /// <summary>Restores a backup zip into Launcher\data. Returns a short result line.</summary>

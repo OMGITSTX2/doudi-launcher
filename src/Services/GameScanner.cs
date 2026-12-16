@@ -32,8 +32,16 @@ public static class GameScanner
             var name = Path.GetFileName(folder);
 
             if (name.StartsWith('.') || name.Equals("Launcher", StringComparison.OrdinalIgnoreCase)) continue;
-            if (Directory.GetFiles(folder, "*.exe").Length == 0 &&
-                Directory.GetDirectories(folder).Length == 0) continue;
+
+            try
+            {
+                if (Directory.GetFiles(folder, "*.exe").Length == 0 &&
+                    Directory.GetDirectories(folder).Length == 0) continue;
+            }
+            catch (Exception)
+            {
+                continue;
+            }
 
             // A folder counts as a game when it holds an exe that looks like one.
             if (GuessExe(folder, name) is null) continue;

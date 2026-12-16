@@ -49,8 +49,19 @@ public static class PortScanner
     public static List<PortEntry> SeedFromRoot(string root)
     {
         var ports = new List<PortEntry>();
+        if (string.IsNullOrWhiteSpace(root) || !Directory.Exists(root)) return ports;
 
-        foreach (var dir in Directory.GetDirectories(root).OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
+        IEnumerable<string> folders;
+        try
+        {
+            folders = Directory.GetDirectories(root);
+        }
+        catch (Exception)
+        {
+            return ports;
+        }
+
+        foreach (var dir in folders.OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
         {
             var name = Path.GetFileName(dir);
 

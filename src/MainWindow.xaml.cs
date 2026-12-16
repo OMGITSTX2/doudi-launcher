@@ -42,6 +42,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _loadingFilters = true;
     private bool _exiting;
     private bool _fullscreenOpen;
+    private bool _paletteOpen;
+    private bool _healthOpen;
+    private readonly HashSet<GameEntry> _launchingGames = new();
     private bool _trayHintShown;
     private string _pillMode = "";
     private TranslateTransform? _playShift;
@@ -193,6 +196,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshUi();
         _ = GameArt.WarmUpAsync(Games);
         SetupTray();
+        _ = Task.Run(() => BackupService.AutoBackupIfDue());
 
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += Tick_Timer;
@@ -830,19 +834,22 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void UpdateSummary()
     {
         var filtered = !_filter.IsDefault;
-        GameCountText.Text = filtered ? _visibleGames.Count + " / " + Games.Count : Games.Count.ToString();
+        var baseGames = _settings.ShowHidden ? Games.ToList() : Games.Where(g => !g.Hidden).ToList();
+        GameCountText.Text = filtered ? _visibleGames.Count + " / " + Games.Count : baseGames.Count.ToString();
 
-        if (Games.Count == 0)
+        if (baseGames.Count == 0)
         {
-            FilterSummaryText.Text = "The library is empty. Add a game folder or import installed store games.";
+            FilterSummaryText.Text = Games.Count == 0
+                ? "The library is empty. Add a game folder or import installed store games."
+                : "No visible games. Turn on Show hidden in Settings or pick the Hidden filter.";
             return;
         }
 
         if (!filtered)
         {
-            var favorites = Games.Count(g => g.Favorite);
-            var seconds = Games.Sum(g => g.PlaytimeSeconds) + Games.SelectMany(g => g.Ports).Sum(p => p.PlaytimeSeconds);
-            FilterSummaryText.Text = Games.Count + (Games.Count == 1 ? " game" : " games") +
+            var favorites = baseGames.Count(g => g.Favorite);
+            var seconds = baseGames.Sum(g => g.PlaytimeSeconds) + baseGames.SelectMany(g => g.Ports).Sum(p => p.PlaytimeSeconds);
+            FilterSummaryText.Text = baseGames.Count + (baseGames.Count == 1 ? " game" : " games") +
                                      "  ·  " + favorites + (favorites == 1 ? " favorite" : " favorites") +
                                      "  ·  " + (seconds > 0 ? "Played " + DisplayText.Playtime(seconds) : "No play time yet");
             return;
@@ -938,6 +945,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         menu.Items.Add(Menu("Choose exe...", () => PickExe(game)));
         menu.Items.Add(Menu("Choose artwork...", () => ChooseArtwork(game)));
 
+        var statusMenu = new MenuItem { Header = "Set status" };
+        foreach (var status in GameFiltering.CompletionStatuses)
+        {
+            var value = status;
+            var mark = game.CompletionStatus.Equals(value, StringComparison.OrdinalIgnoreCase) ? "✓  " : "    ";
+            statusMenu.Items.Add(Menu(mark + value, () => SetCompletionStatus(game, value)));
+        }
+        menu.Items.Add(statusMenu);
+        menu.Items.Add(Menu("Calculate folder size", () => _ = CalculateFolderSizeAsync(game)));
+
         if (game.Actions.Count > 0)
         {
             menu.Items.Add(new Separator());
@@ -972,6 +989,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 menu.Items.Add(Menu("Open exe folder", () => SystemTools.OpenFolder(exeDir)));
         }
 
+        menu.Items.Add(Menu("Create desktop shortcut", () => CreateDesktopShortcut(game)));
+
+        var copyMenu = new MenuItem { Header = "Copy" };
+        copyMenu.Items.Add(Menu("Folder path", () => CopyText(game.Folder, "Folder path")));
+        if (game.HasExe) copyMenu.Items.Add(Menu("Exe path", () => CopyText(game.Exe, "Exe path")));
+        menu.Items.Add(copyMenu);
+
         menu.Items.Add(new Separator());
         menu.Items.Add(Menu("Remove game", () => RemoveGame(game)));
 
@@ -985,6 +1009,84 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var item = new MenuItem { Header = header };
         item.Click += (_, _) => action();
         return item;
+    }
+
+    private void SetCompletionStatus(GameEntry game, string status)
+    {
+        game.CompletionStatus = status;
+        game.Modified = DateTime.Now;
+        game.NotifyLibraryChanged();
+        Store.SaveGames(Games);
+        ApplyFilters();
+        NotifyHero();
+        ShowSnackbar(game.Name + " is now " + status + ".");
+    }
+
+    private void CopyText(string text, string label)
+    {
+        try
+        {
+            Clipboard.SetText(text ?? "");
+            ShowSnackbar(label + " copied.");
+        }
+        catch (Exception ex)
+        {
+            ShowSnackbar("Could not copy the " + label.ToLowerInvariant() + ". " + ex.Message);
+        }
+    }
+
+    private void CreateDesktopShortcut(GameEntry game)
+    {
+        if (!File.Exists(game.Exe))
+        {
+            ShowSnackbar("Pick the game exe first to make a desktop shortcut.");
+            return;
+        }
+
+        try
+        {
+            var target = ShortcutService.DesktopShortcutPath(game);
+            if (File.Exists(target))
+            {
+                var answer = MessageBox.Show(this,
+                    "A shortcut named \"" + Path.GetFileName(target) + "\" already exists on the desktop. Replace it?",
+                    "Create desktop shortcut", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                if (answer != MessageBoxResult.Yes) return;
+            }
+
+            ShortcutService.CreateDesktopShortcut(game);
+            ShowSnackbar("Desktop shortcut created: " + Path.GetFileName(target));
+        }
+        catch (Exception ex)
+        {
+            ShowSnackbar("Could not create the shortcut. " + ex.Message);
+        }
+    }
+
+    private async Task CalculateFolderSizeAsync(GameEntry game)
+    {
+        if (!Directory.Exists(game.Folder))
+        {
+            ShowSnackbar("The game folder does not exist.");
+            return;
+        }
+
+        ShowSnackbar("Calculating folder size for " + game.Name + "...");
+        try
+        {
+            var size = await FolderSizeService.MeasureAsync(game.Folder);
+            if (!size.HasValue) return;
+            game.InstallSizeBytes = size.Value;
+            Store.SaveGames(Games);
+            NotifyHero();
+            RefreshUi();
+            ShowSnackbar(game.Name + " uses " + DisplayText.Size(size.Value) + " on disk.");
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "folder size: " + game.Name);
+            ShowSnackbar("Could not measure the game folder.");
+        }
     }
 
     private void RunGameAction(GameActionEntry action, GameEntry game)
@@ -1360,6 +1462,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DetailsLinksPanel.Children.Clear();
         DetailsNotesText.Text = "";
         DetailsNotesText.Visibility = Visibility.Collapsed;
+        DetailsSessionsText.Text = "";
+        DetailsSessionsText.Visibility = Visibility.Collapsed;
         DetailsLinksPanel.Visibility = Visibility.Collapsed;
 
         if (_game is null || _viewMode != "Details") return;
@@ -1395,6 +1499,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             DetailsNotesText.Text = "Notes\n" + g.Notes;
             DetailsNotesText.Visibility = Visibility.Visible;
+            any = true;
+        }
+
+        var recentSessions = g.Sessions
+            .Where(s => s.Start > DateTime.MinValue)
+            .OrderByDescending(s => s.Start)
+            .Take(5)
+            .ToList();
+        if (recentSessions.Count > 0)
+        {
+            DetailsSessionsText.Text = "Recent sessions: " + string.Join("  ·  ",
+                recentSessions.Select(s => DisplayText.When(s.Start) + " (" + DisplayText.Playtime(Math.Max(0, s.Seconds)) + ")"));
+            DetailsSessionsText.Visibility = Visibility.Visible;
             any = true;
         }
 
@@ -1909,13 +2026,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private async Task StartGameAsync(GameEntry game, bool forceAdmin)
     {
-        if (_gameRuns.ContainsKey(game)) return;
+        if (_gameRuns.ContainsKey(game) || !_launchingGames.Add(game)) return;
 
-        if (!string.IsNullOrWhiteSpace(game.PreScript))
+        try
         {
-            var script = game.PreScript;
-            await Task.Run(() => ScriptRunner.RunGameScript(script, game, wait: true));
+        var preScript = game.PreScript;
+        if (!string.IsNullOrWhiteSpace(preScript))
+        {
+            await Task.Run(() => ScriptRunner.RunGameScript(preScript, game, wait: true));
         }
+
+        if (_gameRuns.ContainsKey(game)) return;
 
         LaunchOutcome outcome;
 
@@ -1990,6 +2111,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         NotifyHero();
         RefreshUi();
+        }
+        finally
+        {
+            _launchingGames.Remove(game);
+        }
     }
 
     private void StopGame(GameEntry game)
@@ -2346,7 +2472,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var baseId = PortScanner.MakeId(name);
         var id = baseId;
         var number = 2;
-        while (Games.Any(g => g.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))
+        while (Games.Any(g => g.Id.Equals(id, StringComparison.OrdinalIgnoreCase)) ||
+               Directory.Exists(AppPaths.ArtDirFor(id)))
         {
             id = baseId + "-" + number;
             number++;
@@ -2494,13 +2621,163 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         dialog.ShowDialog();
     }
 
+    // ---------------------------------------------------------------- command palette and library health
+
+    private void CommandPalette_Click(object sender, RoutedEventArgs e) => OpenCommandPalette();
+    private void LibraryHealth_Click(object sender, RoutedEventArgs e) => OpenLibraryHealth();
+
+    private void OpenCommandPalette()
+    {
+        if (_paletteOpen) return;
+        _paletteOpen = true;
+
+        try
+        {
+            var pool = Games.Where(g => !g.Hidden || _settings.ShowHidden).ToList();
+            var dialog = new CommandPaletteWindow(pool, _game is not null) { Owner = this };
+            if (dialog.ShowDialog() != true) return;
+
+            if (dialog.SelectedGame is { } picked)
+            {
+                if (!_visibleGames.Contains(picked))
+                {
+                    ClearFilterControls();
+                    _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+                }
+
+                SelectGame(picked);
+                if (!dialog.SelectOnly) _ = PlayGameAsync(picked);
+            }
+            else if (dialog.CommandId.Length > 0)
+            {
+                RunPaletteCommand(dialog.CommandId);
+            }
+        }
+        finally
+        {
+            _paletteOpen = false;
+        }
+    }
+
+    private void RunPaletteCommand(string id)
+    {
+        switch (id)
+        {
+            case "add-game": OpenAddGameDialog(); break;
+            case "import-games": ImportGames_Click(this, new RoutedEventArgs()); break;
+            case "health": OpenLibraryHealth(); break;
+            case "filter-all": ClearFilterControls(); ApplyFilters(); ShowSnackbar("Showing all games."); break;
+            case "filter-favorites": SetQuickFilter("Favorites"); break;
+            case "filter-recent": SetQuickFilter("Recently played"); break;
+            case "filter-unplayed": SetQuickFilter("Unplayed"); break;
+            case "filter-attention": SetQuickFilter("Needs attention"); break;
+            case "filter-installed": SetQuickFilter("Installed"); break;
+            case "toggle-hidden": ToggleShowHidden(); break;
+            case "statistics": Statistics_Click(this, new RoutedEventArgs()); break;
+            case "random": _ = PickRandomAsync(); break;
+            case "fullscreen": OpenFullscreen(); break;
+            case "play-selected": if (_game is not null) _ = PlayGameAsync(_game); break;
+            case "edit-selected": if (_game is not null) OpenEditGame(_game); break;
+            case "metadata-selected": if (_game is not null) OpenMetadata(_game); break;
+            case "favorite-selected": if (_game is not null) ToggleFavorite(_game); break;
+            case "shortcut-selected": if (_game is not null) CreateDesktopShortcut(_game); break;
+            case "folder-selected": if (_game is not null) SystemTools.OpenFolder(_game.Folder); break;
+            case "view-details": SetViewMode("Details"); break;
+            case "view-grid": SetViewMode("Grid"); break;
+            case "view-list": SetViewMode("List"); break;
+            case "show-filters":
+                if (FilterPanel.Visibility == Visibility.Visible)
+                {
+                    FilterPanel.Visibility = Visibility.Collapsed;
+                }
+                else
+                {
+                    FilterPanel.Visibility = Visibility.Visible;
+                    SearchBox.Focus();
+                }
+                break;
+            case "reload": ReloadLibraryFromDisk(); break;
+            case "settings": OpenSettings(); break;
+        }
+    }
+
+    private void SetQuickFilter(string key)
+    {
+        FilterPanel.Visibility = Visibility.Visible;
+        _loadingFilters = true;
+        SelectByText(FilterKeyBox, key, "All");
+        _loadingFilters = false;
+        ApplyFilters();
+        ShowSnackbar("Filter: " + key + ".");
+    }
+
+    private void ToggleShowHidden()
+    {
+        _settings.ShowHidden = !_settings.ShowHidden;
+        Store.SaveSettings(_settings);
+        ApplySettingsControls();
+        ApplyFilters();
+        ShowSnackbar(_settings.ShowHidden ? "Hidden games are shown." : "Hidden games are hidden.");
+    }
+
+    private void OpenLibraryHealth()
+    {
+        if (_healthOpen) return;
+        _healthOpen = true;
+
+        try
+        {
+            var dialog = new LibraryHealthWindow(Games, _emulators) { Owner = this };
+            var accepted = dialog.ShowDialog() == true;
+
+            if (dialog.SizesChanged)
+            {
+                Store.SaveGames(Games);
+                NotifyHero();
+                RefreshUi();
+            }
+
+            if (!accepted || dialog.ActionGame is not { } game) return;
+
+            if (dialog.ActionKind == HealthAction.Edit)
+            {
+                OpenEditGame(game);
+            }
+            else if (dialog.ActionKind == HealthAction.PickExe)
+            {
+                PickExe(game);
+            }
+            else if (dialog.ActionKind == HealthAction.Show)
+            {
+                if (!_visibleGames.Contains(game))
+                {
+                    ClearFilterControls();
+                    _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+                }
+
+                if (_visibleGames.Contains(game)) SelectGame(game);
+                else ShowSnackbar(game.Name + " is hidden. Turn on Show hidden in Settings or pick the Hidden filter.");
+            }
+        }
+        finally
+        {
+            _healthOpen = false;
+        }
+    }
+
     // ---------------------------------------------------------------- keyboard
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
 
-        if (ctrl && e.Key == Key.F)
+        if (ctrl && e.Key == Key.K)
+        {
+            OpenCommandPalette();
+            e.Handled = true;
+            return;
+        }
+        else if (ctrl && e.Key == Key.F)
         {
             FilterPanel.Visibility = Visibility.Visible;
             SearchBox.Focus();
@@ -2512,17 +2789,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             OpenFullscreen();
             e.Handled = true;
         }
-        else if (ctrl && e.Key == Key.R)
+        else if (ctrl && e.Key == Key.R && Keyboard.FocusedElement is not TextBoxBase)
         {
             _ = PickRandomAsync();
             e.Handled = true;
         }
-        else if (ctrl && e.Key == Key.E)
+        else if (ctrl && e.Key == Key.E && Keyboard.FocusedElement is not TextBoxBase)
         {
             if (_game is not null) OpenEditGame(_game);
             e.Handled = true;
         }
-        else if (ctrl && e.Key == Key.N)
+        else if (ctrl && e.Key == Key.N && Keyboard.FocusedElement is not TextBoxBase)
         {
             OpenAddGameDialog();
             e.Handled = true;
@@ -2860,6 +3137,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         if (ReferenceEquals(port, _port)) NotifyHero();
+        RefreshUi();
+        UpdateTrayStatus();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

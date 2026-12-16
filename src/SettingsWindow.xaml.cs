@@ -43,6 +43,7 @@ public partial class SettingsWindow : Window
         NotifyBox.IsChecked = settings.NotifyOnExit;
         ConfirmExitBox.IsChecked = settings.ConfirmOnExit;
         FullscreenControllerBox.IsChecked = settings.FullscreenController;
+        AutoBackupBox.IsChecked = settings.AutoBackup;
         AutoSyncBox.IsChecked = settings.AutoSync;
         SyncBox.Text = settings.SyncFolder;
         IgdbIdBox.Text = settings.IgdbClientId;
@@ -140,6 +141,12 @@ public partial class SettingsWindow : Window
     private void OpenData_Click(object sender, RoutedEventArgs e) => SystemTools.OpenFolder(AppPaths.DataDir);
     private void OpenThemes_Click(object sender, RoutedEventArgs e) => SystemTools.OpenFolder(AppPaths.ThemesDir);
 
+    private void OpenBackups_Click(object sender, RoutedEventArgs e)
+    {
+        Directory.CreateDirectory(AppPaths.BackupsDir);
+        SystemTools.OpenFolder(AppPaths.BackupsDir);
+    }
+
     private void Save_Click(object sender, RoutedEventArgs e)
     {
         if (_restored)
@@ -160,16 +167,26 @@ public partial class SettingsWindow : Window
         _settings.NotifyOnExit = NotifyBox.IsChecked == true;
         _settings.ConfirmOnExit = ConfirmExitBox.IsChecked == true;
         _settings.FullscreenController = FullscreenControllerBox.IsChecked == true;
+        _settings.AutoBackup = AutoBackupBox.IsChecked == true;
         _settings.AutoSync = AutoSyncBox.IsChecked == true;
         _settings.SyncFolder = SyncBox.Text.Trim();
         _settings.IgdbClientId = IgdbIdBox.Text.Trim();
         _settings.IgdbClientSecret = IgdbSecretBox.Text.Trim();
 
-        var startWithWindows = StartWithWindowsBox.IsChecked == true;
-        if (startWithWindows != SystemTools.StartsWithWindows()) SystemTools.SetStartWithWindows(startWithWindows);
+        try
+        {
+            var startWithWindows = StartWithWindowsBox.IsChecked == true;
+            if (startWithWindows != SystemTools.StartsWithWindows()) SystemTools.SetStartWithWindows(startWithWindows);
 
-        ThemeService.Apply(_settings.Theme);
-        Store.SaveSettings(_settings);
+            Store.SaveSettings(_settings);
+            ThemeService.Apply(_settings.Theme);
+        }
+        catch (Exception ex)
+        {
+            LibraryStatusText.Text = "Settings could not be saved. " + ex.Message;
+            return;
+        }
+
         SettingsSaved = true;
         DialogResult = true;
     }

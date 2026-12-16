@@ -7,6 +7,7 @@ namespace DoudiLauncher.Services;
 public sealed class TrayService : IDisposable
 {
     private readonly NotifyIcon _icon;
+    private readonly Icon? _loadedIcon;
     private readonly ContextMenuStrip _menu;
     private bool _disposed;
 
@@ -20,9 +21,11 @@ public sealed class TrayService : IDisposable
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add("Exit", null, (_, _) => exit());
 
+        var icon = LoadIcon();
+        _loadedIcon = icon is null || ReferenceEquals(icon, SystemIcons.Application) ? null : icon;
         _icon = new NotifyIcon
         {
-            Icon = LoadIcon(),
+            Icon = icon,
             Text = "Doudi Launcher",
             Visible = true,
             ContextMenuStrip = _menu,
@@ -85,6 +88,7 @@ public sealed class TrayService : IDisposable
         _disposed = true;
         _icon.Visible = false;
         _icon.Dispose();
+        _loadedIcon?.Dispose();
         _menu.Dispose();
     }
 }

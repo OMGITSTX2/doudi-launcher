@@ -19,6 +19,7 @@ public partial class GameEditWindow : Window
     private string _coverPath;
     private long _installSizeBytes;
     private bool _resetPlaytime;
+    private bool _scanningSize;
 
     /// <summary>True when the user saved changes.</summary>
     public bool Saved { get; private set; }
@@ -288,6 +289,7 @@ public partial class GameEditWindow : Window
 
     private async void ScanSize_Click(object sender, RoutedEventArgs e)
     {
+        if (_scanningSize) return;
         var folder = FolderBox.Text.Trim();
         if (!Directory.Exists(folder))
         {
@@ -295,35 +297,23 @@ public partial class GameEditWindow : Window
             return;
         }
 
+        _scanningSize = true;
         SizeText.Text = "Scanning folder size...";
-        var size = await Task.Run(() => FolderSize(folder));
-        _installSizeBytes = size;
-        SizeText.Text = size > 0 ? "Size on disk: " + DisplayText.Size(size) : "The folder is empty.";
-    }
-
-    private static long FolderSize(string folder)
-    {
-        long total = 0;
         try
         {
-            foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
-            {
-                try
-                {
-                    total += new FileInfo(file).Length;
-                }
-                catch (Exception)
-                {
-                    // Skip files that vanish or are locked.
-                }
-            }
+            var size = await FolderSizeService.MeasureAsync(folder);
+            if (!size.HasValue || !IsLoaded) return;
+            _installSizeBytes = size.Value;
+            SizeText.Text = size.Value > 0 ? "Size on disk: " + DisplayText.Size(size.Value) : "The folder is empty.";
         }
-        catch (Exception)
+        catch (OperationCanceledException)
         {
-            // Keep the size we have.
+            // The window closed while the scan was running.
         }
-
-        return total;
+        finally
+        {
+            _scanningSize = false;
+        }
     }
 
     // ---------------------------------------------------------------- save

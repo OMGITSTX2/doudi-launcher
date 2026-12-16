@@ -38,6 +38,9 @@ public static class AppPaths
     /// <summary>Default place for manual backups.</summary>
     public static string BackupsDir => Path.Combine(DataDir, "backups");
 
+    /// <summary>Daily automatic backups. The newest five are kept.</summary>
+    public static string AutoBackupsDir => Path.Combine(BackupsDir, "auto");
+
     public static void EnsureDirs()
     {
         Directory.CreateDirectory(DataDir);

@@ -64,7 +64,8 @@ public partial class AddGameWindow : Window
             Directory.CreateDirectory(AppPaths.ArtDir);
 
             var extension = Path.GetExtension(dialog.FileName);
-            var target = Path.Combine(AppPaths.ArtDir, id + "-chosen" + extension);
+            var target = Path.Combine(AppPaths.ArtDir,
+                id + "-chosen-" + Guid.NewGuid().ToString("N")[..6] + extension);
 
             File.Copy(dialog.FileName, target, overwrite: true);
             _artPath = target;
@@ -96,6 +97,7 @@ public partial class AddGameWindow : Window
 
         var name = NameBox.Text.Trim();
         if (name.Length == 0) name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar));
+        if (name.Length == 0) name = "Game";
 
         if (_existing.Any(g => string.Equals(DisplayText.NormalizeFolder(g.Folder), folder, StringComparison.OrdinalIgnoreCase)))
         {
