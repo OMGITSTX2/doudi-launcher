@@ -102,7 +102,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public string PlayLabel => IsGameRunning ? "■   Stop" : "▶   Play";
 
-    /// <summary>The version of this build, for example v3.2.0. It comes from the project file.</summary>
+    /// <summary>The version of this build, for example v3.2.1. It comes from the project file.</summary>
     public string AppVersion => FormatVersion();
 
     public static string FormatVersion()
@@ -934,41 +934,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var coverGrid = new Grid();
         coverGrid.Children.Add(image);
 
-        if (game.IsRunning)
-        {
-            var badgeText = new TextBlock
-            {
-                Text = "RUNNING",
-                FontSize = 9,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = (Brush)FindResource("Text.OnAccent"),
-            };
-            var badge = new Border
-            {
-                Background = (Brush)FindResource("Accent.Stop"),
-                CornerRadius = new CornerRadius(6),
-                Padding = new Thickness(7, 3, 7, 3),
-                HorizontalAlignment = HorizontalAlignment.Left,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(8, 8, 0, 0),
-                Child = badgeText,
-            };
-            coverGrid.Children.Add(badge);
-        }
-
-        if (game.Favorite)
-        {
-            coverGrid.Children.Add(new TextBlock
-            {
-                Text = "★",
-                FontSize = 18,
-                Foreground = (Brush)FindResource("Status.Warning"),
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Top,
-                Margin = new Thickness(0, 6, 8, 0),
-            });
-        }
-
         var cover = new Border
         {
             Width = 164,
@@ -1030,6 +995,54 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         var stack = new StackPanel();
         stack.Children.Add(cover);
+
+        // The running badge and the favorite star sit under the cover, not on the artwork.
+        if (game.IsRunning || game.Favorite)
+        {
+            var badgeRow = new Grid { Margin = new Thickness(10, 8, 10, 0) };
+            badgeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            badgeRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            if (game.IsRunning)
+            {
+                var badge = new Border
+                {
+                    Background = (Brush)FindResource("Accent.Stop"),
+                    CornerRadius = new CornerRadius(6),
+                    Padding = new Thickness(7, 3, 7, 3),
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = "RUNNING",
+                        FontSize = 9,
+                        FontWeight = FontWeights.SemiBold,
+                        Foreground = (Brush)FindResource("Text.OnAccent"),
+                    },
+                };
+                Grid.SetColumn(badge, 0);
+                badgeRow.Children.Add(badge);
+            }
+
+            if (game.Favorite)
+            {
+                var star = new TextBlock
+                {
+                    Text = "★",
+                    FontFamily = new FontFamily("Segoe UI Symbol"),
+                    FontSize = 16,
+                    Foreground = (Brush)FindResource("Status.Warning"),
+                    HorizontalAlignment = HorizontalAlignment.Right,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = "Favorite",
+                };
+                Grid.SetColumn(star, 1);
+                badgeRow.Children.Add(star);
+            }
+
+            stack.Children.Add(badgeRow);
+        }
+
         stack.Children.Add(name);
         stack.Children.Add(meta);
         stack.Children.Add(bottom);

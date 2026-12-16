@@ -270,55 +270,67 @@
                     <TextBlock x:Name="FilterSummaryText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                                Margin="0,0,0,10" TextWrapping="Wrap" />
 
-                    <!-- Hero banner: the selected game, or the selected port -->
-                    <Grid Height="390" x:Name="Hero">
-                        <!-- One rounded clip holds the picture, the dark wash and the text, so the corners stay clean. -->
-                        <Border Background="{DynamicResource Surface.Hero}">
+                    <!-- Hero artwork with all text, the favorite star and the buttons under it. Nothing covers the picture. -->
+                    <Grid x:Name="Hero">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Height="320" Background="{DynamicResource Surface.Hero}">
                             <Border.Clip>
                                 <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="16">
                                     <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
                                     <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
                                 </MultiBinding>
                             </Border.Clip>
-                            <Grid>
-                                <Image Source="{Binding HeroImage}" Stretch="UniformToFill" VerticalAlignment="Top"
-                                       RenderOptions.BitmapScalingMode="HighQuality" />
-                                <Border Background="{DynamicResource HeroScrim}" />
+                            <Image Source="{Binding HeroImage}" Stretch="UniformToFill"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
 
-                                <Button x:Name="HeroFavoriteButton" Content="☆" Click="Favorite_Click"
-                                        Style="{StaticResource TonalButton}" Width="42" Height="36"
-                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,18,0"
-                                        FontSize="17" ToolTip="Add or remove this game from favorites" />
+                        <Border Grid.Row="1" Style="{StaticResource SectionCard}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="{Binding HeroLabel}" FontSize="11" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Text.Muted}" />
+                                        <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource Font.Display}"
+                                                   FontSize="30" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Text.Primary}" Margin="0,4,0,0"
+                                                   TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding HeroStatus}" FontSize="13"
+                                                   Foreground="{DynamicResource Text.Secondary}" Margin="0,8,0,0" />
+                                        <TextBlock Text="{Binding HeroRunningInfo}" FontSize="12"
+                                                   Foreground="{DynamicResource Text.Muted}" Margin="0,5,0,0" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1" x:Name="HeroFavoriteButton" Content="☆" Click="Favorite_Click"
+                                            Style="{StaticResource TonalButton}" Width="46" Height="40"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,0,0,0"
+                                            Padding="0" FontFamily="Segoe UI Symbol" FontSize="20"
+                                            ToolTip="Add or remove this game from favorites" />
+                                </Grid>
 
-                                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,0,26">
-                                    <TextBlock Text="{Binding HeroLabel}" FontSize="11" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource Text.HeroMuted}" />
-                                    <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource Font.Display}"
-                                               FontSize="36" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource Text.Hero}" Margin="0,4,0,0" />
-                                    <TextBlock Text="{Binding HeroStatus}" FontSize="13"
-                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,8,0,0" />
-                                    <TextBlock Text="{Binding HeroRunningInfo}" FontSize="12"
-                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,5,0,0" />
-                                    <TextBlock Text="{Binding HeroDescription}" FontSize="13"
-                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,8,0,0"
-                                               MaxWidth="620" TextWrapping="Wrap" MaxHeight="82"
-                                               TextTrimming="CharacterEllipsis" Opacity="0.92" />
-                                </StackPanel>
+                                <TextBlock Text="{Binding HeroDescription}" FontSize="13"
+                                           Foreground="{DynamicResource Text.Secondary}" Margin="0,10,0,0"
+                                           MaxWidth="720" HorizontalAlignment="Left" TextWrapping="Wrap"
+                                           MaxHeight="82" TextTrimming="CharacterEllipsis" Opacity="0.92" />
 
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                            VerticalAlignment="Bottom" Margin="0,0,30,28">
+                                <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                                     <Button x:Name="EditGameButton" Content="Edit" Click="EditGame_Click"
-                                            Style="{StaticResource TonalButton}" Width="76" Height="44" Margin="0,0,8,0"
+                                            Style="{StaticResource TonalButton}" Width="76" Height="42" Margin="0,0,8,0"
                                             ToolTip="Edit the details of this game (Ctrl+E)" />
                                     <Button x:Name="MetadataButton" Content="Metadata" Click="Metadata_Click"
-                                            Style="{StaticResource TonalButton}" Width="104" Height="44" Margin="0,0,8,0"
+                                            Style="{StaticResource TonalButton}" Width="104" Height="42" Margin="0,0,8,0"
                                             ToolTip="Download the description, genres, scores and pictures for this game" />
                                     <Button x:Name="PlayButton" Content="{Binding PlayLabel}" Click="Play_Click"
                                             Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
-                                            Style="{StaticResource HeroButton}" Width="150" Height="44" />
+                                            Style="{StaticResource HeroButton}" Width="150" Height="42" />
                                 </StackPanel>
-                            </Grid>
+                            </StackPanel>
                         </Border>
                     </Grid>
 

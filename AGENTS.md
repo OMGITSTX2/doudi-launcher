@@ -36,8 +36,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   both together.
 
 Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.0.0 big change,
-the 3.1.0 additions and the 3.2.0 check-and-fix build for the public build (version
-numbers set by the user); it is not released until it is merged and published.
+the 3.1.0 additions, the 3.2.0 check-and-fix build and the 3.2.1 artwork layout fix for
+the public build (version numbers set by the user); it is not released until it is
+merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -120,12 +121,12 @@ Small changes since the last release: 0 (last release 2.1.4)
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
 
-## 3.0.0, 3.1.0 and 3.2.0 branch notes (`next`)
+## 3.0.0, 3.1.0, 3.2.0 and 3.2.1 branch notes (`next`)
 
 - Branch `next` starts from the public release and keeps every 2.1.4 feature. The big
   library feature set is version `3.0.0`; the `3.1.0` additions build on it; `3.2.0` is a
-  check-and-fix build (current `<Version>`). The user set these version numbers. Do not
-  merge or release it without the user asking.
+  check-and-fix build; `3.2.1` is the artwork layout fix (current `<Version>`). The user
+  set these version numbers. Do not merge or release it without the user asking.
 - `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
   `Models\LibraryModels.cs`; old files without them still load.
 - New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
@@ -170,3 +171,9 @@ Small changes since the last release: 0 (last release 2.1.4)
   non-admin installer and uninstaller paths and UAC-cancel check passed in the harness),
   and real cloud upload (the OneDrive app was not running; folder copy only). Keep Add port
   and other port checks out of the public README.
+- 3.2.1 moves everything off the game artwork. In Details view `Hero` is the banner image
+  alone, with a `SectionCard` under it holding the title, status, description, favorite
+  button and Edit/Metadata/Play buttons. Grid cards keep only the picture in the rounded
+  clip; the RUNNING badge and favorite star sit in a row under the cover. Stars use
+  `Segoe UI Symbol` so the glyphs show fully. Do not put overlays or badges back on
+  artwork. Checked with screenshots in a temp sandbox for Details and Grid views.

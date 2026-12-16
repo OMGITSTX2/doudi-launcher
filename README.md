@@ -6,8 +6,8 @@ games, and shows the pictures you choose for them.
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
-Branch `next` holds the 3.0.0, 3.1.0 and 3.2.0 feature work. `master` stays at 2.1.4
-until the branch is merged and released.
+Branch `next` holds the 3.0.0, 3.1.0, 3.2.0 and 3.2.1 feature work. `master` stays at
+2.1.4 until the branch is merged and released.
 
 ## What it does
 
@@ -203,6 +203,13 @@ reset when the controller goes away), and the Steam Store and IGDB parsers are n
 methods in `MetadataService`. The console test checks these parts without a controller or
 a network. No library or settings format changes.
 
+## What is new in 3.2.1
+
+3.2.1 keeps the game artwork clean. In Details view, the banner picture now stands
+alone, and the game title, status, description, favorite star and action buttons sit in
+a card under it. In Grid view, the RUNNING badge and the favorite star sit under the
+cover, so the rounded corner no longer clips the star.
+
 ## Build
 
 Needs the .NET 8 SDK. Run `build.cmd`, or:
@@ -235,10 +242,11 @@ the latest.
   number to that build: 2.1.3.1.
 
 For this `next` branch the user set `3.0.0` for the first big library feature set,
-`3.1.0` for the additions after it, and `3.2.0` for the check-and-fix build.
+`3.1.0` for the additions after it, `3.2.0` for the check-and-fix build and `3.2.1` for
+the artwork layout fix.
 
-Released so far: 2.1.4. Branch `next` carries the 3.0.0, 3.1.0 and 3.2.0 work. The rules
-are in `AGENTS.md`.
+Released so far: 2.1.4. Branch `next` carries the 3.0.0, 3.1.0, 3.2.0 and 3.2.1 work. The
+rules are in `AGENTS.md`.
 
 ## Status
 
@@ -268,6 +276,8 @@ Checked on this PC with the build of this branch:
 - import of installed store games (the scanner found installed entries on this PC and the picker added them to a sandbox copy).
 - statistics, random picker, fullscreen layout, the fullscreen version label, controller
   polling with no controller connected, and closing with Esc.
+- Details banner and Grid cards: all text, badges and buttons stay outside the artwork;
+  the favorite star is fully visible in Details view and under the cover in Grid view.
 - Dark, Midnight and Light themes, live theme switching, and a custom JSON theme.
 - window size, position and maximized state saved between runs.
 - backup zip, restore with safety copy, and folder sync (auto sync copied games.json,
