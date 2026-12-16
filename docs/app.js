@@ -47,12 +47,15 @@
   const dotsWrap = document.getElementById('carouselDots');
   const prevBtn = document.getElementById('carouselPrev');
   const nextBtn = document.getElementById('carouselNext');
+  const captionEl = carousel ? carousel.querySelector('[data-carousel-caption]') : null;
+  const pauseBtn = document.getElementById('carouselPause');
 
   if (carousel && slides.length > 1) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer = null;
     let paused = false;
+    let userPaused = false;
     const dots = [];
 
     const show = (index, focusDot = false) => {
@@ -61,6 +64,10 @@
         const active = i === current;
         slide.classList.toggle('is-active', active);
         slide.setAttribute('aria-hidden', String(!active));
+        if (active && captionEl) {
+          const caption = slide.querySelector('figcaption');
+          captionEl.textContent = (caption && caption.textContent.trim()) || slide.dataset.title || '';
+        }
       });
       dots.forEach((dot, i) => {
         const active = i === current;
@@ -77,7 +84,7 @@
         dot.type = 'button';
         dot.className = 'carousel-dot';
         dot.setAttribute('role', 'tab');
-        dot.setAttribute('aria-label', `Show screenshot: ${slide.dataset.title || `image ${i + 1}`}`);
+        dot.setAttribute('aria-label', `Show screenshot ${i + 1} of ${slides.length}: ${slide.dataset.title || 'Doudi Launcher'}`);
         dot.addEventListener('click', () => {
           show(i);
           restart();
@@ -95,12 +102,25 @@
     };
     const start = () => {
       stop();
-      if (paused || reduceMotion.matches || document.hidden) return;
+      if (paused || userPaused || reduceMotion.matches || document.hidden) return;
       timer = window.setInterval(() => show(current + 1), 6500);
     };
     const restart = () => {
       start();
     };
+
+    const syncPauseButton = () => {
+      if (!pauseBtn) return;
+      pauseBtn.classList.toggle('is-paused', userPaused);
+      pauseBtn.setAttribute('aria-label', userPaused ? 'Start automatic slideshow' : 'Pause automatic slideshow');
+    };
+    pauseBtn?.addEventListener('click', () => {
+      userPaused = !userPaused;
+      syncPauseButton();
+      if (userPaused) stop();
+      else start();
+    });
+    syncPauseButton();
 
     prevBtn?.addEventListener('click', () => { show(current - 1); restart(); });
     nextBtn?.addEventListener('click', () => { show(current + 1); restart(); });
