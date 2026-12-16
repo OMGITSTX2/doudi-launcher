@@ -83,6 +83,7 @@ public partial class GameEditWindow : Window
 
         BuildEmulatorList();
         ActionsList.ItemsSource = _actions;
+        UpdateActionButtons();
         UpdatePictureText();
         UpdateHistoryText();
         UpdateSizeText();
@@ -151,6 +152,22 @@ public partial class GameEditWindow : Window
         var banner = string.IsNullOrWhiteSpace(_artPath) ? "default colour or art folder" : Path.GetFileName(_artPath);
         var cover = string.IsNullOrWhiteSpace(_coverPath) ? "banner or placeholder" : Path.GetFileName(_coverPath);
         PicturesText.Text = "Banner: " + banner + "   ·   Cover: " + cover;
+
+        if (ClearBannerButton is not null)
+        {
+            ClearBannerButton.IsEnabled = !string.IsNullOrWhiteSpace(_artPath);
+            ClearBannerButton.ToolTip = ClearBannerButton.IsEnabled
+                ? "Remove the chosen banner picture."
+                : "Pick a banner first, then Clear banner.";
+        }
+
+        if (ClearCoverButton is not null)
+        {
+            ClearCoverButton.IsEnabled = !string.IsNullOrWhiteSpace(_coverPath);
+            ClearCoverButton.ToolTip = ClearCoverButton.IsEnabled
+                ? "Remove the chosen cover picture."
+                : "Pick a cover first, then Clear cover.";
+        }
     }
 
     // ---------------------------------------------------------------- browse buttons
@@ -248,6 +265,7 @@ public partial class GameEditWindow : Window
         _actions.Add(dialog.Result);
         ActionsList.Items.Refresh();
         ActionsList.SelectedItem = dialog.Result;
+        UpdateActionButtons();
     }
 
     private void EditAction_Click(object sender, RoutedEventArgs e) => EditSelectedAction();
@@ -265,6 +283,7 @@ public partial class GameEditWindow : Window
         if (index >= 0) _actions[index] = dialog.Result;
         ActionsList.Items.Refresh();
         ActionsList.SelectedIndex = index;
+        UpdateActionButtons();
     }
 
     private void RemoveAction_Click(object sender, RoutedEventArgs e)
@@ -272,6 +291,20 @@ public partial class GameEditWindow : Window
         if (ActionsList.SelectedItem is not GameActionEntry selected) return;
         _actions.Remove(selected);
         ActionsList.Items.Refresh();
+        UpdateActionButtons();
+    }
+
+    private void ActionsList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateActionButtons();
+
+    /// <summary>Edit and Remove need a picked action, and their tooltips say so while disabled.</summary>
+    private void UpdateActionButtons()
+    {
+        if (ActionEditButton is null || ActionRemoveButton is null || ActionsList is null) return;
+        var has = ActionsList.SelectedItem is GameActionEntry;
+        ActionEditButton.IsEnabled = has;
+        ActionEditButton.ToolTip = has ? "Edit the selected action." : "Pick an action first, then Edit.";
+        ActionRemoveButton.IsEnabled = has;
+        ActionRemoveButton.ToolTip = has ? "Remove the selected action from the game. Press Save changes to keep it." : "Pick an action first, then Remove.";
     }
 
     // ---------------------------------------------------------------- history and size

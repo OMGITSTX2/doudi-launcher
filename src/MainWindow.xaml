@@ -179,10 +179,12 @@
                 <DockPanel LastChildFill="True">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
                         <ComboBox x:Name="SortBox" Width="138" Height="34" Margin="0,0,6,0"
-                                  SelectionChanged="Sort_Changed" ToolTip="Sort games" />
+                                  SelectionChanged="Sort_Changed" ToolTip="Sort games"
+                                  AutomationProperties.Name="Sort games" />
                         <Button x:Name="SortDirButton" Content="↑" Click="SortDir_Click"
                                 Style="{StaticResource IconButton}" Width="36" Height="34" Margin="0,0,12,0"
-                                ToolTip="Change the sort direction" />
+                                ToolTip="Change the sort direction"
+                                AutomationProperties.Name="Sort direction" />
                         <Button Content="Random" Click="Random_Click" Style="{StaticResource TonalButton}"
                                 Height="34" Width="82" Padding="8,0" Margin="0,0,6,0"
                                 ToolTip="Pick a random game from the current view (Ctrl+R)" />

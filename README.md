@@ -66,7 +66,9 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   actions (Remove, Uninstall, Restore, Reset play time) are red and set apart; error
   messages tell you the next step; **Add game** fills the name from the folder path;
   the search box has a clear button and Esc clears the text; and Settings has **Open
-  app.log** for error details.
+  app.log** for error details. **Add game** Clear picture, **Edit game** Clear banner and
+  Clear cover, and action Edit and Remove wait for a picture or action to be picked,
+  with a tooltip that says why.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

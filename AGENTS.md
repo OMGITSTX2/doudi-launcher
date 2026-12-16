@@ -53,9 +53,12 @@ labels above filter controls, empty-state action buttons in Import, Library heal
 Statistics, disabled Remove and random Pick another states, live Apply button
 tooltips, running-game menu guards, and an Open app.log button in Settings. `4.0.4` adds
 a clear search button, Esc clears the focused search, Add game fills the name from the
-folder path, and Add game shows a disabled Clear picture state. 4.0.0, 4.0.1, 4.0.2,
-4.0.3 and 4.0.4 are merged into `master` and released. Do not merge or release future
-branch work without maintainer approval. Latest public release: 4.0.4.
+folder path, and Add game shows a disabled Clear picture state. `4.0.5` adds sort
+control screen reader names, disabled Clear banner/Cover and action Edit/Remove states
+in Game edit, line-length widths, and a wait cursor while Add game scans a folder.
+4.0.0, 4.0.1, 4.0.2, 4.0.3, 4.0.4 and 4.0.5 are merged into `master` and released. Do
+not merge or release future branch work without maintainer approval. Latest public
+release: 4.0.5.
 
 ## Maintainer release checklist
 
@@ -256,6 +259,10 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   the focused search box; `AutoFillName` in `AddGameWindow` fills the name from the
   folder path until the user edits it; `ArtClearButton` is disabled until a picture is
   chosen with an explanatory tooltip.
+- 4.0.5 adds sort ComboBox and direction button screen reader names; GameEditWindow
+  disables Clear banner/Cover until a picture exists and disables action Edit/Remove
+  until an action is selected, with tooltips; GameEdit header wraps at 680px and the
+  Statistics activity hint at 620px; Add game uses a wait cursor while scanning a folder.
 
 ## Verification
 
@@ -272,6 +279,7 @@ Checked on a Windows test machine with sandbox copies:
   when the running state changes).
 - console harness run against 4.0.3: 140 passed, 0 failed (4.0.3 changes are UI-only).
 - console harness run against 4.0.4: 140 passed, 0 failed (4.0.4 changes are UI-only).
+- console harness run against 4.0.5: 140 passed, 0 failed (4.0.5 changes are UI-only).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

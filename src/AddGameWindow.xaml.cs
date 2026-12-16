@@ -171,7 +171,16 @@ public partial class AddGameWindow : Window
         var dialog = new OpenFolderDialog { Title = "Pick the folder that holds the games" };
         if (dialog.ShowDialog(this) != true) return;
 
-        var found = GameScanner.ScanFolder(dialog.FolderName);
+        System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+        List<(string Folder, string Name)> found;
+        try
+        {
+            found = GameScanner.ScanFolder(dialog.FolderName);
+        }
+        finally
+        {
+            System.Windows.Input.Mouse.OverrideCursor = null;
+        }
 
         if (found.Count == 0)
         {
