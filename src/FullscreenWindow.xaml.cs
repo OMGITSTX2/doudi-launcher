@@ -18,6 +18,8 @@ public partial class FullscreenWindow : Window
     private GameEntry? _selected;
     private bool _useController;
     private uint _lastButtons;
+    private bool _lastLeft;
+    private bool _lastRight;
     private DateTime _nextRepeat;
     private int _lastSecond = -1;
 
@@ -289,12 +291,15 @@ public partial class FullscreenWindow : Window
                    pad.sThumbLX > 20000 || pad.sThumbLY < -20000;
 
         var now = DateTime.UtcNow;
-        if (left && (buttons & PadLeft) != (_lastButtons & PadLeft) || left && now >= _nextRepeat)
+        var leftPressed = left && !_lastLeft;
+        var rightPressed = right && !_lastRight;
+
+        if (left && (leftPressed || now >= _nextRepeat))
         {
             Move(-1);
             _nextRepeat = now.AddMilliseconds(350);
         }
-        else if (right && (buttons & PadRight) != (_lastButtons & PadRight) || right && now >= _nextRepeat)
+        else if (right && (rightPressed || now >= _nextRepeat))
         {
             Move(1);
             _nextRepeat = now.AddMilliseconds(350);
@@ -305,6 +310,8 @@ public partial class FullscreenWindow : Window
         if ((buttons & PadY) != 0 && (_lastButtons & PadY) == 0) ToggleFavorite();
 
         _lastButtons = buttons;
+        _lastLeft = left;
+        _lastRight = right;
     }
 
     [StructLayout(LayoutKind.Sequential)]
