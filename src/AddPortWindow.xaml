@@ -39,8 +39,17 @@
                     Style="{StaticResource TonalButton}" Width="150" />
             <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"
                     Style="{StaticResource TonalButton}" Width="100" Margin="10,0,0,0" />
-            <Button x:Name="AddButton" Content="Add port" Click="Add_Click" IsDefault="True"
-                    Style="{StaticResource HeroButton}" Width="140" Margin="10,0,0,0" />
+            <Button x:Name="AddButton" Click="Add_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="140" Height="42" Margin="10,0,0,0"
+                    Padding="0" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <Grid ClipToBounds="True">
+                    <Border x:Name="ProgressFill" Background="{DynamicResource Text.OnHero}" Opacity="0.22"
+                            CornerRadius="8" HorizontalAlignment="Left" Width="0" IsHitTestVisible="False" />
+                    <TextBlock x:Name="AddButtonLabel" Text="Add port" FontFamily="{StaticResource Font.Ui}"
+                               FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Text.OnHero}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Grid>
+            </Button>
         </StackPanel>
     </Grid>
 </Window>

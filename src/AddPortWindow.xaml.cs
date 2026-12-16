@@ -1,6 +1,8 @@
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Animation;
 using DoudiLauncher.Models;
 using DoudiLauncher.Services;
 using Microsoft.Win32;
@@ -33,15 +35,72 @@ public partial class AddPortWindow : Window
         DarkTitleBar.Apply(this);
     }
 
-    private void Status(string text) => StatusText.Text = text;
+    private void Status(string text)
+    {
+        StatusText.Text = text;
+
+        if (text.StartsWith("Downloading", StringComparison.OrdinalIgnoreCase))
+        {
+            var match = Regex.Match(text, @"(\d+)\s*%");
+            if (match.Success && int.TryParse(match.Groups[1].Value, out var percent))
+                SetProgress(0.38 + Math.Clamp(percent, 0, 100) * 0.0044);
+        }
+        else if (text.StartsWith("Downloaded", StringComparison.OrdinalIgnoreCase))
+        {
+            SetProgress(0.82);
+        }
+    }
 
     private void SetBusy(bool busy)
     {
         _busy = busy;
-        AddButton.IsEnabled = !busy;
         ZipButton.IsEnabled = !busy;
         LinkBox.IsEnabled = !busy;
         Mouse.OverrideCursor = busy ? Cursors.Wait : null;
+        AddButton.Cursor = busy ? Cursors.Arrow : Cursors.Hand;
+        AddButtonLabel.Text = busy ? "Working..." : "Add port";
+
+        if (busy) SetProgress(0.04);
+        else DrainProgress();
+    }
+
+    /// <summary>The Add port button becomes a progress bar while the repo and release are fetched.</summary>
+    private void SetProgress(double value)
+    {
+        if (ProgressFill is null) return;
+
+        value = Math.Clamp(value, 0, 1);
+        var width = AddButton.ActualWidth > 0 ? AddButton.ActualWidth : 140;
+        var from = double.IsNaN(ProgressFill.Width) ? 0 : ProgressFill.Width;
+        var to = width * value;
+
+        ProgressFill.BeginAnimation(FrameworkElement.WidthProperty, null);
+        ProgressFill.Width = to;
+        if (Math.Abs(to - from) < 0.5) return;
+
+        var animation = new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,
+        };
+        ProgressFill.BeginAnimation(FrameworkElement.WidthProperty, animation);
+    }
+
+    private void DrainProgress()
+    {
+        if (ProgressFill is null) return;
+
+        var from = double.IsNaN(ProgressFill.Width) ? 0 : ProgressFill.Width;
+        ProgressFill.BeginAnimation(FrameworkElement.WidthProperty, null);
+        ProgressFill.Width = 0;
+        if (from <= 0.5) return;
+
+        var animation = new DoubleAnimation(from, 0, TimeSpan.FromMilliseconds(200))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.Stop,
+        };
+        ProgressFill.BeginAnimation(FrameworkElement.WidthProperty, animation);
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
@@ -66,12 +125,15 @@ public partial class AddPortWindow : Window
         try
         {
             Status("Reading " + link.Slug + " on GitHub...");
+            SetProgress(0.08);
             var repo = await GitHubClient.GetRepoAsync(link);
 
             Status("Reading the latest release...");
+            SetProgress(0.18);
             var release = await GitHubClient.GetLatestReleaseAsync(link);
 
             Status("Reading the README...");
+            SetProgress(0.26);
             string? readme = null;
             try
             {
@@ -83,12 +145,17 @@ public partial class AddPortWindow : Window
             }
 
             Status("Checking PortWatch VI...");
+            SetProgress(0.34);
             var watch = await PortWatch.FindAsync(link);
 
             var description = PortDescription.Build(repo, release, watch, readme);
             var version = release?.Tag ?? "";
 
-            if (description.Length > 0) Status(description);
+            if (description.Length > 0)
+            {
+                Status(description);
+                SetProgress(0.38);
+            }
 
             var existing = PortMatch.Find(_ports, link);
             if (existing is not null)
@@ -123,6 +190,7 @@ public partial class AddPortWindow : Window
             await GitHubClient.DownloadAsync(asset, file, new Progress<string>(Status));
 
             Status("Installing " + asset.Name + "...");
+            SetProgress(0.9);
 
             var isZip = asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
             var port = isZip ? PortImporter.Import(file, _root) : PortImporter.ImportFile(file, link.Repo, _root);
@@ -134,6 +202,7 @@ public partial class AddPortWindow : Window
             TryDelete(file);
 
             Added = port;
+            SetProgress(1);
             DialogResult = true;
         }
         catch (Exception ex)

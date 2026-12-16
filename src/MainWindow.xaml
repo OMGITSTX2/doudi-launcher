@@ -26,7 +26,8 @@
             <Border Style="{StaticResource PortCard}" Height="204" Cursor="Hand"
                     MouseLeftButtonUp="PortCard_Click">
                 <Border.ContextMenu>
-                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                    <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                                 Opened="PortMenu_Opened">
                         <MenuItem Header="Remove" Click="RemovePort_Click" Tag="{Binding}"
                                   ToolTip="Remove from this list. The files stay on disk." />
                     </ContextMenu>
@@ -174,15 +175,27 @@
                         <Button Content="Fullscreen" Click="Fullscreen_Click" Style="{StaticResource TonalButton}"
                                 Height="34" Width="104" Padding="8,0" Margin="0,0,12,0"
                                 ToolTip="Open the full screen view (F11)" />
-                        <Button x:Name="DetailsViewButton" Content="Details" Click="ViewMode_Click" Tag="Details"
-                                Style="{StaticResource TonalButton}" Height="34" Width="74" Padding="8,0" Margin="0,0,4,0"
-                                ToolTip="Details view (Ctrl+1)" />
-                        <Button x:Name="GridViewButton" Content="Grid" Click="ViewMode_Click" Tag="Grid"
-                                Style="{StaticResource TonalButton}" Height="34" Width="60" Padding="8,0" Margin="0,0,4,0"
-                                ToolTip="Grid view (Ctrl+2)" />
-                        <Button x:Name="ListViewButton" Content="List" Click="ViewMode_Click" Tag="List"
-                                Style="{StaticResource TonalButton}" Height="34" Width="58" Padding="8,0"
-                                ToolTip="List view (Ctrl+3)" />
+                        <Grid Height="34" Width="200" Margin="0,0,4,0">
+                            <Canvas Width="200" Height="34" IsHitTestVisible="False">
+                                <Border x:Name="ViewPill" Width="74" Height="34"
+                                        Background="{DynamicResource Accent.Blue}" CornerRadius="8">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform X="0" />
+                                    </Border.RenderTransform>
+                                </Border>
+                            </Canvas>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="DetailsViewButton" Content="Details" Click="ViewMode_Click" Tag="Details"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="74"
+                                        ToolTip="Details view (Ctrl+1)" />
+                                <Button x:Name="GridViewButton" Content="Grid" Click="ViewMode_Click" Tag="Grid"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="60" Margin="4,0,0,0"
+                                        ToolTip="Grid view (Ctrl+2)" />
+                                <Button x:Name="ListViewButton" Content="List" Click="ViewMode_Click" Tag="List"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="58" Margin="4,0,0,0"
+                                        ToolTip="List view (Ctrl+3)" />
+                            </StackPanel>
+                        </Grid>
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -307,11 +320,21 @@
                                         <TextBlock Text="{Binding HeroRunningInfo}" FontSize="12"
                                                    Foreground="{DynamicResource Text.Muted}" Margin="0,5,0,0" />
                                     </StackPanel>
-                                    <Button Grid.Column="1" x:Name="HeroFavoriteButton" Content="☆" Click="Favorite_Click"
+                                    <Button Grid.Column="1" x:Name="HeroFavoriteButton" Click="Favorite_Click"
                                             Style="{StaticResource TonalButton}" Width="46" Height="40"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="12,0,0,0"
-                                            Padding="0" FontFamily="Segoe UI Symbol" FontSize="20"
-                                            ToolTip="Add or remove this game from favorites" />
+                                            Padding="0"
+                                            ToolTip="Add or remove this game from favorites">
+                                        <Grid Width="42" Height="36" ClipToBounds="True">
+                                            <Border x:Name="FavoriteLiquid" Height="0" VerticalAlignment="Bottom"
+                                                    Background="{DynamicResource Status.Warning}" Opacity="0.32"
+                                                    CornerRadius="6" IsHitTestVisible="False" />
+                                            <TextBlock x:Name="FavoriteGlyph" Text="☆"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                       FontFamily="Segoe UI Symbol" FontSize="20"
+                                                       Foreground="{DynamicResource Text.Primary}" />
+                                        </Grid>
+                                    </Button>
                                 </Grid>
 
                                 <TextBlock Text="{Binding HeroDescription}" FontSize="13"
@@ -326,9 +349,12 @@
                                     <Button x:Name="MetadataButton" Content="Metadata" Click="Metadata_Click"
                                             Style="{StaticResource TonalButton}" Width="104" Height="42" Margin="0,0,8,0"
                                             ToolTip="Download the description, genres, scores and pictures for this game" />
-                                    <Button x:Name="PlayButton" Content="{Binding PlayLabel}" Click="Play_Click"
+                                    <Button x:Name="PlayButton" Click="Play_Click"
                                             Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
-                                            Style="{StaticResource HeroButton}" Width="150" Height="42" />
+                                            Style="{StaticResource HeroButton}" Width="150" Height="42"
+                                            MouseMove="PlayButton_MouseMove" MouseLeave="PlayButton_MouseLeave">
+                                        <TextBlock x:Name="PlayButtonLabel" Text="{Binding PlayLabel}" />
+                                    </Button>
                                 </StackPanel>
                             </StackPanel>
                         </Border>

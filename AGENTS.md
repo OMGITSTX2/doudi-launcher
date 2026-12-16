@@ -42,9 +42,9 @@ Doudi Launcher is a local WPF launcher for Windows games and their ports.
 Versions on branch `next`: `3.0.0` is the big library feature set, `3.1.0` adds
 collections, search operators, drag-drop, tray game counts and more, `3.2.0` is a
 check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the remaining
-UI checks and `3.3.1` simplifies the public smiley icon. Branch `next` is not released
-until it is merged and published. Do not merge or release it without maintainer approval.
-Latest public release: 2.1.4.
+UI checks, `3.3.1` simplifies the public smiley icon and `3.4.0` adds small motion details.
+Branch `next` is not released until it is merged and published. Do not merge or release
+it without maintainer approval. Latest public release: 2.1.4.
 
 ## Maintainer release checklist
 
@@ -177,6 +177,14 @@ Run this after a big change, or after 10 small changes:
 - 3.3.1 simplifies the public icon to a flat yellow circle with a thin outline, two round
   dot eyes and one simple smile, on a transparent background. `tools\make-icon.ps1`
   draws the same design at 512 px (window), 256 px (ICO) and 32 px (taskbar preview).
+- 3.4.0 adds small motion details from UI interaction ideas: check boxes squash when
+  toggled; `HoldConfirmWindow` makes Remove game, Remove port, Reset play time and Remove
+  emulator a press-and-hold action that drains back when released early; the Play button
+  leans toward the cursor; the Details/Grid/List switch uses a sliding blue pill; the
+  favorite star fills like a liquid; `MetadataWindow` shows a shimmer skeleton while a
+  search runs and fades it away to reveal the results; the Add port button becomes a
+  progress bar; and game/port context menus grow from the pointer (`Services\Motion.cs`).
+  The public README motion note stays games-only and does not mention ports.
 
 ## Verification
 
@@ -202,6 +210,13 @@ Checked on a Windows test machine with sandbox copies:
 - Details banner and Grid cards: text, badges and buttons stay outside the artwork; the
   favorite star is fully visible in Details view and under the cover in Grid view, with
   the RUNNING badge under the cover while a game runs.
+- motion details: the Details/Grid/List pill slides between tabs; Play leans toward the
+  cursor; a checkbox squashes when toggled; the favorite star fills and drains; metadata
+  search shows the shimmer skeleton and fades to the results; context menus open from the
+  pointer; the Add port button fills as a progress bar and returns after a failed request;
+  and the Remove game hold-to-confirm dialog stays open and drains after an early release,
+  then removes the game after a full hold. Remove port, Reset play time and Remove emulator
+  use the same `HoldConfirmWindow`.
 - Dark, Midnight and Light themes; live theme switching; a custom JSON theme.
 - window size, position and maximized state saved between runs.
 - backup zip, restore with safety copy, folder sync into a OneDrive folder (no real cloud

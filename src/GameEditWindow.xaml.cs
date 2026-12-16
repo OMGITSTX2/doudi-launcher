@@ -276,9 +276,11 @@ public partial class GameEditWindow : Window
 
     private void ResetPlaytime_Click(object sender, RoutedEventArgs e)
     {
-        var answer = MessageBox.Show(this, "Reset the play time, launch count and saved sessions for this game?",
-            "Reset play time", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (answer != MessageBoxResult.Yes) return;
+        var dialog = new HoldConfirmWindow(
+            "Reset play time",
+            "Reset the play time, launch count and saved sessions for this game?",
+            "Hold to reset") { Owner = this };
+        if (dialog.ShowDialog() != true) return;
 
         _resetPlaytime = true;
         UpdateHistoryText();

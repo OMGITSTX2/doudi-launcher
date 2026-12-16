@@ -121,9 +121,11 @@ public partial class EmulatorsWindow : Window
         if (_selectedIndex < 0 || _selectedIndex >= _emulators.Count) return;
 
         var name = _emulators[_selectedIndex].Name;
-        var answer = MessageBox.Show(this, "Remove " + name + " from the emulator list?",
-            "Remove emulator", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (answer != MessageBoxResult.Yes) return;
+        var dialog = new HoldConfirmWindow(
+            "Remove emulator",
+            "Remove " + name + " from the emulator list?",
+            "Hold to remove") { Owner = this };
+        if (dialog.ShowDialog() != true) return;
 
         _emulators.RemoveAt(_selectedIndex);
         RefreshList(Math.Min(_selectedIndex, _emulators.Count - 1));

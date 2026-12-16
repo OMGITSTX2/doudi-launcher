@@ -122,6 +122,30 @@
         <Setter Property="FontSize" Value="13" />
     </Style>
 
+    <!-- One button in the sliding Details/Grid/List switch. The blue pill sits behind it. -->
+    <Style x:Key="ViewTabButton" TargetType="Button">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Text.Secondary}" />
+        <Setter Property="FontFamily" Value="{StaticResource Font.Ui}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="34" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent" CornerRadius="8">
+                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- The main button in red, for Stop. -->
     <Style x:Key="StopButton" TargetType="Button" BasedOn="{StaticResource HeroButton}">
         <Setter Property="Background" Value="{DynamicResource Accent.Stop}" />
@@ -266,7 +290,10 @@
                         <Border x:Name="Box" Width="18" Height="18" CornerRadius="4"
                                 Background="{DynamicResource Surface.Input}"
                                 BorderBrush="{DynamicResource Border.CardHover}" BorderThickness="1"
-                                VerticalAlignment="Center">
+                                VerticalAlignment="Center" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="BoxScale" ScaleX="1" ScaleY="1" />
+                            </Border.RenderTransform>
                             <Path x:Name="Check" Data="M 3,8 L 7,12 L 13,4" Stroke="{DynamicResource Text.OnAccent}"
                                   StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                   Visibility="Collapsed" />
@@ -275,9 +302,43 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleX" Duration="0:0:0.24">
+                                            <LinearDoubleKeyFrame Value="0.82" KeyTime="0:0:0.06" />
+                                            <LinearDoubleKeyFrame Value="1.18" KeyTime="0:0:0.14" />
+                                            <LinearDoubleKeyFrame Value="1" KeyTime="0:0:0.24" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleY" Duration="0:0:0.24">
+                                            <LinearDoubleKeyFrame Value="1.18" KeyTime="0:0:0.06" />
+                                            <LinearDoubleKeyFrame Value="0.86" KeyTime="0:0:0.14" />
+                                            <LinearDoubleKeyFrame Value="1" KeyTime="0:0:0.24" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
                             <Setter TargetName="Check" Property="Visibility" Value="Visible" />
                             <Setter TargetName="Box" Property="Background" Value="{DynamicResource Accent.Blue}" />
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent.Hero}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="False">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleX" Duration="0:0:0.20">
+                                            <LinearDoubleKeyFrame Value="1.16" KeyTime="0:0:0.06" />
+                                            <LinearDoubleKeyFrame Value="0.90" KeyTime="0:0:0.12" />
+                                            <LinearDoubleKeyFrame Value="1" KeyTime="0:0:0.20" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                        <DoubleAnimationUsingKeyFrames Storyboard.TargetName="BoxScale" Storyboard.TargetProperty="ScaleY" Duration="0:0:0.20">
+                                            <LinearDoubleKeyFrame Value="0.86" KeyTime="0:0:0.06" />
+                                            <LinearDoubleKeyFrame Value="1.12" KeyTime="0:0:0.12" />
+                                            <LinearDoubleKeyFrame Value="1" KeyTime="0:0:0.20" />
+                                        </DoubleAnimationUsingKeyFrames>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource Accent.Hero}" />

@@ -34,6 +34,11 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 - **Play and Stop:** **Play** starts the selected game. While it runs, the button turns
   red and says **Stop**. **Stop** closes the game and its child processes. The button
   goes back to **Play** when the game closes by itself.
+- **Motion details:** the **Details / Grid / List** switch slides a blue pill between the
+  tabs; **Play** leans toward the cursor; check boxes squash when toggled; the favorite
+  star fills with a small liquid slosh; metadata search shows a shimmer placeholder while
+  results load; context menus grow from the pointer; and removing a game, resetting play
+  time or removing an emulator asks you to hold the button. Let go early and it drains back.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

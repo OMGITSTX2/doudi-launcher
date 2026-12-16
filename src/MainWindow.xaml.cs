@@ -10,6 +10,7 @@ using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DoudiLauncher.Models;
@@ -42,6 +43,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _exiting;
     private bool _fullscreenOpen;
     private bool _trayHintShown;
+    private string _pillMode = "";
+    private TranslateTransform? _playShift;
+    private TranslateTransform? _playLabelShift;
+    private string? _favoriteKey;
+    private bool? _favoriteShown;
 
     private sealed class RunState
     {
@@ -102,7 +108,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public string PlayLabel => IsGameRunning ? "■   Stop" : "▶   Play";
 
-    /// <summary>The version of this build, for example v3.3.1. It comes from the project file.</summary>
+    /// <summary>The version of this build, for example v3.4.0. It comes from the project file.</summary>
     public string AppVersion => FormatVersion();
 
     public static string FormatVersion()
@@ -142,6 +148,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         InitializeComponent();
         DataContext = this;
+        PlayButton.RenderTransform = _playShift = new TranslateTransform();
+        PlayButtonLabel.RenderTransform = _playLabelShift = new TranslateTransform();
         Loaded += OnLoaded;
     }
 
@@ -624,8 +632,66 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (HeroFavoriteButton is not null)
         {
             HeroFavoriteButton.Visibility = _port is null && _game is not null ? Visibility.Visible : Visibility.Collapsed;
-            HeroFavoriteButton.Content = _game?.Favorite == true ? "★" : "☆";
+            UpdateFavoriteVisual();
         }
+    }
+
+    /// <summary>The favorite star fills like a small glass when it turns on, and drains when it turns off.</summary>
+    private void UpdateFavoriteVisual()
+    {
+        if (FavoriteGlyph is null || FavoriteLiquid is null) return;
+
+        var favorite = _game?.Favorite == true;
+        FavoriteGlyph.Text = favorite ? "★" : "☆";
+
+        var key = _game?.Id ?? "";
+        if (_favoriteKey != key)
+        {
+            _favoriteKey = key;
+            _favoriteShown = favorite;
+            FavoriteLiquid.BeginAnimation(FrameworkElement.HeightProperty, null);
+            FavoriteLiquid.Height = favorite ? 30 : 0;
+            return;
+        }
+
+        if (_favoriteShown == favorite) return;
+        _favoriteShown = favorite;
+        AnimateFavoriteLiquid(favorite ? 30 : 0);
+    }
+
+    private void AnimateFavoriteLiquid(double target)
+    {
+        var from = FavoriteLiquid.ActualHeight > 0 ? FavoriteLiquid.ActualHeight : FavoriteLiquid.Height;
+        if (double.IsNaN(from) || from < 0) from = 0;
+
+        FavoriteLiquid.BeginAnimation(FrameworkElement.HeightProperty, null);
+        FavoriteLiquid.Height = target;
+
+        var animation = new DoubleAnimationUsingKeyFrames
+        {
+            Duration = TimeSpan.FromMilliseconds(target > 0 ? 420 : 220),
+            FillBehavior = FillBehavior.Stop,
+        };
+        animation.KeyFrames.Add(new EasingDoubleKeyFrame(from, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+
+        if (target > 0)
+        {
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(34, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150)))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(25, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(260)))
+                { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } });
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(28, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(330)))
+                { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseInOut } });
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(30, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(420)))
+                { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
+        }
+        else
+        {
+            animation.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220)))
+                { EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } });
+        }
+
+        FavoriteLiquid.BeginAnimation(FrameworkElement.HeightProperty, animation);
     }
 
     /// <summary>Red Stop button while the selected game runs, blue Play button when it is closed.</summary>
@@ -671,17 +737,94 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateViewButtons()
     {
-        StyleViewButton(DetailsViewButton, "Details");
-        StyleViewButton(GridViewButton, "Grid");
-        StyleViewButton(ListViewButton, "List");
+        var tabs = new (Button? Button, string Mode, double Left, double Width)[]
+        {
+            (DetailsViewButton, "Details", 0, 74),
+            (GridViewButton, "Grid", 78, 60),
+            (ListViewButton, "List", 142, 58),
+        };
+
+        var activeMode = "Details";
+        var activeLeft = 0.0;
+        var activeWidth = 74.0;
+
+        foreach (var tab in tabs)
+        {
+            var active = _viewMode.Equals(tab.Mode, StringComparison.OrdinalIgnoreCase);
+            if (active)
+            {
+                activeMode = tab.Mode;
+                activeLeft = tab.Left;
+                activeWidth = tab.Width;
+            }
+
+            if (tab.Button is not null)
+                tab.Button.Foreground = (Brush)FindResource(active ? "Text.OnAccent" : "Text.Secondary");
+        }
+
+        MoveViewPill(activeMode, activeLeft, activeWidth);
     }
 
-    private void StyleViewButton(Button button, string mode)
+    /// <summary>Slides the blue pill between the view tabs: the front edge moves first, the back edge catches up.</summary>
+    private void MoveViewPill(string mode, double left, double width)
     {
-        if (button is null) return;
-        var active = _viewMode.Equals(mode, StringComparison.OrdinalIgnoreCase);
-        button.Background = (Brush)FindResource(active ? "Accent.Blue" : "Surface.Elevated");
-        button.Foreground = (Brush)FindResource(active ? "Text.OnAccent" : "Text.Primary");
+        if (ViewPill is null) return;
+
+        var transform = ViewPill.RenderTransform as TranslateTransform;
+        if (transform is null)
+        {
+            transform = new TranslateTransform();
+            ViewPill.RenderTransform = transform;
+        }
+
+        if (_pillMode.Length == 0)
+        {
+            ViewPill.BeginAnimation(FrameworkElement.WidthProperty, null);
+            transform.BeginAnimation(TranslateTransform.XProperty, null);
+            ViewPill.Width = width;
+            transform.X = left;
+            _pillMode = mode;
+            return;
+        }
+
+        if (_pillMode.Equals(mode, StringComparison.OrdinalIgnoreCase)) return;
+        _pillMode = mode;
+
+        var oldLeft = transform.X;
+        var oldWidth = ViewPill.Width;
+        ViewPill.BeginAnimation(FrameworkElement.WidthProperty, null);
+        transform.BeginAnimation(TranslateTransform.XProperty, null);
+
+        ViewPill.Width = width;
+        transform.X = left;
+
+        var duration = TimeSpan.FromMilliseconds(280);
+        var lead = TimeSpan.FromMilliseconds(120);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var widthAnimation = new DoubleAnimationUsingKeyFrames { Duration = new Duration(duration), FillBehavior = FillBehavior.Stop };
+        var xAnimation = new DoubleAnimationUsingKeyFrames { Duration = new Duration(duration), FillBehavior = FillBehavior.Stop };
+
+        widthAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(oldWidth, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+        xAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(oldLeft, KeyTime.FromTimeSpan(TimeSpan.Zero)));
+
+        if (left >= oldLeft)
+        {
+            var expanded = Math.Max(oldWidth, left + width - oldLeft);
+            widthAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(expanded, KeyTime.FromTimeSpan(lead)) { EasingFunction = ease });
+            widthAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(width, KeyTime.FromTimeSpan(duration)) { EasingFunction = ease });
+            xAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(oldLeft, KeyTime.FromTimeSpan(lead)));
+            xAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(left, KeyTime.FromTimeSpan(duration)) { EasingFunction = ease });
+        }
+        else
+        {
+            xAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(left, KeyTime.FromTimeSpan(lead)) { EasingFunction = ease });
+            xAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(left, KeyTime.FromTimeSpan(duration)));
+            widthAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(oldWidth, KeyTime.FromTimeSpan(lead)));
+            widthAnimation.KeyFrames.Add(new EasingDoubleKeyFrame(width, KeyTime.FromTimeSpan(duration)) { EasingFunction = ease });
+        }
+
+        ViewPill.BeginAnimation(FrameworkElement.WidthProperty, widthAnimation);
+        transform.BeginAnimation(TranslateTransform.XProperty, xAnimation);
     }
 
     private void UpdateSummary()
@@ -779,6 +922,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private ContextMenu BuildGameMenu(GameEntry game)
     {
         var menu = new ContextMenu();
+        menu.Opened += (_, _) => Motion.OpenMenuFromPointer(menu);
 
         var emulator = EmulatorCatalog.Find(_emulators, game.EmulatorId);
         var playLabel = gameRunsContains(game) ? "Stop" : emulator is not null ? "Play with " + emulator.Name : "Play";
@@ -1678,6 +1822,35 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _ = TogglePlayAsync(_game);
     }
 
+    private void PlayButton_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_playShift is null || _playLabelShift is null) return;
+
+        var point = e.GetPosition(PlayButton);
+        var width = Math.Max(1, PlayButton.ActualWidth);
+        var height = Math.Max(1, PlayButton.ActualHeight);
+        var nx = Math.Clamp((point.X / width - 0.5) * 2, -1, 1);
+        var ny = Math.Clamp((point.Y / height - 0.5) * 2, -1, 1);
+
+        MoveTransform(_playShift, nx * 3.5, ny * 2.2, 90);
+        MoveTransform(_playLabelShift, nx * 5.5, ny * 3.5, 90);
+    }
+
+    private void PlayButton_MouseLeave(object sender, MouseEventArgs e)
+    {
+        if (_playShift is null || _playLabelShift is null) return;
+        MoveTransform(_playShift, 0, 0, 240);
+        MoveTransform(_playLabelShift, 0, 0, 240);
+    }
+
+    private static void MoveTransform(TranslateTransform transform, double x, double y, int milliseconds)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(milliseconds);
+        transform.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(x, duration) { EasingFunction = ease });
+        transform.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(y, duration) { EasingFunction = ease });
+    }
+
     private async Task TogglePlayAsync(GameEntry game)
     {
         if (_gameRuns.ContainsKey(game))
@@ -2024,11 +2197,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        var answer = MessageBox.Show(this,
+        var dialog = new HoldConfirmWindow(
+            "Remove game",
             "Remove " + game.Name + " from the list?\n\nIts files stay on disk. Its ports and details are removed with it.",
-            "Remove game", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "Hold to remove") { Owner = this };
 
-        if (answer != MessageBoxResult.Yes) return;
+        if (dialog.ShowDialog() != true) return;
 
         Games.Remove(game);
         Store.SaveGames(Games);
@@ -2480,11 +2654,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        var answer = MessageBox.Show(this,
+        var dialog = new HoldConfirmWindow(
+            "Remove port",
             "Remove " + port.Name + " from the list?\n\nThe files stay on disk.",
-            "Remove port", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "Hold to remove") { Owner = this };
 
-        if (answer != MessageBoxResult.Yes) return;
+        if (dialog.ShowDialog() != true) return;
 
         var wasSelected = ReferenceEquals(port, _port);
 
@@ -2495,6 +2670,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (wasSelected) SelectPort(null);
 
         RefreshUi();
+    }
+
+    private void PortMenu_Opened(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContextMenu menu) Motion.OpenMenuFromPointer(menu);
     }
 
     /// <summary>The port of the right-click menu: its Tag, or the card it was opened on.</summary>

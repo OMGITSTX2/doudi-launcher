@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
 using DoudiLauncher.Models;
 using DoudiLauncher.Services;
 
@@ -12,6 +14,7 @@ public partial class MetadataWindow : Window
     private readonly AppSettings _settings;
     private bool _busy;
     private bool _closing;
+    private bool _skeletonVisible;
     private CancellationTokenSource? _applyCts;
     private string _searchProvider = "Steam Store";
 
@@ -78,6 +81,7 @@ public partial class MetadataWindow : Window
 
         SetBusy(true);
         StatusText.Text = "Searching " + provider + "...";
+        ShowSearchSkeleton();
         ResultsList.ItemsSource = null;
         ApplyButton.IsEnabled = false;
 
@@ -103,8 +107,69 @@ public partial class MetadataWindow : Window
         }
         finally
         {
-            if (!_closing) SetBusy(false);
+            if (!_closing)
+            {
+                SetBusy(false);
+                HideSearchSkeleton();
+            }
         }
+    }
+
+    /// <summary>Shows a shimmer placeholder while the network search runs, then fades it away to reveal the results.</summary>
+    private void ShowSearchSkeleton()
+    {
+        _skeletonVisible = true;
+        SkeletonOverlay.BeginAnimation(OpacityProperty, null);
+        ResultsList.BeginAnimation(OpacityProperty, null);
+        DetailCard.BeginAnimation(OpacityProperty, null);
+        SkeletonOverlay.Visibility = Visibility.Visible;
+        SkeletonOverlay.Opacity = 1;
+        ResultsList.Opacity = 0;
+        DetailCard.Opacity = 0;
+
+        var shine = SkeletonShine.RenderTransform as TranslateTransform;
+        if (shine is null)
+        {
+            shine = new TranslateTransform();
+            SkeletonShine.RenderTransform = shine;
+        }
+
+        shine.BeginAnimation(TranslateTransform.XProperty, null);
+        var width = ResultsGrid.ActualWidth > 0 ? ResultsGrid.ActualWidth : 860;
+        var sweep = new DoubleAnimation(-260, width + 260, TimeSpan.FromSeconds(1.15))
+        {
+            RepeatBehavior = RepeatBehavior.Forever,
+        };
+        shine.BeginAnimation(TranslateTransform.XProperty, sweep);
+    }
+
+    private void HideSearchSkeleton()
+    {
+        if (!_skeletonVisible) return;
+        _skeletonVisible = false;
+
+        var shine = SkeletonShine.RenderTransform as TranslateTransform;
+        shine?.BeginAnimation(TranslateTransform.XProperty, null);
+
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(220);
+        var fadeOut = new DoubleAnimation(1, 0, duration) { EasingFunction = ease };
+        var fadeIn = new DoubleAnimation(0, 1, duration) { EasingFunction = ease };
+        fadeOut.Completed += (_, _) =>
+        {
+            if (_skeletonVisible) return;
+            SkeletonOverlay.BeginAnimation(OpacityProperty, null);
+            SkeletonOverlay.Opacity = 1;
+            SkeletonOverlay.Visibility = Visibility.Collapsed;
+            ResultsList.BeginAnimation(OpacityProperty, null);
+            ResultsList.Opacity = 1;
+            DetailCard.BeginAnimation(OpacityProperty, null);
+            DetailCard.Opacity = 1;
+        };
+
+        SkeletonOverlay.BeginAnimation(OpacityProperty, fadeOut);
+        ResultsList.BeginAnimation(OpacityProperty, fadeIn);
+        DetailCard.BeginAnimation(OpacityProperty, fadeIn);
     }
 
     private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
