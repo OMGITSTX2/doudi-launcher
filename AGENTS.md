@@ -11,7 +11,7 @@ Doudi Launcher is a local WPF launcher for Windows games and their ports.
   are `src\Assets\DoudiIcon.private.png`, `src\Assets\DoudiIcon.private.ico` and
   `PHOTO-2023-12-21-20-57-03.jpg`. They are tracked in the private repo only.
 - The public build must have no photo and nothing that belongs to a game company: no game
-  picture, no logo, no game file. Its icon is the simple smiley face from
+  picture, no logo, no game file. Its icon is the simple flat yellow smiley face from
   `tools\make-icon.ps1`, drawn by the script itself.
 - The build takes `Assets\DoudiIcon.private.ico` when it exists, else
   `Assets\DoudiIcon.ico`. Build the public exe in the public folder, where the private
@@ -41,9 +41,10 @@ Doudi Launcher is a local WPF launcher for Windows games and their ports.
 
 Versions on branch `next`: `3.0.0` is the big library feature set, `3.1.0` adds
 collections, search operators, drag-drop, tray game counts and more, `3.2.0` is a
-check-and-fix build, `3.2.1` is the artwork layout fix and `3.3.0` finishes the remaining
-UI checks. Branch `next` is not released until it is merged and published. Do not merge or
-release it without maintainer approval. Latest public release: 2.1.4.
+check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the remaining
+UI checks and `3.3.1` simplifies the public smiley icon. Branch `next` is not released
+until it is merged and published. Do not merge or release it without maintainer approval.
+Latest public release: 2.1.4.
 
 ## Maintainer release checklist
 
@@ -173,6 +174,9 @@ Run this after a big change, or after 10 small changes:
   remaining UI items: Ctrl+N, Ctrl+, and Ctrl+1/2/3 hotkeys; real folder and exe drops
   from File Explorer; tray tooltip running counts and reset; the exit prompt with a
   running game; and the Grid RUNNING badge beside the favorite star.
+- 3.3.1 simplifies the public icon to a flat yellow circle with a thin outline, two round
+  dot eyes and one simple smile, on a transparent background. `tools\make-icon.ps1`
+  draws the same design at 512 px (window), 256 px (ICO) and 32 px (taskbar preview).
 
 ## Verification
 

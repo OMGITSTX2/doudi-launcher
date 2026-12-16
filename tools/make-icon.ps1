@@ -1,4 +1,4 @@
-# Draws the Doudi Launcher public icon: a plain smiley face, drawn here by hand.
+# Draws the Doudi Launcher public icon: a simple flat smiley face, drawn here by hand.
 # No outside picture is used, so the icon belongs to nobody else.
 # The private build does not use this file; it uses Assets\DoudiIcon.private.ico.
 # Run from the Launcher folder:  powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1
@@ -11,33 +11,31 @@ $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
 $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
 
-$black = [System.Drawing.Color]::Black
-$white = [System.Drawing.Color]::White
-$yellow = [System.Drawing.Color]::FromArgb(255, 204, 51)
+$ink = [System.Drawing.Color]::FromArgb(255, 30, 30, 32)
+$yellow = [System.Drawing.Color]::FromArgb(255, 255, 210, 64)
 
-$whiteBrush = New-Object System.Drawing.SolidBrush $white
-$blackBrush = New-Object System.Drawing.SolidBrush $black
+$inkBrush = New-Object System.Drawing.SolidBrush $ink
 $yellowBrush = New-Object System.Drawing.SolidBrush $yellow
-$g.FillRectangle($whiteBrush, 0, 0, $size, $size)
+$g.Clear([System.Drawing.Color]::Transparent)
 
-# One thick pen for the face outline and the smile.
-$line = New-Object System.Drawing.Pen $black, 38
+# One clean pen for the face outline and the smile.
+$line = New-Object System.Drawing.Pen $ink, 30
 $line.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
 $line.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
 $line.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
 
-# Face: a yellow circle with one black outline.
-$face = New-Object System.Drawing.Rectangle 92, 92, 840, 840
+# Face: a flat yellow circle with one thin outline.
+$face = New-Object System.Drawing.Rectangle 108, 108, 808, 808
 $g.FillEllipse($yellowBrush, $face)
 $g.DrawEllipse($line, $face)
 
-# Eyes: two black ovals.
-$g.FillEllipse($blackBrush, 350, 350, 76, 104)
-$g.FillEllipse($blackBrush, 598, 350, 76, 104)
+# Eyes: two simple round dots.
+$g.FillEllipse($inkBrush, 352, 374, 80, 80)
+$g.FillEllipse($inkBrush, 592, 374, 80, 80)
 
-# Smile: one black arc across the lower half of the face.
-$smile = New-Object System.Drawing.Rectangle 262, 330, 500, 470
-$g.DrawArc($line, $smile, 20, 140)
+# Smile: one simple arc.
+$smile = New-Object System.Drawing.Rectangle 316, 470, 392, 300
+$g.DrawArc($line, $smile, 25, 130)
 
 $g.Dispose()
 

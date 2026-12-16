@@ -124,7 +124,8 @@ appear when you press **Import installed games**.
 ## Pictures, metadata and privacy
 
 - The app ships **no** game pictures, no game files, no metadata and no logos. The icon is
-  drawn by `tools/make-icon.ps1`: a simple smiley face, drawn by the app's own script.
+  drawn by `tools/make-icon.ps1`: a simple flat yellow smiley face, drawn by the app's own
+  script.
 - A picture you pick or download stays on your PC, in `data\artwork\`. It is not uploaded
   anywhere.
 - **Metadata** only contacts the service you pick (Steam Store or IGDB) when you press
