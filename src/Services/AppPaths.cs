@@ -3,15 +3,24 @@ using System.IO;
 namespace DoudiLauncher.Services;
 
 /// <summary>
-/// All paths the launcher uses. Nothing is uploaded and nothing is stored outside the game folder.
+/// All paths the launcher uses. Nothing is uploaded. Data stays in a data folder
+/// next to the exe, so the launcher can live in any folder.
 /// </summary>
 public static class AppPaths
 {
-    /// <summary>The game working folder (the folder that holds the game and its ports).</summary>
-    public static string GameRoot { get; } = FindRoot();
+    private static readonly string ExeDir =
+        new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar)).FullName;
 
-    /// <summary>Launcher state: game list, settings, logs and artwork.</summary>
-    public static string DataDir => Path.Combine(GameRoot, "Launcher", "data");
+    private static readonly string? LegacyRoot = FindLegacyGameRoot();
+
+    /// <summary>Base folder for the launcher. Old game-folder installs keep their root; new copies use the exe folder.</summary>
+    public static string GameRoot { get; } = LegacyRoot ?? ExeDir;
+
+    /// <summary>
+    /// Launcher state: game list, settings, logs and artwork. New copies use a data folder
+    /// next to the exe. Old installs that already have <c>Launcher\data</c> keep using it.
+    /// </summary>
+    public static string DataDir { get; } = ChooseDataDir();
 
     /// <summary>The game list, with the ports of each game.</summary>
     public static string GamesPath => Path.Combine(DataDir, "games.json");
@@ -50,21 +59,33 @@ public static class AppPaths
         Directory.CreateDirectory(ScriptsDir);
     }
 
-    private static string FindRoot()
+    private static string ChooseDataDir()
     {
-        var exeFolder = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar));
-
-        // Normal layout: <game folder>\Launcher\Doudi Launcher\DoudiLauncher.exe
-        if (exeFolder.Parent is { Parent: not null } parent &&
-            parent.Name.Equals("Launcher", StringComparison.OrdinalIgnoreCase))
+        if (LegacyRoot is not null)
         {
-            return parent.Parent.FullName;
+            var legacyData = Path.Combine(LegacyRoot, "Launcher", "data");
+            if (Directory.Exists(legacyData)) return legacyData;
+        }
+
+        return Path.Combine(ExeDir, "data");
+    }
+
+    // Finds the old game-folder layout only so existing installs keep their data and ports.
+    private static string? FindLegacyGameRoot()
+    {
+        var exeFolder = new DirectoryInfo(ExeDir);
+
+        // Old layout: <game folder>\Launcher\Doudi Launcher\DoudiLauncher.exe
+        if (exeFolder.Parent is { Parent: not null } launcher &&
+            launcher.Name.Equals("Launcher", StringComparison.OrdinalIgnoreCase))
+        {
+            return launcher.Parent.FullName;
         }
 
         // The exe was put straight into the game folder.
         if (LooksLikeGameFolder(exeFolder.FullName)) return exeFolder.FullName;
 
-        // Some other layout: look above the exe.
+        // Some other old layout: look above the exe for a game folder.
         var dir = exeFolder;
         for (var i = 0; i < 4 && dir?.Parent is not null; i++)
         {
@@ -72,8 +93,7 @@ public static class AppPaths
             if (dir is not null && LooksLikeGameFolder(dir.FullName)) return dir.FullName;
         }
 
-        // Last resort: the exe folder. Ports added from a zip land here.
-        return exeFolder.FullName;
+        return null;
     }
 
     private static bool LooksLikeGameFolder(string path)

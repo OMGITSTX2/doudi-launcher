@@ -267,8 +267,8 @@
             <li>
               <span class="step-num">2</span>
               <div>
-                <h3>Put it in your games folder</h3>
-                <p>Create the small folder structure shown on the right inside your games folder. Your library data is kept next to it in <code>Launcher\data</code>.</p>
+                <h3>Keep it in any folder</h3>
+                <p>There is no installer and no set folder. Put <code>DoudiLauncher.exe</code> wherever you like. The launcher creates a small <code>data</code> folder next to the exe for your library.</p>
               </div>
             </li>
             <li>
@@ -286,20 +286,18 @@
               </div>
             </li>
           </ol>
-          <aside class="path-card" aria-label="Folder layout and requirements">
+          <aside class="path-card" aria-label="Data folder and requirements">
             <div class="path-head">
               <span class="path-led" aria-hidden="true"></span>
-              Recommended folder layout
+              What the launcher creates
             </div>
-<pre><code>&lt;game folder&gt;\
-  Launcher\
-    Doudi Launcher\
-      DoudiLauncher.exe
-    data\
-      games.json
-      settings.json
-      artwork\</code></pre>
-            <p>Everything stays inside your own game folder. Move the folder and the library moves with it.</p>
+<pre><code>Doudi Launcher\
+  DoudiLauncher.exe
+  data\
+    games.json
+    settings.json
+    artwork\</code></pre>
+            <p>Put the exe in any folder. The launcher keeps its data next to it. Move the folder and the library moves with it.</p>
             <ul class="check-list">
               <li>Windows 10 or 11 (64-bit)</li>
               <li>Self-contained single exe</li>
@@ -319,7 +317,7 @@
               <img src="assets/icon.png" width="72" height="72" alt="" aria-hidden="true">
             </div>
             <h2>Get Doudi Launcher</h2>
-            <p class="download-lead">The latest public build for Windows 10 and 11. Download the exe, put it in your games folder and add your first game.</p>
+            <p class="download-lead">The latest public build for Windows 10 and 11. Download the exe, put it in any folder and add your first game.</p>
             <div class="hero-actions">
               <a class="btn btn-primary btn-lg" data-download-link href="https://github.com/OMGITSTX2/doudi-launcher/releases/latest/download/DoudiLauncher.exe">
                 <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4M5 21h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -367,11 +365,11 @@
           </details>
           <details>
             <summary>Does it need .NET or an installer?</summary>
-            <p>No. The published <code>DoudiLauncher.exe</code> is self-contained and includes the .NET runtime. Put the single exe in your games folder and run it. Building from source needs the .NET 8 SDK.</p>
+            <p>No. The published <code>DoudiLauncher.exe</code> is self-contained and includes the .NET runtime. Put the single exe in any folder you like and run it. Building from source needs the .NET 8 SDK.</p>
           </details>
           <details>
             <summary>Where does my library data go?</summary>
-            <p>Everything is stored locally in <code>&lt;game folder&gt;\Launcher\data</code>: the game list, settings, artwork, play history, backups and logs. The launcher has no account service. Metadata lookups contact only the source you choose (Steam Store or IGDB) when you press Search or Apply.</p>
+            <p>Everything is stored locally in a <code>data</code> folder next to the exe: the game list, settings, artwork, play history, backups and logs. Move the exe and its <code>data</code> folder together to keep your library. The launcher has no account service. Metadata lookups contact only the source you choose (Steam Store or IGDB) when you press Search or Apply.</p>
           </details>
           <details>
             <summary>Which stores can it import from?</summary>
@@ -383,7 +381,7 @@
           </details>
           <details>
             <summary>How do I update to a newer version?</summary>
-            <p>Download the newest <code>DoudiLauncher.exe</code> from the releases page and replace your old exe in <code>Launcher\Doudi Launcher</code>. Your library data stays in <code>Launcher\data</code>. You can also make a backup from Settings before you update.</p>
+            <p>Download the newest <code>DoudiLauncher.exe</code> from the releases page and replace your old exe. Your library data stays in the <code>data</code> folder next to it. If you move the exe, move the <code>data</code> folder with it. You can also make a backup from Settings before you update.</p>
           </details>
           <details>
             <summary>Is Doudi Launcher connected to any game company or store?</summary>

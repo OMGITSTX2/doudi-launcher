@@ -20,7 +20,7 @@
         <StackPanel Grid.Row="0">
             <TextBlock Text="Settings" FontFamily="{StaticResource Font.Display}" FontSize="24"
                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
-            <TextBlock Text="Settings stay on this PC in Launcher\data\settings.json."
+            <TextBlock Text="Settings stay on this PC in the data folder next to the launcher."
                        FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" MaxWidth="600" HorizontalAlignment="Left" />
         </StackPanel>
 

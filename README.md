@@ -143,18 +143,18 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 ## Getting started
 
 1. Download `DoudiLauncher.exe` from the releases page, or build it from source.
-2. Put it in the `Launcher` folder inside your games folder:
+2. Put it in any folder you like and start it. There is no installer and no set folder.
+   The launcher keeps its state in a `data` folder next to the exe:
 
    ```
-   <game folder>\
-     Launcher\
-       Doudi Launcher\
-         DoudiLauncher.exe
+   Doudi Launcher\
+     DoudiLauncher.exe
+     data\
    ```
 
-   The launcher keeps its state in `<game folder>\Launcher\data`.
-3. Start `DoudiLauncher.exe`. Click **+ Add game**, pick the game folder, check the name,
-   then **Add game**. You can also drop a game folder or an exe file on the window.
+   Move the exe and its `data` folder together to keep your library.
+3. Click **+ Add game**, pick the game folder, check the name, then **Add game**. You can
+   also drop a game folder or an exe file on the window.
 4. Press **Play** to start the game. The first time, pick the exe in the game folder.
 5. For a folder full of games, click **Add every game in a folder** instead. To find
    store games, click **Import installed games**.
@@ -184,8 +184,8 @@ appear when you press **Import installed games**.
   anywhere.
 - **Metadata** only contacts the service you pick (Steam Store or IGDB) when you press
   **Search** or **Apply**. The results and pictures are saved to your own data folder.
-- The game list, settings, play sessions, pictures and logs are stored only in your local
-  `Launcher\data` folder. **Sync** copies files only to the folder you pick.
+- The game list, settings, play sessions, pictures and logs are stored only in the
+  `data` folder next to the exe. **Sync** copies files only to the folder you pick.
 - Game names, pictures and metadata belong to their owners. This app is not made by, or
   connected to, any game company or store. It only starts files that are already on your
   PC.
@@ -219,7 +219,7 @@ Launcher
   tools\make-icon.ps1    draws the icon
 ```
 
-State files in `Launcher\data\`:
+State files in `data\`:
 
 - `games.json` – the games, always a JSON list. You can edit it by hand.
 - `settings.json` – theme, view, sort, filter presets, window size and position, tray and
