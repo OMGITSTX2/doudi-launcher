@@ -5,6 +5,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
@@ -2249,6 +2250,50 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             FilterPanel.Visibility = Visibility.Collapsed;
             e.Handled = true;
         }
+        else if (Keyboard.Modifiers == ModifierKeys.None &&
+                 e.Key is Key.Up or Key.Down or Key.PageUp or Key.PageDown or Key.Home or Key.End &&
+                 Keyboard.FocusedElement is not TextBoxBase &&
+                 Keyboard.FocusedElement is not ComboBox &&
+                 Keyboard.FocusedElement is not ComboBoxItem &&
+                 _visibleGames.Count > 0)
+        {
+            MoveSelection(e.Key);
+            e.Handled = true;
+        }
+    }
+
+    /// <summary>Moves the selected game with the arrow keys, Page Up/Down, Home and End.</summary>
+    private void MoveSelection(Key key)
+    {
+        var index = _game is null ? -1 : _visibleGames.IndexOf(_game);
+        var last = _visibleGames.Count - 1;
+        var next = index;
+
+        switch (key)
+        {
+            case Key.Home:
+                next = 0;
+                break;
+            case Key.End:
+                next = last;
+                break;
+            case Key.Up:
+                next = index <= 0 ? 0 : index - 1;
+                break;
+            case Key.Down:
+                next = index < 0 ? 0 : Math.Min(last, index + 1);
+                break;
+            case Key.PageUp:
+                next = index < 0 ? 0 : Math.Max(0, index - 10);
+                break;
+            case Key.PageDown:
+                next = index < 0 ? 0 : Math.Min(last, index + 10);
+                break;
+        }
+
+        if (next < 0 || next > last) return;
+        if (next != index) SelectGame(_visibleGames[next]);
+        if (next < GameList.Children.Count && GameList.Children[next] is FrameworkElement row) row.BringIntoView();
     }
 
     // ---------------------------------------------------------------- ports

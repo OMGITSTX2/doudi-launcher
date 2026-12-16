@@ -65,6 +65,7 @@ merged and released.
   notification area** are options in Settings.
 - Hotkeys: **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **F11**
   fullscreen, **F5** reload the library from disk, **Esc** closes the filter panel.
+  **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the current view.
 - Startup flags: `--fullscreen`, `--minimized`, `--game "<name or id>"`.
 
 ## First run
@@ -216,6 +217,8 @@ Checked on this PC with the build of this branch:
 - backup zip, restore with safety copy, and folder sync.
 - tray creation, the `--game` startup flag, and the hotkeys Ctrl+F, Ctrl+R, Ctrl+E, F5,
   F11 and Esc (filter panel and dialogs open and close).
+- Up/Down, Page Up/Down, Home and End selection in the current view (checked with the
+  editor dialog to read the selected game).
 - pre-launch and post-exit scripts, checked with `DOUDI_GAME_NAME` and `DOUDI_GAME_ID`.
 
 Not checked yet:
