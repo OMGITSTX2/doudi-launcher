@@ -90,6 +90,14 @@ public sealed class AppSettings
     public string SyncFolder { get; set; } = "";
     public bool AutoSync { get; set; }
 
+    // Window size and position, kept between runs.
+    public bool HasWindowBounds { get; set; }
+    public double WindowWidth { get; set; } = 1400;
+    public double WindowHeight { get; set; } = 860;
+    public double WindowLeft { get; set; }
+    public double WindowTop { get; set; }
+    public bool WindowMaximized { get; set; }
+
     public string IgdbClientId { get; set; } = "";
     public string IgdbClientSecret { get; set; } = "";
 

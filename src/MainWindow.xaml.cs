@@ -154,6 +154,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _settings = Store.LoadSettings();
         _emulators = Store.LoadEmulators();
+        ApplyWindowBounds();
 
         // No game is made for the user: the list starts empty until a game folder is added.
         var games = Store.LoadGames() ?? new List<GameEntry>();
@@ -318,6 +319,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _exiting = true;
         FlushRunningTimes();
         _settings.LastGameId = _game?.Id ?? "";
+        SaveWindowBounds();
         try
         {
             // Write the games first: SaveSettings also copies both files to the sync folder.
@@ -340,6 +342,66 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _tray?.Dispose();
         _tray = null;
         Application.Current.Shutdown();
+    }
+
+    private void ApplyWindowBounds()
+    {
+        // Fit the default size to the screen, then restore the last size and position.
+        var work = SystemParameters.WorkArea;
+        var width = Math.Min(_settings.WindowWidth, Math.Max(MinWidth, work.Width));
+        var height = Math.Min(_settings.WindowHeight, Math.Max(MinHeight, work.Height));
+        if (width < MinWidth) width = MinWidth;
+        if (height < MinHeight) height = MinHeight;
+
+        if (_settings.HasWindowBounds)
+        {
+            var left = _settings.WindowLeft;
+            var top = _settings.WindowTop;
+
+            // Keep the title bar reachable when a monitor was removed.
+            var visible = left + width > SystemParameters.VirtualScreenLeft + 80 &&
+                          left < SystemParameters.VirtualScreenLeft + SystemParameters.VirtualScreenWidth - 80 &&
+                          top + 60 > SystemParameters.VirtualScreenTop &&
+                          top < SystemParameters.VirtualScreenTop + SystemParameters.VirtualScreenHeight - 60;
+
+            if (visible)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = left;
+                Top = top;
+            }
+            else
+            {
+                WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            }
+        }
+
+        Width = width;
+        Height = height;
+        if (_settings.WindowMaximized) WindowState = WindowState.Maximized;
+    }
+
+    private void SaveWindowBounds()
+    {
+        // RestoreBounds holds the normal size and position also when the window is maximized.
+        var bounds = WindowState == WindowState.Normal
+            ? new Rect(Left, Top, Width, Height)
+            : RestoreBounds;
+
+        if (bounds.IsEmpty || double.IsNaN(bounds.Left) || double.IsNaN(bounds.Top) ||
+            double.IsInfinity(bounds.Left) || double.IsInfinity(bounds.Top) ||
+            bounds.Width < MinWidth || bounds.Height < MinHeight)
+        {
+            return;
+        }
+
+        _settings.HasWindowBounds = true;
+        _settings.WindowLeft = bounds.Left;
+        _settings.WindowTop = bounds.Top;
+        _settings.WindowWidth = bounds.Width;
+        _settings.WindowHeight = bounds.Height;
+        if (WindowState != WindowState.Minimized)
+            _settings.WindowMaximized = WindowState == WindowState.Maximized;
     }
 
     private void FlushRunningTimes()

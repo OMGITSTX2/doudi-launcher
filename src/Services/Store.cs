@@ -174,6 +174,15 @@ public static class Store
         settings.SyncFolder ??= "";
         settings.IgdbClientId ??= "";
         settings.IgdbClientSecret ??= "";
+        if (double.IsNaN(settings.WindowWidth) || double.IsInfinity(settings.WindowWidth) || settings.WindowWidth <= 0) settings.WindowWidth = 1400;
+        if (double.IsNaN(settings.WindowHeight) || double.IsInfinity(settings.WindowHeight) || settings.WindowHeight <= 0) settings.WindowHeight = 860;
+        if (double.IsNaN(settings.WindowLeft) || double.IsInfinity(settings.WindowLeft) ||
+            double.IsNaN(settings.WindowTop) || double.IsInfinity(settings.WindowTop))
+        {
+            settings.HasWindowBounds = false;
+            settings.WindowLeft = 0;
+            settings.WindowTop = 0;
+        }
         settings.Presets ??= new List<FilterPresetEntry>();
         settings.Presets.RemoveAll(p => p is null);
 
