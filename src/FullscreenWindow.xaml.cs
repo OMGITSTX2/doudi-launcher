@@ -17,10 +17,7 @@ public partial class FullscreenWindow : Window
     private readonly DispatcherTimer _timer;
     private GameEntry? _selected;
     private bool _useController;
-    private uint _lastButtons;
-    private bool _lastLeft;
-    private bool _lastRight;
-    private DateTime _nextRepeat;
+    private readonly ControllerInput _controller = new();
     private int _lastSecond = -1;
 
     /// <summary>The game the user chose to play.</summary>
@@ -33,6 +30,7 @@ public partial class FullscreenWindow : Window
     {
         InitializeComponent();
 
+        TopVersionText.Text = MainWindow.FormatVersion();
         _games = games.ToList();
         _useController = useController;
         _selected = selected is not null && _games.Contains(selected) ? selected : _games.FirstOrDefault();
@@ -257,15 +255,7 @@ public partial class FullscreenWindow : Window
 
     // ---------------------------------------------------------------- controller
 
-    private const ushort PadUp = 0x0001;
-    private const ushort PadDown = 0x0002;
-    private const ushort PadLeft = 0x0004;
-    private const ushort PadRight = 0x0008;
-    private const ushort PadA = 0x1000;
-    private const ushort PadB = 0x2000;
-    private const ushort PadY = 0x8000;
-
-    private void PollController()
+        private void PollController()
     {
         XINPUT_STATE state;
         uint result;
@@ -279,39 +269,21 @@ public partial class FullscreenWindow : Window
             return;
         }
 
-        if (result != 0) return;
+        if (result != 0)
+        {
+            // No controller is connected. Forget held buttons so a reconnect starts clean.
+            _controller.Reset();
+            return;
+        }
 
         var pad = state.Gamepad;
-        var buttons = pad.wButtons;
+        var frame = _controller.Read(pad.wButtons, pad.sThumbLX, pad.sThumbLY, DateTime.UtcNow);
 
-        // The library is one row, so up/down on the D-pad and the left stick also move it.
-        var left = (buttons & PadLeft) != 0 || (buttons & PadUp) != 0 ||
-                   pad.sThumbLX < -20000 || pad.sThumbLY > 20000;
-        var right = (buttons & PadRight) != 0 || (buttons & PadDown) != 0 ||
-                   pad.sThumbLX > 20000 || pad.sThumbLY < -20000;
-
-        var now = DateTime.UtcNow;
-        var leftPressed = left && !_lastLeft;
-        var rightPressed = right && !_lastRight;
-
-        if (left && (leftPressed || now >= _nextRepeat))
-        {
-            Move(-1);
-            _nextRepeat = now.AddMilliseconds(350);
-        }
-        else if (right && (rightPressed || now >= _nextRepeat))
-        {
-            Move(1);
-            _nextRepeat = now.AddMilliseconds(350);
-        }
-
-        if ((buttons & PadA) != 0 && (_lastButtons & PadA) == 0) Launch();
-        if ((buttons & PadB) != 0 && (_lastButtons & PadB) == 0) DialogResult = false;
-        if ((buttons & PadY) != 0 && (_lastButtons & PadY) == 0) ToggleFavorite();
-
-        _lastButtons = buttons;
-        _lastLeft = left;
-        _lastRight = right;
+        if (frame.MoveLeft) Move(-1);
+        else if (frame.MoveRight) Move(1);
+        if (frame.Launch) Launch();
+        if (frame.Back) DialogResult = false;
+        if (frame.Favorite) ToggleFavorite();
     }
 
     [StructLayout(LayoutKind.Sequential)]

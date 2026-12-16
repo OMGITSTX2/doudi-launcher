@@ -35,9 +35,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   icon gives public 2.1.0.1 while private stays 2.1.0. A change to both builds moves
   both together.
 
-Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.0.0 big change
-and the 3.1.0 additions for the public build (version numbers set by the user); it is
-not released until it is merged and published.
+Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.0.0 big change,
+the 3.1.0 additions and the 3.2.0 check-and-fix build for the public build (version
+numbers set by the user); it is not released until it is merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -120,12 +120,12 @@ Small changes since the last release: 0 (last release 2.1.4)
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
 
-## 3.0.0 and 3.1.0 branch notes (`next`)
+## 3.0.0, 3.1.0 and 3.2.0 branch notes (`next`)
 
 - Branch `next` starts from the public release and keeps every 2.1.4 feature. The big
-  library feature set is version `3.0.0`; the `3.1.0` additions build on it (current
-  `<Version>`). The user set these version numbers. Do not merge or release it without
-  the user asking.
+  library feature set is version `3.0.0`; the `3.1.0` additions build on it; `3.2.0` is a
+  check-and-fix build (current `<Version>`). The user set these version numbers. Do not
+  merge or release it without the user asking.
 - `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
   `Models\LibraryModels.cs`; old files without them still load.
 - New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
@@ -150,3 +150,23 @@ Small changes since the last release: 0 (last release 2.1.4)
   `settings.json` also stores `HideOnLaunch`. A picked exe in a new folder repairs a
   missing game folder (`GameEntry.ApplyPickedExe`).
 - Built-in themes: Dark, Midnight, Light and Forest.
+- 3.2.0 fixes the fullscreen top bar: `TopVersionText` now gets the version from
+  `MainWindow.FormatVersion()`. Fullscreen controller input lives in
+  `Services\ControllerInput.cs` (`ControllerFrame`, `Read`, `Reset`; D-pad and left stick,
+  20000 dead zone, 350 ms repeat, A/B/Y); `FullscreenWindow` resets it when XInput
+  reports no controller.
+- `MetadataService.ParseSteamSearch`, `ParseSteamDetails` and `ParseIgdb` are public pure
+  parsers for tests. `ApplyAsync` writes metadata and optional pictures.
+- 3.2.0 checks (sandbox): 97-case console harness passed. UI checks passed for fullscreen
+  (version label, controller polling with no device), tray double-click and all tray menu
+  actions, live Steam Store metadata (search for Portal and Apply with cover and banner),
+  IGDB missing-key message, web link click (local HTTP server; test browser tab closed),
+  program and inline script actions from the game menu, Add port dialog (empty/bad link
+  hint, GitHub 404 message for a missing repo, zip import as TestPort with runtime
+  TestPort.exe), Start with Windows registry add/remove/reopen, and auto sync into a
+  OneDrive folder (first copy and update after hiding a game).
+- Still not verified in 3.2.0: a physical controller in fullscreen (no device), live IGDB
+  (no keys), UAC-gated Run as administrator, Install and Uninstall from the menu (the
+  non-admin installer and uninstaller paths and UAC-cancel check passed in the harness),
+  and real cloud upload (the OneDrive app was not running; folder copy only). Keep Add port
+  and other port checks out of the public README.

@@ -6,8 +6,8 @@ games, and shows the pictures you choose for them.
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
-Branch `next` holds the 3.0.0 and 3.1.0 feature work. `master` stays at 2.1.4 until the
-branch is merged and released.
+Branch `next` holds the 3.0.0, 3.1.0 and 3.2.0 feature work. `master` stays at 2.1.4
+until the branch is merged and released.
 
 ## What it does
 
@@ -194,6 +194,15 @@ files on the window, **Hide the launcher when a game starts**, the startup flags
 an activity chart and session statistics, the **Forest** theme and running game counts
 in the tray tooltip.
 
+## What is new in 3.2.0
+
+3.2.0 is a check-and-fix build on top of 3.1.0. It fixes the fullscreen top bar so the
+version number shows next to the app name. Controller input now lives in
+`Services\ControllerInput.cs` (D-pad and left stick, repeat delay, dead zone, A/B/Y and a
+reset when the controller goes away), and the Steam Store and IGDB parsers are named
+methods in `MetadataService`. The console test checks these parts without a controller or
+a network. No library or settings format changes.
+
 ## Build
 
 Needs the .NET 8 SDK. Run `build.cmd`, or:
@@ -225,11 +234,11 @@ the latest.
 - The first three numbers are the app. A change that touches one build only adds a fourth
   number to that build: 2.1.3.1.
 
-For this `next` branch the user set `3.0.0` for the first big library feature set and
-`3.1.0` for the additions after it.
+For this `next` branch the user set `3.0.0` for the first big library feature set,
+`3.1.0` for the additions after it, and `3.2.0` for the check-and-fix build.
 
-Released so far: 2.1.4. Branch `next` carries the 3.0.0 and 3.1.0 work. The rules are in
-`AGENTS.md`.
+Released so far: 2.1.4. Branch `next` carries the 3.0.0, 3.1.0 and 3.2.0 work. The rules
+are in `AGENTS.md`.
 
 ## Status
 
@@ -241,7 +250,9 @@ Checked on this PC with the build of this branch:
 - Details, Grid and List views; search; genre filter; filter presets; grouping controls.
 - collections in the game editor, collection filter and `collection:` search; quoted
   phrases, `-` exclusion, `field:value` and `is:` searches; missing exe file status;
-  Needs attention and Running filters (window checks and an 85-case console test).
+  Needs attention and Running filters (window checks and a 97-case console test that also
+  covers controller input mapping, metadata parsing and apply, actions, installer files
+  and the tray service).
 - the statistics cards for launches, longest session and average session, and the 14-day
   activity chart.
 - Hide the launcher when a game starts, partial `--game` names, the `--play`, `--view`
@@ -249,27 +260,46 @@ Checked on this PC with the build of this branch:
   does not change), and the Forest theme.
 - saving settings while another program reads `settings.json` (the write retries).
 - Add game dialog (folder and name saved, exe left empty, date added set), game editor
-  save, action dialog, metadata window error handling when offline.
+  save and action dialog.
+- live Steam Store metadata in the metadata window: a search for Portal returned results,
+  and Apply saved the name (Portal 2), description, genres, release date, website link,
+  cover and banner; a name with no results shows the empty result message. The IGDB
+  check without keys shows the Settings hint.
 - import of installed store games (the scanner found installed entries on this PC and the picker added them to a sandbox copy).
-- statistics, random picker, fullscreen layout and closing with Esc.
+- statistics, random picker, fullscreen layout, the fullscreen version label, controller
+  polling with no controller connected, and closing with Esc.
 - Dark, Midnight and Light themes, live theme switching, and a custom JSON theme.
 - window size, position and maximized state saved between runs.
-- backup zip, restore with safety copy, and folder sync.
-- tray creation, the `--game`, `--minimized` and `--fullscreen` startup flags, and the
-  hotkeys Ctrl+F, Ctrl+R, Ctrl+E, F5, F11 and Esc (filter panel and dialogs open and close).
+- backup zip, restore with safety copy, and folder sync (auto sync copied games.json,
+  settings.json and last-sync.txt to a OneDrive folder, then updated games.json after a
+  library change).
+- tray creation in the notification area, tray double-click to show the hidden window, and
+  the tray menu actions Open, Pick a random game, Fullscreen, Settings and Exit by hand.
+- the `--game`, `--minimized` and `--fullscreen` startup flags, and the hotkeys Ctrl+F,
+  Ctrl+R, Ctrl+E, F5, F11 and Esc (filter panel and dialogs open and close).
 - Up/Down, Page Up/Down, Home and End selection in the current view (checked with the
   editor dialog to read the selected game).
 - pre-launch and post-exit scripts, checked with `DOUDI_GAME_NAME` and `DOUDI_GAME_ID`.
+- web link clicked in the game details (opened the test URL in the default browser; the
+  test tab was closed again), and program and inline script custom actions from the game
+  menu (both wrote their markers and got their arguments and `DOUDI_GAME_*` variables).
+- installer and uninstaller files start without admin in the console test; the Install
+  and Uninstall menu entries show for a game with those files.
+- "Start with Windows" in Settings: the check box added the HKCU Run entry for the exe,
+  showed it when reopened, and removed it when turned off.
 
 Not checked yet:
 
 - dragging files onto the window with the mouse (the drop import rules were checked in a
   console test), the new hotkeys Ctrl+N, Ctrl+1/2/3 and Ctrl+, by key press, the tray
   tooltip with running game counts, and the exit prompt with a running game.
-- a controller in fullscreen (no controller on this PC), tray double-click and tray menu
-  actions by hand.
-- live metadata results from Steam Store or IGDB (the test PC could not reach the
-  services; the "search failed" path was checked).
-- launching web links, custom actions, installers and admin launches by hand.
-- syncing with a real cloud drive folder.
-- "Start with Windows" (the test did not change the registry).
+- an Xbox controller in fullscreen on real hardware (no controller is on this PC; the
+  mapping was checked in the console test and fullscreen polling with no controller was
+  checked in the window).
+- live IGDB results and IGDB with real keys (this PC has no IGDB keys; the missing-key
+  message was checked). Live Steam Store results were checked.
+- the UAC prompt for Run as administrator, admin launches and Install or Uninstall chosen
+  from the menu (this PC has UAC and the session is not elevated; the non-admin installer
+  and uninstaller files and the UAC-cancel check were checked in the console test).
+- cloud upload by the OneDrive app itself (the OneDrive app was not running; copying the
+  library into a OneDrive folder was checked).

@@ -102,10 +102,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public string PlayLabel => IsGameRunning ? "■   Stop" : "▶   Play";
 
-    /// <summary>The version of this build, for example v3.1.0. It comes from the project file.</summary>
+    /// <summary>The version of this build, for example v3.2.0. It comes from the project file.</summary>
     public string AppVersion => FormatVersion();
 
-    private static string FormatVersion()
+    public static string FormatVersion()
     {
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
 

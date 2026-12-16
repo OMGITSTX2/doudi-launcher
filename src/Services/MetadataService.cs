@@ -42,14 +42,21 @@ public static class MetadataService
 
     private static async Task<List<MetadataResult>> SearchSteamAsync(string query, CancellationToken token)
     {
-        var results = new List<MetadataResult>();
         var url = "https://store.steampowered.com/api/storesearch/?term=" + Uri.EscapeDataString(query) +
                   "&l=english&cc=us";
 
         using var response = await Net.SendAsync(Http, url, HttpCompletionOption.ResponseContentRead, token);
         response.EnsureSuccessStatusCode();
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        return ParseSteamSearch(await response.Content.ReadAsStringAsync(token));
+    }
+
+    /// <summary>Reads the JSON of the Steam store search into results. Kept pure for the console test.</summary>
+    public static List<MetadataResult> ParseSteamSearch(string json)
+    {
+        var results = new List<MetadataResult>();
+
+        using var document = JsonDocument.Parse(json);
         if (!document.RootElement.TryGetProperty("items", out var items) || items.ValueKind != JsonValueKind.Array)
             return results;
 
@@ -83,7 +90,13 @@ public static class MetadataService
         using var response = await Net.SendAsync(Http, url, HttpCompletionOption.ResponseContentRead, token);
         response.EnsureSuccessStatusCode();
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        return ParseSteamDetails(appId, await response.Content.ReadAsStringAsync(token));
+    }
+
+    /// <summary>Reads the JSON of one Steam app into the game details. Kept pure for the console test.</summary>
+    public static MetadataResult? ParseSteamDetails(string appId, string json)
+    {
+        using var document = JsonDocument.Parse(json);
         if (!document.RootElement.TryGetProperty(appId, out var app)) return null;
         if (!app.TryGetProperty("success", out var success) || success.ValueKind != JsonValueKind.True) return null;
         if (!app.TryGetProperty("data", out var data)) return null;
@@ -172,9 +185,15 @@ public static class MetadataService
             throw new InvalidOperationException("IGDB refused the client id or secret. Check them in Settings.");
         response.EnsureSuccessStatusCode();
 
-        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(token));
+        return ParseIgdb(await response.Content.ReadAsStringAsync(token));
+    }
+
+    /// <summary>Reads the JSON array from an IGDB games query. Kept pure for the console test.</summary>
+    public static List<MetadataResult> ParseIgdb(string json)
+    {
         var results = new List<MetadataResult>();
 
+        using var document = JsonDocument.Parse(json);
         if (document.RootElement.ValueKind != JsonValueKind.Array) return results;
 
         foreach (var item in document.RootElement.EnumerateArray())
