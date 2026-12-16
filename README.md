@@ -166,7 +166,8 @@ This branch keeps every 2.1.4 feature and adds the library features above: rich 
 details, Details/Grid/List views, search, filters, sorting, grouping and presets, play
 time and sessions, game editor, links and actions, scripts, emulators, store import,
 metadata lookup, themes, fullscreen controller view, tray icon, backup/restore/sync,
-statistics, random picker, hotkeys and startup flags.
+statistics, random picker, hotkeys, keyboard selection, saved window bounds and startup
+flags.
 
 ## Build
 
