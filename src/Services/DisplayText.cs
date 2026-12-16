@@ -58,4 +58,22 @@ public static class DisplayText
             .Where(s => s.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
+
+    /// <summary>A full folder path without a trailing slash, so two copies of one folder compare equal.</summary>
+    public static string NormalizeFolder(string? folder)
+    {
+        var trimmed = (folder ?? "").Trim().Trim('"');
+        if (trimmed.Length == 0) return "";
+
+        try
+        {
+            var full = Path.GetFullPath(trimmed);
+            var withoutSlash = full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            return withoutSlash.EndsWith(':') ? full : withoutSlash;
+        }
+        catch (Exception)
+        {
+            return trimmed.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        }
+    }
 }

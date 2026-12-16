@@ -175,18 +175,21 @@
                                 Height="34" Width="104" Padding="8,0" Margin="0,0,12,0"
                                 ToolTip="Open the full screen view (F11)" />
                         <Button x:Name="DetailsViewButton" Content="Details" Click="ViewMode_Click" Tag="Details"
-                                Style="{StaticResource TonalButton}" Height="34" Width="74" Padding="8,0" Margin="0,0,4,0" />
+                                Style="{StaticResource TonalButton}" Height="34" Width="74" Padding="8,0" Margin="0,0,4,0"
+                                ToolTip="Details view (Ctrl+1)" />
                         <Button x:Name="GridViewButton" Content="Grid" Click="ViewMode_Click" Tag="Grid"
-                                Style="{StaticResource TonalButton}" Height="34" Width="60" Padding="8,0" Margin="0,0,4,0" />
+                                Style="{StaticResource TonalButton}" Height="34" Width="60" Padding="8,0" Margin="0,0,4,0"
+                                ToolTip="Grid view (Ctrl+2)" />
                         <Button x:Name="ListViewButton" Content="List" Click="ViewMode_Click" Tag="List"
-                                Style="{StaticResource TonalButton}" Height="34" Width="58" Padding="8,0" />
+                                Style="{StaticResource TonalButton}" Height="34" Width="58" Padding="8,0"
+                                ToolTip="List view (Ctrl+3)" />
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Grid Width="210">
                             <TextBox x:Name="SearchBox" Height="34" VerticalContentAlignment="Center"
                                      TextChanged="SearchBox_TextChanged"
-                                     ToolTip="Search name, genre, developer, publisher, tag, source, notes and folder" />
+                                     ToolTip="Search any text. Use quotes for a phrase. Filters: genre:rpg, tag:co-op, collection:backlog, source:steam, status:completed, year:2013, is:favorite, is:missing. Put - before a term to exclude it." />
                             <TextBlock x:Name="SearchHint" Text="Search library..." FontSize="12"
                                        Foreground="{DynamicResource Text.Muted}" Margin="12,0,0,0"
                                        VerticalAlignment="Center" IsHitTestVisible="False" />
@@ -231,6 +234,10 @@
                         <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
                             <TextBlock Text="Category" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
                             <ComboBox x:Name="CategoryFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Collection" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="CollectionFilter" Width="130" SelectionChanged="Filter_Changed" />
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
                             <TextBlock Text="Group by" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />

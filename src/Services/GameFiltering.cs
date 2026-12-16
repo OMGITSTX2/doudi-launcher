@@ -13,6 +13,7 @@ public sealed class LibraryFilter
     public string Completion { get; set; } = "";
     public string Tag { get; set; } = "";
     public string Category { get; set; } = "";
+    public string Collection { get; set; } = "";
 
     public bool IsDefault =>
         string.IsNullOrWhiteSpace(Search) &&
@@ -22,7 +23,8 @@ public sealed class LibraryFilter
         string.IsNullOrWhiteSpace(Source) &&
         string.IsNullOrWhiteSpace(Completion) &&
         string.IsNullOrWhiteSpace(Tag) &&
-        string.IsNullOrWhiteSpace(Category);
+        string.IsNullOrWhiteSpace(Category) &&
+        string.IsNullOrWhiteSpace(Collection);
 }
 
 /// <summary>Search, filter, sort and group the game library.</summary>
@@ -30,7 +32,7 @@ public static class GameFiltering
 {
     public static readonly string[] FilterKeys =
     {
-        "All", "Favorites", "Recently played", "Unplayed", "Played", "Completed", "Hidden", "No exe yet", "Installed",
+        "All", "Favorites", "Recently played", "Unplayed", "Played", "Running", "Completed", "Hidden", "No exe yet", "Needs attention", "Installed",
     };
 
     public static readonly string[] SortKeys =
@@ -50,12 +52,16 @@ public static class GameFiltering
 
     public static List<GameEntry> Apply(IEnumerable<GameEntry> games, AppSettings settings, LibraryFilter filter)
     {
-        var list = games.Where(g => Matches(g, settings, filter)).ToList();
+        var query = SearchQuery.Parse(filter.Search);
+        var list = games.Where(g => Matches(g, settings, filter, query)).ToList();
         Sort(list, settings.SortBy, settings.SortDescending);
         return list;
     }
 
-    public static bool Matches(GameEntry g, AppSettings settings, LibraryFilter filter)
+    public static bool Matches(GameEntry g, AppSettings settings, LibraryFilter filter) =>
+        Matches(g, settings, filter, SearchQuery.Parse(filter.Search));
+
+    private static bool Matches(GameEntry g, AppSettings settings, LibraryFilter filter, SearchQuery query)
     {
         // Hidden games stay out of the normal views until the user turns on Show hidden or picks the Hidden filter.
         var hiddenMode = filter.FilterKey.Equals("Hidden", StringComparison.OrdinalIgnoreCase);
@@ -83,11 +89,17 @@ public static class GameFiltering
             case "Played":
                 if (g.PlaytimeSeconds <= 0 && g.PlayCount <= 0) return false;
                 break;
+            case "Running":
+                if (!g.IsRunning) return false;
+                break;
             case "Completed":
                 if (!g.CompletionStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase)) return false;
                 break;
             case "No exe yet":
                 if (g.CanPlay) return false;
+                break;
+            case "Needs attention":
+                if (!g.NeedsAttention) return false;
                 break;
             case "Installed":
                 if (!g.CanPlay && string.IsNullOrWhiteSpace(g.Folder)) return false;
@@ -98,6 +110,7 @@ public static class GameFiltering
         if (!HasValue(g.Platforms, filter.Platform)) return false;
         if (!HasValue(g.Tags, filter.Tag)) return false;
         if (!HasValue(g.Categories, filter.Category)) return false;
+        if (!HasValue(g.Collections, filter.Collection)) return false;
 
         if (!string.IsNullOrWhiteSpace(filter.Source) &&
             !g.SourceDisplay.Equals(filter.Source, StringComparison.OrdinalIgnoreCase)) return false;
@@ -105,20 +118,14 @@ public static class GameFiltering
         if (!string.IsNullOrWhiteSpace(filter.Completion) &&
             !g.CompletionStatus.Equals(filter.Completion, StringComparison.OrdinalIgnoreCase)) return false;
 
-        if (string.IsNullOrWhiteSpace(filter.Search)) return true;
-
-        foreach (var term in filter.Search.Split(' ', StringSplitOptions.RemoveEmptyEntries))
-        {
-            if (!MatchesTerm(g, term)) return false;
-        }
-
-        return true;
+        return query.Matches(g);
     }
 
     private static bool HasValue(List<string> values, string wanted) =>
         string.IsNullOrWhiteSpace(wanted) || values.Any(v => v.Equals(wanted, StringComparison.OrdinalIgnoreCase));
 
-    private static bool MatchesTerm(GameEntry g, string term)
+    /// <summary>One plain word or phrase of the search box: any text field can match it.</summary>
+    internal static bool ContainsTerm(GameEntry g, string term)
     {
         if (Contains(g.Name, term) || Contains(g.SortingName, term) || Contains(g.Folder, term) ||
             Contains(g.Exe, term) || Contains(g.Description, term) || Contains(g.Notes, term) ||
@@ -128,6 +135,7 @@ public static class GameFiltering
         if (g.Genres.Any(v => Contains(v, term)) || g.Developers.Any(v => Contains(v, term)) ||
             g.Publishers.Any(v => Contains(v, term)) || g.Platforms.Any(v => Contains(v, term)) ||
             g.Tags.Any(v => Contains(v, term)) || g.Categories.Any(v => Contains(v, term)) ||
+            g.Collections.Any(v => Contains(v, term)) ||
             g.Features.Any(v => Contains(v, term)) || g.Series.Any(v => Contains(v, term)) ||
             g.Regions.Any(v => Contains(v, term)) || g.AgeRatings.Any(v => Contains(v, term)) ||
             g.Links.Any(v => Contains(v.Name, term) || Contains(v.Url, term)) ||

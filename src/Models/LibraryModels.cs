@@ -62,6 +62,7 @@ public sealed class FilterPresetEntry
     public string Completion { get; set; } = "";
     public string Tag { get; set; } = "";
     public string Category { get; set; } = "";
+    public string Collection { get; set; } = "";
     public string SortBy { get; set; } = "Name";
     public bool SortDescending { get; set; }
     public string GroupBy { get; set; } = "None";
@@ -84,6 +85,7 @@ public sealed class AppSettings
     public bool NotifyOnExit { get; set; } = true;
     public bool ConfirmOnExit { get; set; } = true;
     public bool FullscreenController { get; set; } = true;
+    public bool HideOnLaunch { get; set; }
 
     public string LastGameId { get; set; } = "";
 

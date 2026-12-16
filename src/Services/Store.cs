@@ -197,6 +197,7 @@ public static class Store
             preset.Completion ??= "";
             preset.Tag ??= "";
             preset.Category ??= "";
+            preset.Collection ??= "";
             preset.SortBy ??= "Name";
             preset.GroupBy ??= "None";
         }
@@ -206,6 +207,24 @@ public static class Store
     {
         var temp = path + ".tmp";
         File.WriteAllText(temp, text);
-        File.Move(temp, path, overwrite: true);
+
+        // Antivirus, cloud sync and other readers can hold the file for a moment.
+        // Try the replace a few times before the error goes up.
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                File.Move(temp, path, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < 5)
+            {
+                Thread.Sleep(40 * (attempt + 1));
+            }
+            catch (UnauthorizedAccessException) when (attempt < 5)
+            {
+                Thread.Sleep(40 * (attempt + 1));
+            }
+        }
     }
 }

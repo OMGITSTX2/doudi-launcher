@@ -2,7 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--
-        Doudi Launcher theme, built on the Americas Launcher design system:
+        Doudi Launcher theme:
         dark flat surfaces, one blue accent for the main action, grey tonal buttons,
         radius 8 for controls and 16 for cards. ThemeService changes these brushes at run time.
     -->

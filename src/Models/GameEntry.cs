@@ -75,6 +75,9 @@ public sealed class GameEntry : INotifyPropertyChanged
     public List<string> Tags { get; set; } = new();
     public List<string> Categories { get; set; } = new();
     public List<string> Features { get; set; } = new();
+
+    /// <summary>Your own lists for this game, for example Co-op, Backlog or Weekend.</summary>
+    public List<string> Collections { get; set; } = new();
     public List<string> Series { get; set; } = new();
     public List<string> Regions { get; set; } = new();
     public List<string> AgeRatings { get; set; } = new();
@@ -154,6 +157,22 @@ public sealed class GameEntry : INotifyPropertyChanged
     [JsonIgnore]
     public bool CanPlay => (HasExe && File.Exists(Exe)) || HasLaunchUri || (HasEmulator && HasImage);
 
+    /// <summary>True when an emulator is picked for the game, but no game image exists yet.</summary>
+    [JsonIgnore]
+    public bool IsMissingImage => HasEmulator && !HasImage;
+
+    /// <summary>True when the exe path is set, but the file is gone and no other start method works.</summary>
+    [JsonIgnore]
+    public bool IsMissingExe => HasExe && !File.Exists(Exe) && !HasLaunchUri && !(HasEmulator && HasImage);
+
+    /// <summary>True when the game folder was moved or removed and no launch URL is set.</summary>
+    [JsonIgnore]
+    public bool IsMissingFolder => !string.IsNullOrWhiteSpace(Folder) && !Directory.Exists(Folder) && !HasLaunchUri;
+
+    /// <summary>True when the game needs a new exe, game image or folder path.</summary>
+    [JsonIgnore]
+    public bool NeedsAttention => IsMissingExe || IsMissingFolder || IsMissingImage;
+
     [JsonIgnore]
     public string ExeName => HasExe ? Path.GetFileName(Exe) : "";
 
@@ -221,19 +240,40 @@ public sealed class GameEntry : INotifyPropertyChanged
     [JsonIgnore]
     public string Status
     {
-        get => _status.Length > 0
-            ? _status
-            : CanPlay
-                ? "Ready"
-                : HasEmulator && !HasImage
-                    ? "No game image picked yet."
-                    : "No exe picked yet.";
+        get
+        {
+            if (_isRunning) return _status.Length > 0 ? _status : "Running...";
+            if (IsMissingImage) return "No game image picked yet. Press Play to pick it.";
+            if (IsMissingExe) return "Exe not found. Press Play to pick it again.";
+            if (IsMissingFolder) return "Folder not found. Edit the folder or pick the exe again.";
+            if (_status.Length > 0) return _status;
+            return CanPlay ? "Ready" : "No exe picked yet.";
+        }
         set
         {
             if (_status == value) return;
             _status = value;
             OnPropertyChanged();
         }
+    }
+
+    /// <summary>
+    /// Saves a newly picked exe. When the game folder is empty or gone, the folder follows the exe.
+    /// </summary>
+    public void ApplyPickedExe(string exeFile)
+    {
+        if (string.IsNullOrWhiteSpace(exeFile)) return;
+
+        Exe = exeFile.Trim();
+        if (string.IsNullOrWhiteSpace(Folder) || !Directory.Exists(Folder))
+        {
+            var folder = Path.GetDirectoryName(Exe);
+            if (!string.IsNullOrWhiteSpace(folder)) Folder = Services.DisplayText.NormalizeFolder(folder);
+        }
+
+        Status = "Ready";
+        Modified = DateTime.Now;
+        NotifyLibraryChanged();
     }
 
     /// <summary>Repairs null fields and lists after a hand edit or an old file is read.</summary>
@@ -271,6 +311,7 @@ public sealed class GameEntry : INotifyPropertyChanged
         Tags ??= new List<string>();
         Categories ??= new List<string>();
         Features ??= new List<string>();
+        Collections ??= new List<string>();
         Series ??= new List<string>();
         Regions ??= new List<string>();
         AgeRatings ??= new List<string>();
@@ -286,6 +327,7 @@ public sealed class GameEntry : INotifyPropertyChanged
         Tags.RemoveAll(v => v is null);
         Categories.RemoveAll(v => v is null);
         Features.RemoveAll(v => v is null);
+        Collections.RemoveAll(v => v is null);
         Series.RemoveAll(v => v is null);
         Regions.RemoveAll(v => v is null);
         AgeRatings.RemoveAll(v => v is null);
@@ -334,6 +376,10 @@ public sealed class GameEntry : INotifyPropertyChanged
         OnPropertyChanged(nameof(Status));
         OnPropertyChanged(nameof(FavoriteGlyph));
         OnPropertyChanged(nameof(SourceDisplay));
+        OnPropertyChanged(nameof(NeedsAttention));
+        OnPropertyChanged(nameof(IsMissingExe));
+        OnPropertyChanged(nameof(IsMissingFolder));
+        OnPropertyChanged(nameof(IsMissingImage));
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;

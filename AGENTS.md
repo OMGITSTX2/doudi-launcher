@@ -16,9 +16,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
 - Game pictures live in `data\artwork\`, which is not in git.
 - The public repo starts from a fresh history. Do not push the old history of the private
   repo to it.
-- The public repo has its own README: `README.public.md`. It talks about games only. It has
-  no ports, no PortWatch VI and no private build text. `README.md` is the private one. When
-  the text of the app changes, change both files.
+- The public repo has one README: `README.md`. It talks about games only. It has no ports,
+  no PortWatch VI and no private build text. This public clone has no `README.public.md`;
+  keep `README.md` games-only when the text of the app changes.
 - Do not write about ports in the public repo: no port cards, no port download, no
   PortWatch VI.
 
@@ -35,8 +35,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   icon gives public 2.1.0.1 while private stays 2.1.0. A change to both builds moves
   both together.
 
-Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 2.2.0 big change
-for the public build; it is not released until it is merged and published.
+Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.1.0 big change
+for the public build (the user asked for version 3.1.0 on this branch); it is not released
+until it is merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -119,10 +120,11 @@ Small changes since the last release: 0 (last release 2.1.4)
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
 
-## 2.2.0 branch notes (`next`)
+## 3.1.0 branch notes (`next`)
 
 - Branch `next` starts from the public release and keeps every 2.1.4 feature. Version is
-  `2.2.0` (big change). Do not merge or release it without the user asking.
+  `3.1.0` (set by the user for this big change). Do not merge or release it without the
+  user asking.
 - `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
   `Models\LibraryModels.cs`; old files without them still load.
 - New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
@@ -137,3 +139,13 @@ Small changes since the last release: 0 (last release 2.1.4)
   registry.
 - Tests run on a copy in a sandbox folder and never touch the user's real library. Delete
   the sandbox and screenshots when the work is finished.
+- Search operators live in `Services\SearchQuery.cs`: quoted phrases, `-` exclusion and
+  `field:value` (`genre:`, `tag:`, `collection:`, `source:`, `status:`, `year:`, `is:`).
+  `Collections` is a list on each game, a filter and a preset field.
+- `Needs attention` and `Running` are filter keys in `GameFiltering.FilterKeys`.
+  `Window_Drop` accepts folders and exe, bat, cmd or lnk files.
+- Startup flags: `--fullscreen`, `--minimized`, `--game`, `--play`, `--view` and
+  `--search`. `--view` changes only the current run; the saved default view stays.
+  `settings.json` also stores `HideOnLaunch`. A picked exe in a new folder repairs a
+  missing game folder (`GameEntry.ApplyPickedExe`).
+- Built-in themes: Dark, Midnight, Light and Forest.

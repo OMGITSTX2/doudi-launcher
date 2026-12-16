@@ -39,7 +39,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Theme" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                 <ComboBox x:Name="ThemeBox" Margin="0,6,0,0" Height="36" />
-                                <TextBlock Text="Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
+                                <TextBlock Text="Built-in: Dark, Midnight, Light and Forest. Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
                                            FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -62,6 +62,8 @@
                         <WrapPanel>
                             <CheckBox x:Name="MinimizeTrayBox" Content="Minimize to the notification area" Margin="0,0,20,8" />
                             <CheckBox x:Name="CloseTrayBox" Content="Close to the notification area" Margin="0,0,20,8" />
+                            <CheckBox x:Name="HideOnLaunchBox" Content="Hide the launcher when a game starts" Margin="0,0,20,8"
+                                      ToolTip="The launcher goes to the notification area as soon as the game starts." />
                             <CheckBox x:Name="StartFullscreenBox" Content="Start in fullscreen" Margin="0,0,20,8" />
                             <CheckBox x:Name="StartMinimizedBox" Content="Start minimized to tray" Margin="0,0,20,8" />
                             <CheckBox x:Name="NotifyBox" Content="Show a notification when a game closes" Margin="0,0,20,8" />

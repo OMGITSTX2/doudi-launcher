@@ -61,6 +61,7 @@ public partial class GameEditWindow : Window
         TagsBox.Text = DisplayText.CommaList(game.Tags);
         CategoriesBox.Text = DisplayText.CommaList(game.Categories);
         FeaturesBox.Text = DisplayText.CommaList(game.Features);
+        CollectionsBox.Text = DisplayText.CommaList(game.Collections);
         RegionsBox.Text = DisplayText.CommaList(game.Regions);
         AgeBox.Text = DisplayText.CommaList(game.AgeRatings);
         ReleaseBox.Text = game.ReleaseDate;
@@ -161,7 +162,7 @@ public partial class GameEditWindow : Window
     }
 
     private void BrowseExe_Click(object sender, RoutedEventArgs e) => PickFile(ExeBox, "Pick the game exe",
-        "Programs (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*", FolderBox.Text);
+        "Programs (*.exe;*.bat;*.cmd;*.lnk)|*.exe;*.bat;*.cmd;*.lnk|All files (*.*)|*.*", FolderBox.Text);
 
     private void ClearExe_Click(object sender, RoutedEventArgs e) => ExeBox.Text = "";
 
@@ -412,6 +413,7 @@ public partial class GameEditWindow : Window
         _game.Tags = DisplayText.SplitList(TagsBox.Text);
         _game.Categories = DisplayText.SplitList(CategoriesBox.Text);
         _game.Features = DisplayText.SplitList(FeaturesBox.Text);
+        _game.Collections = DisplayText.SplitList(CollectionsBox.Text);
         _game.Regions = DisplayText.SplitList(RegionsBox.Text);
         _game.AgeRatings = DisplayText.SplitList(AgeBox.Text);
         _game.ReleaseDate = ReleaseBox.Text.Trim();

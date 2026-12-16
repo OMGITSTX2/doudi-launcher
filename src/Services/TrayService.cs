@@ -50,6 +50,20 @@ public sealed class TrayService : IDisposable
         return SystemIcons.Application;
     }
 
+    /// <summary>The tooltip of the tray icon, for example with the number of running games.</summary>
+    public void SetStatus(string text)
+    {
+        try
+        {
+            if (_disposed) return;
+            _icon.Text = text.Length > 63 ? text[..63] : text;
+        }
+        catch (Exception)
+        {
+            // The tooltip is nice to have.
+        }
+    }
+
     public void ShowMessage(string title, string text)
     {
         try

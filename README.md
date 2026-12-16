@@ -6,18 +6,25 @@ games, and shows the pictures you choose for them.
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
-Branch `next` holds the 2.2.0 feature work. `master` stays at 2.1.4 until the branch is
+Branch `next` holds the 3.1.0 feature work. `master` stays at 2.1.4 until the branch is
 merged and released.
 
 ## What it does
 
 - A library in the sidebar, with the version number under the app name. Search, filter,
-  sort and group the list, and save filter presets.
+  sort and group the list, and save filter presets. Filters also include **Running** and
+  **Needs attention** (a missing exe, game image or folder).
+- The search box reads words in the name, folder, exe, notes, description, lists,
+  links and actions. Use quotes for a phrase (`"dark souls"`), a field (`genre:rpg`, `tag:co-op`, `collection:backlog`,
+  `source:steam`, `status:completed`, `year:2013`), a state (`is:favorite`, `is:missing`,
+  `is:running`, `is:unplayed`) and `-` before a term to exclude it.
 - Three views: **Details** (large banner and game details), **Grid** (cover cards) and
   **List** (compact rows). All views use the same search and filters.
 - **+ Add game** takes a game folder and a name. The exe is not guessed: the first time
   you press **Play**, the launcher opens a file browser in the game folder. Pick the exe
-  there.
+  there. You can also drop game folders or program files (`.exe`, `.bat`, `.cmd`,
+  `.lnk`) on the main window. A dropped program file fills the exe of a game with
+  that folder, or adds a new game at once.
 - **Add every game in a folder** reads a folder of games and adds each game folder it
   finds. You pick each exe on its first **Play**.
 - **Import installed games** finds games already installed by Steam, Epic Games, GOG,
@@ -28,9 +35,11 @@ merged and released.
   when the game closes by itself.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner
   and cover, description, notes, genres, developers, publishers, platforms, series, tags,
-  categories, features, regions, age ratings, release date, version, source, completion
-  status, scores (0-100), links and play history. **Run as administrator**, **Hide the
-  banner Play button**, **Favorite** and **Hidden** are check boxes there too.
+  categories, collections, features, regions, age ratings, release date, version, source,
+  completion status, scores (0-100), links and play history. **Collections** are your own
+  lists, for example Backlog or Co-op. Filter by them in the Filters panel or search
+  `collection:backlog`. **Run as administrator**, **Hide the banner Play button**,
+  **Favorite** and **Hidden** are check boxes there too.
 - **Metadata** looks up a game on the Steam Store (no key needed) or IGDB (add your own
   client id and secret in Settings). Press **Apply** to copy the description, genres,
   people, dates, scores and links into the game, and optionally download its cover and
@@ -47,15 +56,15 @@ merged and released.
   community scores, personal notes, web links and play sessions are saved in
   `games.json`.
 - **Play time** is counted while a game runs and saved every 25 seconds and on exit.
-  **Statistics** shows totals, most played games, recent activity, completion statuses,
-  sources and genres.
+  **Statistics** shows totals, most played games, recent activity, a 14-day activity
+  chart, longest and average session, completion statuses, sources and genres.
 - **Pick a random game** chooses from the games in the current view. **Fullscreen** gives
   a TV-style view with the keyboard or an Xbox controller (arrows / D-pad, A / Enter to
   play, Y / F for favorite, B / Esc to close).
-- **Settings** has themes (**Dark**, **Midnight**, **Light**, plus your own JSON themes
-  in `data\themes`), default view, grouping, hidden games, tray behavior, start with
-  Windows, start fullscreen or minimized, exit confirmation, metadata keys, and backup,
-  restore and folder sync.
+- **Settings** has themes (**Dark**, **Midnight**, **Light**, **Forest**, plus your own
+  JSON themes in `data\themes`), default view, grouping, hidden games, tray behavior,
+  hide the launcher when a game starts, start with Windows, start fullscreen or minimized,
+  exit confirmation, metadata keys, and backup, restore and folder sync.
 - **Back up library...** writes a zip with games, settings, emulators, themes, scripts
   and artwork. **Restore backup...** puts a backup back and keeps a safety zip of the
   current library first. **Sync** copies the library files to a folder you pick, for
@@ -63,16 +72,21 @@ merged and released.
 - The notification area icon can open the window, pick a random game, open fullscreen,
   open Settings or exit. **Close to the notification area** and **Minimize to the
   notification area** are options in Settings.
-- Hotkeys: **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **F11**
-  fullscreen, **F5** reload the library from disk, **Esc** closes the filter panel.
-  **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the current view;
-  **Enter** starts the selected game when no button, text box or menu has focus.
-- Startup flags: `--fullscreen`, `--minimized`, `--game "<name or id>"`.
+- Hotkeys: **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **Ctrl+N** add
+  game, **Ctrl+1/2/3** switch view, **Ctrl+,** settings, **F11** fullscreen, **F5** reload
+  the library from disk, **Esc** closes the filter panel. **Up/Down**, **Page Up/Down**,
+  **Home** and **End** select a game in the current view; **Enter** starts the selected
+  game when no button, text box or menu has focus.
+- Startup flags: `--fullscreen`, `--minimized`, `--game "<name or id>"`, `--play`,
+  `--view <details|grid|list>`, `--search "<text>"`. For example:
+  `DoudiLauncher.exe --game "Hades" --play --minimized`. `--game` matches an id, an exact
+  name, or part of a name.
 
 ## First run
 
 1. Put `DoudiLauncher.exe` in its own folder, for example `<Games>\Doudi Launcher`.
 2. Start it. Click **+ Add game**, pick the game folder, check the name, then **Add game**.
+   You can also drop a game folder or an exe file on the window.
 3. Press **Play** to start the game. The first time, pick the exe in the game folder.
 4. For a folder full of games, click **Add every game in a folder** instead. To find
    store games, click **Import installed games**.
@@ -86,6 +100,7 @@ no paths, no pictures.
 The launcher does not guess the exe. The first time you press **Play** for a game, it opens
 the file browser in the game folder. Pick the exe there and the launcher starts it. To
 change the exe later, right-click the game and choose **Choose exe...**, or use **Edit**.
+You can also drop an exe file on the main window to set it at once.
 
 **Add every game in a folder** still finds game folders by exe names, but it does not choose
 an exe for you. **Import installed games** uses the exe or store launch link that the store
@@ -115,7 +130,7 @@ Launcher
   src\                   the project
     Assets\              the public icon
     Models\              game, library and settings models
-    Services\            paths, store, scanners, launch, art, themes, metadata, backup
+    Services\            paths, store, scanners, launch, art, themes, metadata, backup, search
     Themes\              DoudiTheme.xaml
     MainWindow.xaml(.cs) the main window
     GameEditWindow       edit game details, links, actions, scripts
@@ -158,17 +173,17 @@ A custom theme is a JSON file in `data\themes`:
 }
 ```
 
-`Base` can be `Dark`, `Midnight` or `Light`. Any colour key from `DoudiTheme.xaml` can be
-overridden. Optional `HeroScrim` takes five colour stops.
+`Base` can be `Dark`, `Midnight`, `Light` or `Forest`. Any colour key from `DoudiTheme.xaml`
+can be overridden. Optional `HeroScrim` takes five colour stops.
 
-## What is new in 2.2.0
+## What is new in 3.1.0
 
-This branch keeps every 2.1.4 feature and adds the library features above: rich game
-details, Details/Grid/List views, search, filters, sorting, grouping and presets, play
-time and sessions, game editor, links and actions, scripts, emulators, store import,
-metadata lookup, themes, fullscreen controller view, tray icon, backup/restore/sync,
-statistics, random picker, hotkeys, keyboard selection, saved window bounds and startup
-flags.
+This branch keeps every 2.1.4 feature and adds: collections, search operators, phrases
+and exclusions, **Needs attention** and **Running** filters, missing file status, drop
+exe files on the window, **Hide the launcher when a game starts**, the startup flags
+`--play`, `--view` and `--search`, the hotkeys Ctrl+N, Ctrl+1/2/3 and Ctrl+, (comma),
+an activity chart and session statistics, the **Forest** theme and running game counts
+in the tray tooltip.
 
 ## Build
 
@@ -201,7 +216,7 @@ the latest.
 - The first three numbers are the app. A change that touches one build only adds a fourth
   number to that build: 2.1.3.1.
 
-Released so far: 2.1.4. Branch `next` carries the 2.2.0 work. The rules are in `AGENTS.md`.
+Released so far: 2.1.4. Branch `next` carries the 3.1.0 work. The rules are in `AGENTS.md`.
 
 ## Status
 
@@ -211,6 +226,15 @@ Checked on this PC with the build of this branch:
 - launch and stop of games and emulator games, automatic exit detection, play time and
   session saving.
 - Details, Grid and List views; search; genre filter; filter presets; grouping controls.
+- collections in the game editor, collection filter and `collection:` search; quoted
+  phrases, `-` exclusion, `field:value` and `is:` searches; missing exe file status;
+  Needs attention and Running filters (window checks and an 85-case console test).
+- the statistics cards for launches, longest session and average session, and the 14-day
+  activity chart.
+- Hide the launcher when a game starts, partial `--game` names, the `--play`, `--view`
+  and `--search` startup flags (`--view` changes only that run; the saved default view
+  does not change), and the Forest theme.
+- saving settings while another program reads `settings.json` (the write retries).
 - Add game dialog (folder and name saved, exe left empty, date added set), game editor
   save, action dialog, metadata window error handling when offline.
 - import of installed store games (the scanner found installed entries on this PC and the picker added them to a sandbox copy).
@@ -226,11 +250,13 @@ Checked on this PC with the build of this branch:
 
 Not checked yet:
 
+- dragging files onto the window with the mouse (the drop import rules were checked in a
+  console test), the new hotkeys Ctrl+N, Ctrl+1/2/3 and Ctrl+, by key press, the tray
+  tooltip with running game counts, and the exit prompt with a running game.
 - a controller in fullscreen (no controller on this PC), tray double-click and tray menu
   actions by hand.
 - live metadata results from Steam Store or IGDB (the test PC could not reach the
   services; the "search failed" path was checked).
 - launching web links, custom actions, installers and admin launches by hand.
-- the Add port dialog (not clicked through again after the last edits).
 - syncing with a real cloud drive folder.
 - "Start with Windows" (the test did not change the registry).

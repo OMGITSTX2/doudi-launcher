@@ -257,6 +257,12 @@
                             </StackPanel>
                         </Grid>
 
+                        <StackPanel Margin="0,12,0,0">
+                            <TextBlock Text="Collections (your own lists, comma separated)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                            <TextBox x:Name="CollectionsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                     ToolTip="Example: Co-op, Backlog, Weekend. Filter by a collection in the Filters panel or search collection:backlog." />
+                        </StackPanel>
+
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />

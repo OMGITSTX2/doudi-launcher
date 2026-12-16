@@ -29,6 +29,10 @@ public partial class StatisticsWindow : Window
         var completed = games.Count(g => g.CompletionStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase));
         var hidden = games.Count(g => g.Hidden);
         var installSize = games.Sum(g => g.InstallSizeBytes);
+        var savedSessions = games.SelectMany(g => g.Sessions).ToList();
+        var longestSession = savedSessions.Count > 0 ? savedSessions.Max(s => Math.Max(0, s.Seconds)) : 0;
+        var averageSession = savedSessions.Count > 0 ? savedSessions.Sum(s => Math.Max(0, s.Seconds)) / savedSessions.Count : 0;
+        var launches = games.Sum(g => g.PlayCount) + ports.Sum(p => p.PlayCount);
         var serialized = games.All(g => g.Added is null)
             ? "No dates saved yet."
             : "Oldest game added " + DisplayText.When(games.Where(g => g.Added is not null).Min(g => g.Added!.Value)) +
@@ -42,7 +46,12 @@ public partial class StatisticsWindow : Window
         AddStat("Total play time", totalPlaytime > 0 ? DisplayText.Playtime(totalPlaytime) : "0m");
         AddStat("Play sessions", totalSessions.ToString());
         AddStat("Ports", ports.Count.ToString());
+        AddStat("Launches", launches.ToString());
+        AddStat("Longest session", longestSession > 0 ? DisplayText.Playtime(longestSession) : "0m");
+        AddStat("Average session", averageSession > 0 ? DisplayText.Playtime(averageSession) : "0m");
         if (installSize > 0) AddStat("Size on disk", DisplayText.Size(installSize));
+
+        BuildActivity(games);
 
         // Most played games, with their ports added.
         var most = games
@@ -112,6 +121,90 @@ public partial class StatisticsWindow : Window
         if (genres.Count == 0) AddEmpty(GenrePanel, "Add genres in Edit game or with Download metadata.");
         else
             foreach (var genre in genres) AddRow(GenrePanel, genre.Key, genre.Count().ToString());
+    }
+
+    /// <summary>One bar per day for the last 14 days, built from the saved sessions.</summary>
+    private void BuildActivity(List<GameEntry> games)
+    {
+        ActivityChart.Children.Clear();
+        ActivityChart.ColumnDefinitions.Clear();
+
+        var today = DateTime.Today;
+        var days = Enumerable.Range(0, 14).Select(i => today.AddDays(-13 + i)).ToList();
+        var totals = days.ToDictionary(d => d, _ => 0L);
+        var counts = days.ToDictionary(d => d, _ => 0);
+
+        foreach (var game in games)
+        {
+            foreach (var session in game.Sessions)
+            {
+                var day = session.Start.Date;
+                if (!totals.ContainsKey(day)) continue;
+                totals[day] += Math.Max(0, session.Seconds);
+                counts[day]++;
+            }
+        }
+
+        var max = totals.Values.DefaultIfEmpty(0).Max();
+        if (max == 0)
+        {
+            ActivityHint.Text = "No saved sessions in the last 14 days. Start and close a game to see daily play time here.";
+        }
+        else
+        {
+            var busiest = days.First(d => totals[d] == max);
+            ActivityHint.Text = "Play time per day from saved sessions, last 14 days. Busiest day: " +
+                                DisplayText.Playtime(max) + " on " + busiest.ToString("d MMM") + ".";
+        }
+
+        for (var i = 0; i < days.Count; i++)
+        {
+            ActivityChart.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var day = days[i];
+            var seconds = totals[day];
+            var column = new Grid { Margin = new Thickness(4, 0, 4, 0) };
+            column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var bar = new Border
+            {
+                Height = max <= 0 || seconds <= 0 ? 3 : Math.Max(6, 112.0 * seconds / max),
+                CornerRadius = new CornerRadius(5),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                Background = (Brush)FindResource(seconds > 0 ? "Accent.Hero" : "Surface.Elevated"),
+                Opacity = seconds > 0 ? 1.0 : 0.8,
+                Margin = new Thickness(0, 0, 0, 6),
+                ToolTip = day.ToString("ddd d MMM") + "  ·  " +
+                          (seconds > 0
+                              ? DisplayText.Playtime(seconds) + "  ·  " + counts[day] + (counts[day] == 1 ? " session" : " sessions")
+                              : "No sessions"),
+            };
+            Grid.SetRow(bar, 0);
+            column.Children.Add(bar);
+
+            var labels = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            labels.Children.Add(new TextBlock
+            {
+                Text = day.ToString("ddd"),
+                FontSize = 10,
+                Foreground = (Brush)FindResource(day == today ? "Text.Primary" : "Text.Muted"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            labels.Children.Add(new TextBlock
+            {
+                Text = day.Day.ToString(),
+                FontSize = 11,
+                FontWeight = day == today ? FontWeights.SemiBold : FontWeights.Normal,
+                Foreground = (Brush)FindResource(day == today ? "Text.Primary" : "Text.Secondary"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            Grid.SetRow(labels, 1);
+            column.Children.Add(labels);
+
+            Grid.SetColumn(column, i);
+            ActivityChart.Children.Add(column);
+        }
     }
 
     private void AddStat(string label, string value)

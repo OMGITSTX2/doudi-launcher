@@ -32,8 +32,13 @@ public static class PortScanner
 
     private static readonly string[] SkipFolders =
     {
-        "SourceFiles", "Launcher", "AmericasLauncher-3.3.0", "bin", "obj", "licenses", "scripts", "linux",
+        "SourceFiles", "Launcher", "bin", "obj", "licenses", "scripts", "linux",
     };
+
+    // A folder of another launcher, like "SomeLauncher-1.2.3", is not a port.
+    private static readonly Regex OtherLauncherFolder = new(
+        @"launcher[-_ ]?\d+(?:\.\d+)+",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly string[] SkipExeParts =
     {
@@ -51,7 +56,7 @@ public static class PortScanner
 
             if (name.StartsWith('.') ||
                 SkipFolders.Contains(name, StringComparer.OrdinalIgnoreCase) ||
-                name.StartsWith("AmericasLauncher", StringComparison.OrdinalIgnoreCase))
+                OtherLauncherFolder.IsMatch(name))
             {
                 continue;
             }

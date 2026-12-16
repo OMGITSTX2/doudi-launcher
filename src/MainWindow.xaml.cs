@@ -27,12 +27,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private AppSettings _settings = new();
     private List<EmulatorEntry> _emulators = new();
     private LibraryFilter _filter = new();
+    private string _viewMode = "Details";
     private List<GameEntry> _visibleGames = new();
 
     private readonly Dictionary<GameEntry, RunState> _gameRuns = new();
     private readonly Dictionary<PortEntry, RunState> _portRuns = new();
 
     private TrayService? _tray;
+    private string _trayStatus = "";
     private DispatcherTimer? _tickTimer;
     private DispatcherTimer? _snackTimer;
     private DateTime _lastQuietSave = DateTime.UtcNow;
@@ -100,7 +102,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public string PlayLabel => IsGameRunning ? "■   Stop" : "▶   Play";
 
-    /// <summary>The version of this build, for example v2.2.0. It comes from the project file.</summary>
+    /// <summary>The version of this build, for example v3.1.0. It comes from the project file.</summary>
     public string AppVersion => FormatVersion();
 
     private static string FormatVersion()
@@ -154,6 +156,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         App.Log("window: loaded");
 
         _settings = Store.LoadSettings();
+        _viewMode = _settings.ViewMode;
         _emulators = Store.LoadEmulators();
         ApplyWindowBounds();
 
@@ -190,36 +193,80 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         App.Log("window: ready with " + Games.Count + " game(s)");
     }
 
-    /// <summary>Handles --fullscreen, --minimized and --game &lt;id or name&gt;, plus the matching settings.</summary>
+    /// <summary>Handles --fullscreen, --minimized, --game &lt;id or name&gt;, --play, --view and --search, plus the matching settings.</summary>
     public void ApplyStartupArgs(string[] args)
     {
         var wantFullscreen = false;
         var wantMinimized = false;
+        var wantPlay = false;
         var wantedGame = "";
+        var wantedView = "";
+        var wantedSearch = "";
 
         for (var i = 0; i < args.Length; i++)
         {
             var arg = args[i].Trim();
             if (arg.Equals("--fullscreen", StringComparison.OrdinalIgnoreCase)) wantFullscreen = true;
             else if (arg.Equals("--minimized", StringComparison.OrdinalIgnoreCase)) wantMinimized = true;
+            else if (arg.Equals("--play", StringComparison.OrdinalIgnoreCase)) wantPlay = true;
             else if (arg.Equals("--game", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) wantedGame = args[++i];
             else if (arg.StartsWith("--game=", StringComparison.OrdinalIgnoreCase)) wantedGame = arg[7..];
+            else if (arg.Equals("--view", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) wantedView = args[++i];
+            else if (arg.StartsWith("--view=", StringComparison.OrdinalIgnoreCase)) wantedView = arg[7..];
+            else if (arg.Equals("--search", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length) wantedSearch = args[++i];
+            else if (arg.StartsWith("--search=", StringComparison.OrdinalIgnoreCase)) wantedSearch = arg[9..];
         }
 
+        if (wantedView.Length > 0)
+        {
+            var view = wantedView.Equals("grid", StringComparison.OrdinalIgnoreCase) ? "Grid"
+                : wantedView.Equals("list", StringComparison.OrdinalIgnoreCase) ? "List"
+                : wantedView.Equals("details", StringComparison.OrdinalIgnoreCase) ? "Details"
+                : "";
+            if (view.Length > 0) SetViewMode(view, remember: false);
+        }
+
+        if (wantedSearch.Length > 0)
+        {
+            FilterPanel.Visibility = Visibility.Visible;
+            SearchBox.Text = wantedSearch;
+            SearchBox.CaretIndex = SearchBox.Text.Length;
+            ApplyFilters();
+        }
+
+        GameEntry? target = null;
         if (wantedGame.Length > 0)
         {
-            var match = Games.FirstOrDefault(g =>
-                g.Id.Equals(wantedGame, StringComparison.OrdinalIgnoreCase) ||
-                g.Name.Equals(wantedGame, StringComparison.OrdinalIgnoreCase));
-            if (match is not null)
+            target = Games.FirstOrDefault(g =>
+                         g.Id.Equals(wantedGame, StringComparison.OrdinalIgnoreCase) ||
+                         g.Name.Equals(wantedGame, StringComparison.OrdinalIgnoreCase))
+                     ?? Games.FirstOrDefault(g => g.Name.Contains(wantedGame, StringComparison.OrdinalIgnoreCase));
+
+            if (target is not null)
             {
-                if (!_visibleGames.Contains(match))
+                if (!_visibleGames.Contains(target))
                 {
                     ClearFilterControls();
                     _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
                 }
 
-                SelectGame(match);
+                SelectGame(target);
+            }
+            else
+            {
+                ShowSnackbar("No game found with the name or id \"" + wantedGame + "\".");
+            }
+        }
+
+        if (wantPlay && (wantedGame.Length == 0 || target is not null))
+        {
+            var play = target ?? _game;
+            if (play is not null)
+            {
+                if (play.CanPlay && !_gameRuns.ContainsKey(play))
+                    _ = PlayGameAsync(play);
+                else if (!play.CanPlay)
+                    ShowSnackbar(play.Name + " needs an exe or a game image before it can start.");
             }
         }
 
@@ -260,13 +307,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             App.Log(ex, "tray: could not create the notification icon");
         }
+
+        UpdateTrayStatus();
     }
 
     private void HideToTray()
     {
         Hide();
 
-        if (!_trayHintShown && _settings.CloseToTray)
+        if (!_trayHintShown && (_settings.CloseToTray || _settings.HideOnLaunch))
         {
             _trayHintShown = true;
             _tray?.ShowMessage("Doudi Launcher is still running", "Click the icon in the notification area to open the window again.");
@@ -304,10 +353,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 return;
             }
 
-            if (_settings.ConfirmOnExit && _gameRuns.Count > 0)
+            if (_settings.ConfirmOnExit && _gameRuns.Count + _portRuns.Count > 0)
             {
+                var what = _gameRuns.Count > 0 && _portRuns.Count > 0 ? "A game or port is still running."
+                    : _gameRuns.Count > 0 ? "A game is still running."
+                    : "A port is still running.";
                 var answer = MessageBox.Show(this,
-                    "A game is still running. Exit Doudi Launcher anyway?\n\nThe game keeps running.",
+                    what + " Exit Doudi Launcher anyway?\n\nThe running game or port keeps running.",
                     "Exit", MessageBoxButton.YesNo, MessageBoxImage.Question);
                 if (answer != MessageBoxResult.Yes)
                 {
@@ -472,6 +524,27 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 App.Log(ex, "autosave failed");
             }
         }
+
+        UpdateTrayStatus();
+    }
+
+    /// <summary>Shows how many games and ports run, in the tooltip of the tray icon.</summary>
+    private void UpdateTrayStatus()
+    {
+        if (_tray is null) return;
+
+        var text = "Doudi Launcher";
+        if (_gameRuns.Count > 0 || _portRuns.Count > 0)
+        {
+            var parts = new List<string>();
+            if (_gameRuns.Count > 0) parts.Add(_gameRuns.Count == 1 ? "1 game" : _gameRuns.Count + " games");
+            if (_portRuns.Count > 0) parts.Add(_portRuns.Count == 1 ? "1 port" : _portRuns.Count + " ports");
+            text += " - " + string.Join(", ", parts) + " running";
+        }
+
+        if (text == _trayStatus) return;
+        _trayStatus = text;
+        _tray.SetStatus(text);
     }
 
     private void ShowSnackbar(string text)
@@ -583,7 +656,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateViewVisibility()
     {
-        var mode = _settings.ViewMode;
+        var mode = _viewMode;
         var hasSelection = _game is not null;
 
         Hero.Visibility = mode == "Details" && hasSelection ? Visibility.Visible : Visibility.Collapsed;
@@ -606,7 +679,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void StyleViewButton(Button button, string mode)
     {
         if (button is null) return;
-        var active = _settings.ViewMode.Equals(mode, StringComparison.OrdinalIgnoreCase);
+        var active = _viewMode.Equals(mode, StringComparison.OrdinalIgnoreCase);
         button.Background = (Brush)FindResource(active ? "Accent.Blue" : "Surface.Elevated");
         button.Foreground = (Brush)FindResource(active ? "Text.OnAccent" : "Text.Primary");
     }
@@ -641,6 +714,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_filter.Completion.Length > 0) parts.Add(_filter.Completion);
         if (_filter.Tag.Length > 0) parts.Add("tag " + _filter.Tag);
         if (_filter.Category.Length > 0) parts.Add(_filter.Category);
+        if (_filter.Collection.Length > 0) parts.Add("collection " + _filter.Collection);
         FilterSummaryText.Text = string.Join("  ·  ", parts);
     }
 
@@ -793,7 +867,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void BuildGrid()
     {
         GridHost.Children.Clear();
-        if (_settings.ViewMode != "Grid" || _visibleGames.Count == 0) return;
+        if (_viewMode != "Grid" || _visibleGames.Count == 0) return;
 
         foreach (var group in GroupGames())
         {
@@ -999,7 +1073,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void BuildList()
     {
         ListHost.Children.Clear();
-        if (_settings.ViewMode != "List" || _visibleGames.Count == 0) return;
+        if (_viewMode != "List" || _visibleGames.Count == 0) return;
 
         foreach (var group in GroupGames())
         {
@@ -1131,7 +1205,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DetailsNotesText.Visibility = Visibility.Collapsed;
         DetailsLinksPanel.Visibility = Visibility.Collapsed;
 
-        if (_game is null || _settings.ViewMode != "Details") return;
+        if (_game is null || _viewMode != "Details") return;
 
         var g = _game;
         var any = false;
@@ -1143,6 +1217,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         any |= AddDetail("Series", DisplayText.CommaList(g.Series));
         any |= AddDetail("Tags", DisplayText.CommaList(g.Tags));
         any |= AddDetail("Categories", DisplayText.CommaList(g.Categories));
+        any |= AddDetail("Collections", DisplayText.CommaList(g.Collections));
         any |= AddDetail("Features", DisplayText.CommaList(g.Features));
         any |= AddDetail("Regions", DisplayText.CommaList(g.Regions));
         any |= AddDetail("Age ratings", DisplayText.CommaList(g.AgeRatings));
@@ -1155,6 +1230,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (g.CommunityScore is not null) any |= AddDetail("Community score", g.CommunityScore + " / 100");
         if (g.InstallSizeBytes > 0) any |= AddDetail("Size on disk", DisplayText.Size(g.InstallSizeBytes));
         if (g.Added is not null) any |= AddDetail("Added", DisplayText.When(g.Added.Value));
+        if (g.LastPlayed is not null) any |= AddDetail("Last played", DisplayText.When(g.LastPlayed.Value));
+        if (g.PlayCount > 0) any |= AddDetail("Launches", g.PlayCount.ToString());
         if (g.HasExe) any |= AddDetail("Exe", g.ExeName);
 
         if (!string.IsNullOrWhiteSpace(g.Notes))
@@ -1320,6 +1397,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         FillFilterCombo(CompletionFilter, "Any status", GameFiltering.CompletionStatuses, current.Completion);
         FillFilterCombo(TagFilter, "Any tag", GameFiltering.AllValues(Games, g => g.Tags), current.Tag);
         FillFilterCombo(CategoryFilter, "Any category", GameFiltering.AllValues(Games, g => g.Categories), current.Category);
+        FillFilterCombo(CollectionFilter, "Any collection", GameFiltering.AllValues(Games, g => g.Collections), current.Collection);
 
         _loadingFilters = false;
     }
@@ -1373,6 +1451,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Completion = ComboValue(CompletionFilter),
             Tag = ComboValue(TagFilter),
             Category = ComboValue(CategoryFilter),
+            Collection = ComboValue(CollectionFilter),
         };
     }
 
@@ -1404,6 +1483,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (CompletionFilter is not null && CompletionFilter.Items.Count > 0) CompletionFilter.SelectedIndex = 0;
         if (TagFilter is not null && TagFilter.Items.Count > 0) TagFilter.SelectedIndex = 0;
         if (CategoryFilter is not null && CategoryFilter.Items.Count > 0) CategoryFilter.SelectedIndex = 0;
+        if (CollectionFilter is not null && CollectionFilter.Items.Count > 0) CollectionFilter.SelectedIndex = 0;
 
         _loadingFilters = false;
         ReadFilterFromControls();
@@ -1492,6 +1572,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             Completion = _filter.Completion,
             Tag = _filter.Tag,
             Category = _filter.Category,
+            Collection = _filter.Collection,
             SortBy = _settings.SortBy,
             SortDescending = _settings.SortDescending,
             GroupBy = _settings.GroupBy,
@@ -1532,6 +1613,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SelectByText(CompletionFilter, preset.Completion, "Any status");
         SelectByText(TagFilter, preset.Tag, "Any tag");
         SelectByText(CategoryFilter, preset.Category, "Any category");
+        SelectByText(CollectionFilter, preset.Collection, "Any collection");
 
         _settings.SortBy = preset.SortBy;
         _settings.SortDescending = preset.SortDescending;
@@ -1566,8 +1648,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ViewMode_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button button || button.Tag is not string mode) return;
-        _settings.ViewMode = mode;
+        if (sender is Button button && button.Tag is string mode) SetViewMode(mode);
+    }
+
+    private void SetViewMode(string mode, bool remember = true)
+    {
+        _viewMode = mode;
+        if (remember) _settings.ViewMode = mode;
         ContentScroll.ScrollToTop();
         RefreshUi();
     }
@@ -1626,9 +1713,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 var file = PickExeFile(game);
                 if (file is null) return;
-                game.Exe = file;
-                game.Status = "Ready";
-                game.Modified = DateTime.Now;
+                game.ApplyPickedExe(file);
                 Store.SaveGames(Games);
             }
         }
@@ -1703,6 +1788,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             game.NotifyLibraryChanged();
             Store.SaveGames(Games);
+        }
+
+        if (_settings.HideOnLaunch)
+        {
+            if (_tray is not null)
+            {
+                if (IsVisible) _ = Dispatcher.BeginInvoke(new Action(HideToTray), DispatcherPriority.Background);
+            }
+            else
+            {
+                WindowState = WindowState.Minimized;
+            }
         }
 
         NotifyHero();
@@ -1815,10 +1912,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var file = PickExeFile(game);
         if (file is null) return;
 
-        game.Exe = file;
-        game.Status = "Ready";
-        game.Modified = DateTime.Now;
-        game.NotifyLibraryChanged();
+        game.ApplyPickedExe(file);
 
         Store.SaveGames(Games);
         NotifyHero();
@@ -1832,7 +1926,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var dialog = new OpenFileDialog
         {
             Title = "Pick the exe of " + game.Name,
-            Filter = "Programs (*.exe;*.bat;*.cmd)|*.exe;*.bat;*.cmd|All files (*.*)|*.*",
+            Filter = "Programs (*.exe;*.bat;*.cmd;*.lnk)|*.exe;*.bat;*.cmd;*.lnk|All files (*.*)|*.*",
             // GetFullPath turns C:/Games into C:\Games, which the file browser needs.
             InitialDirectory = Directory.Exists(game.Folder) ? Path.GetFullPath(game.Folder) : "",
         };
@@ -1980,7 +2074,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     // ---------------------------------------------------------------- add and import games
 
-    private void AddGame_Click(object sender, MouseButtonEventArgs e)
+    private void AddGame_Click(object sender, MouseButtonEventArgs e) => OpenAddGameDialog();
+
+    private void OpenAddGameDialog()
     {
         var dialog = new AddGameWindow(Games) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Added.Count == 0) return;
@@ -2021,47 +2117,41 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
         if (e.Data.GetData(DataFormats.FileDrop) is not string[] paths) return;
 
-        var added = new List<GameEntry>();
+        var result = DropImporter.Apply(paths, Games, NewGameId, g => _gameRuns.ContainsKey(g));
+        var added = result.Added;
+        var picked = result.ExeSet;
 
-        foreach (var path in paths)
+        if (added.Count == 0 && picked.Count == 0)
         {
-            if (!Directory.Exists(path)) continue;
-
-            var full = Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar);
-            if (Games.Any(g => string.Equals(g.Folder.TrimEnd(Path.DirectorySeparatorChar), full, StringComparison.OrdinalIgnoreCase)))
-                continue;
-
-            var name = Path.GetFileName(full);
-            if (string.IsNullOrWhiteSpace(name)) name = full;
-
-            added.Add(new GameEntry
-            {
-                Id = NewGameId(name),
-                Name = name,
-                Folder = full,
-                Added = DateTime.Now,
-                CompletionStatus = "Not Played",
-                Ports = PortScanner.SeedFromRoot(full),
-            });
-        }
-
-        if (added.Count == 0)
-        {
-            ShowSnackbar("No new game folder was added.");
+            ShowSnackbar("No new game folder, game or exe was added.");
             return;
         }
 
-        foreach (var game in added) Games.Add(game);
-
+        // DropImporter puts the new games into Games; the refresh below shows them.
         Store.SaveGames(Games);
         ReadFilterFromControls();
         BuildFilterOptions();
         ClearFilterControls();
-        SetSelectedGame(added[0]);
+        SetSelectedGame(added.Count > 0 ? added[0] : picked[0]);
         _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
         RefreshUi();
-        _ = GameArt.WarmUpAsync(added);
-        ShowSnackbar("Added " + added.Count + " game folder(s). Press Play once to pick each exe.");
+        if (added.Count > 0) _ = GameArt.WarmUpAsync(added);
+
+        var parts = new List<string>();
+        if (added.Count > 0)
+        {
+            var folders = added.Count(g => !g.HasExe);
+            if (folders == added.Count)
+                parts.Add("Added " + added.Count + " game folder(s). Press Play once to pick each exe.");
+            else if (folders == 0)
+                parts.Add("Added " + added.Count + " game(s) from the dropped file(s).");
+            else
+                parts.Add("Added " + added.Count + " game(s).");
+        }
+        if (picked.Count > 0)
+            parts.Add("Set the exe for " + picked.Count + (picked.Count == 1 ? " game." : " games."));
+
+        ShowSnackbar(string.Join(" ", parts));
     }
 
     private string NewGameId(string name)
@@ -2162,6 +2252,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         _emulators = Store.LoadEmulators();
+        _viewMode = _settings.ViewMode;
         ApplySettingsControls();
         ApplyFilters();
         ShowSnackbar("Settings saved.");
@@ -2176,6 +2267,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         _settings = Store.LoadSettings();
+        _viewMode = _settings.ViewMode;
         ThemeService.Apply(_settings.Theme);
         _emulators = Store.LoadEmulators();
 
@@ -2203,7 +2295,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_game is null && _visibleGames.Count > 0) SetSelectedGame(_visibleGames[0]);
         RefreshUi();
         _ = GameArt.WarmUpAsync(Games);
-        ShowSnackbar("Library restored and reloaded.");
+        var attention = Games.Count(g => g.NeedsAttention);
+        ShowSnackbar(attention == 0
+            ? "Library reloaded."
+            : "Library reloaded. " + attention + (attention == 1 ? " game needs" : " games need") + " attention.");
     }
 
     private void Statistics_Click(object sender, RoutedEventArgs e)
@@ -2238,6 +2333,31 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else if (ctrl && e.Key == Key.E)
         {
             if (_game is not null) OpenEditGame(_game);
+            e.Handled = true;
+        }
+        else if (ctrl && e.Key == Key.N)
+        {
+            OpenAddGameDialog();
+            e.Handled = true;
+        }
+        else if (ctrl && (e.Key == Key.D1 || e.Key == Key.NumPad1))
+        {
+            SetViewMode("Details");
+            e.Handled = true;
+        }
+        else if (ctrl && (e.Key == Key.D2 || e.Key == Key.NumPad2))
+        {
+            SetViewMode("Grid");
+            e.Handled = true;
+        }
+        else if (ctrl && (e.Key == Key.D3 || e.Key == Key.NumPad3))
+        {
+            SetViewMode("List");
+            e.Handled = true;
+        }
+        else if (ctrl && e.Key == Key.OemComma)
+        {
+            OpenSettings();
             e.Handled = true;
         }
         else if (e.Key == Key.F5)

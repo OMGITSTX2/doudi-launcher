@@ -16,7 +16,7 @@ public static class ThemeService
 
     private static readonly Dictionary<string, string[]> ThemeGradients = new();
 
-    public static readonly string[] BuiltInThemes = { "Dark", "Midnight", "Light" };
+    public static readonly string[] BuiltInThemes = { "Dark", "Midnight", "Light", "Forest" };
 
     public static List<string> AvailableThemes()
     {
@@ -55,6 +55,7 @@ public static class ThemeService
         var builtIn = name.Equals("Dark", StringComparison.OrdinalIgnoreCase) ? "Dark"
             : name.Equals("Midnight", StringComparison.OrdinalIgnoreCase) ? "Midnight"
             : name.Equals("Light", StringComparison.OrdinalIgnoreCase) ? "Light"
+            : name.Equals("Forest", StringComparison.OrdinalIgnoreCase) ? "Forest"
             : "";
 
         if (builtIn.Length > 0)
@@ -102,7 +103,8 @@ public static class ThemeService
                 }
 
                 var merged = BuiltIn(baseName.Equals("Light", StringComparison.OrdinalIgnoreCase) ? "Light" :
-                    baseName.Equals("Midnight", StringComparison.OrdinalIgnoreCase) ? "Midnight" : "Dark");
+                    baseName.Equals("Midnight", StringComparison.OrdinalIgnoreCase) ? "Midnight" :
+                    baseName.Equals("Forest", StringComparison.OrdinalIgnoreCase) ? "Forest" : "Dark");
 
                 foreach (var pair in colors)
                     merged[pair.Key] = pair.Value;
@@ -204,6 +206,28 @@ public static class ThemeService
             dark["Status.Idle"] = "#637089";
             dark["Scrim.Overlay"] = "#CC151A24";
             dark["HeroScrimBase"] = "#0D1118";
+        }
+        else if (name == "Forest")
+        {
+            dark["Surface.Window"] = "#0D1411";
+            dark["Surface.Sidebar"] = "#101813";
+            dark["Surface.Card"] = "#17221C";
+            dark["Surface.CardHover"] = "#1C2A22";
+            dark["Surface.Elevated"] = "#23342A";
+            dark["Surface.Input"] = "#121B16";
+            dark["Surface.Hero"] = "#0D1411";
+            dark["Border.Card"] = "#24362C";
+            dark["Border.CardHover"] = "#3A5445";
+            dark["Border.Divider"] = "#1D2C23";
+            dark["Text.Primary"] = "#F4FBF6";
+            dark["Text.Secondary"] = "#C3D8CA";
+            dark["Text.Muted"] = "#8FAD9B";
+            dark["Accent.Hero"] = "#4FD1A1";
+            dark["Accent.Blue"] = "#1F8A66";
+            dark["Accent.Soft"] = "#143A2C";
+            dark["Text.OnHero"] = "#07130E";
+            dark["Scrim.Overlay"] = "#CC0D1411";
+            dark["HeroScrimBase"] = "#0D1411";
         }
 
         return dark;

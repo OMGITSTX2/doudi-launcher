@@ -60,7 +60,7 @@
         </Grid>
 
         <TextBlock Grid.Row="4" x:Name="StatusText"
-                   Text="Pick the game folder. The exe is not guessed: the first time you press Play, the launcher opens a file browser in the game folder. The ports already in the folder show after you add the game. The picture is your own file; the app ships no game pictures."
+                   Text="Pick the game folder. You can also drop game folders or exe files on the main window. The exe is not guessed: the first time you press Play, the launcher opens a file browser in the game folder. The ports already in the folder show after you add the game. The picture is your own file; the app ships no game pictures."
                    FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
                    Margin="0,14,0,0" VerticalAlignment="Top" />
 

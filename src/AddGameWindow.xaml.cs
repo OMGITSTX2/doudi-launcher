@@ -39,9 +39,10 @@ public partial class AddGameWindow : Window
 
     private void UseFolder(string folder)
     {
+        folder = DisplayText.NormalizeFolder(folder);
         FolderBox.Text = folder;
 
-        var name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar));
+        var name = Path.GetFileName(folder);
         if (NameBox.Text.Trim().Length == 0) NameBox.Text = name;
 
         Status("Folder picked. You pick the game exe the first time you press Play. The ports already in this folder show after you add the game.");
@@ -84,7 +85,8 @@ public partial class AddGameWindow : Window
 
     private void Add_Click(object sender, RoutedEventArgs e)
     {
-        var folder = FolderBox.Text.Trim();
+        var folder = DisplayText.NormalizeFolder(FolderBox.Text);
+        FolderBox.Text = folder;
 
         if (!Directory.Exists(folder))
         {
@@ -95,7 +97,7 @@ public partial class AddGameWindow : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0) name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar));
 
-        if (_existing.Any(g => string.Equals(g.Folder, folder, StringComparison.OrdinalIgnoreCase)))
+        if (_existing.Any(g => string.Equals(DisplayText.NormalizeFolder(g.Folder), folder, StringComparison.OrdinalIgnoreCase)))
         {
             Status("This folder is already in the list.");
             return;
@@ -132,9 +134,11 @@ public partial class AddGameWindow : Window
 
         var skipped = 0;
 
-        foreach (var (folder, name) in found)
+        foreach (var (foundFolder, name) in found)
         {
-            if (_existing.Any(g => string.Equals(g.Folder, folder, StringComparison.OrdinalIgnoreCase)) ||
+            var folder = DisplayText.NormalizeFolder(foundFolder);
+
+            if (_existing.Any(g => string.Equals(DisplayText.NormalizeFolder(g.Folder), folder, StringComparison.OrdinalIgnoreCase)) ||
                 Added.Any(g => string.Equals(g.Folder, folder, StringComparison.OrdinalIgnoreCase)))
             {
                 skipped++;

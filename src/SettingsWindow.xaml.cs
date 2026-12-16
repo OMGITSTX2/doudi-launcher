@@ -37,6 +37,7 @@ public partial class SettingsWindow : Window
         ShowHiddenBox.IsChecked = settings.ShowHidden;
         MinimizeTrayBox.IsChecked = settings.MinimizeToTray;
         CloseTrayBox.IsChecked = settings.CloseToTray;
+        HideOnLaunchBox.IsChecked = settings.HideOnLaunch;
         StartFullscreenBox.IsChecked = settings.StartFullscreen;
         StartMinimizedBox.IsChecked = settings.StartMinimized;
         NotifyBox.IsChecked = settings.NotifyOnExit;
@@ -153,6 +154,7 @@ public partial class SettingsWindow : Window
         _settings.ShowHidden = ShowHiddenBox.IsChecked == true;
         _settings.MinimizeToTray = MinimizeTrayBox.IsChecked == true;
         _settings.CloseToTray = CloseTrayBox.IsChecked == true;
+        _settings.HideOnLaunch = HideOnLaunchBox.IsChecked == true;
         _settings.StartFullscreen = StartFullscreenBox.IsChecked == true;
         _settings.StartMinimized = StartMinimizedBox.IsChecked == true;
         _settings.NotifyOnExit = NotifyBox.IsChecked == true;
