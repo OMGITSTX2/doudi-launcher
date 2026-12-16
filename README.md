@@ -68,7 +68,8 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   the search box has a clear button and Esc clears the text; and Settings has **Open
   app.log** for error details. **Add game** Clear picture, **Edit game** Clear banner and
   Clear cover, and action Edit and Remove wait for a picture or action to be picked,
-  with a tooltip that says why.
+  with a tooltip that says why. The sort direction button says the current order, and
+  Metadata clears old results when you change the source.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

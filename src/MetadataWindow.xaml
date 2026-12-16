@@ -42,7 +42,8 @@
             </StackPanel>
             <StackPanel Grid.Column="2">
                 <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                <ComboBox x:Name="ProviderBox" Height="38" Margin="0,6,0,0" AutomationProperties.Name="Metadata source" />
+                <ComboBox x:Name="ProviderBox" Height="38" Margin="0,6,0,0" AutomationProperties.Name="Metadata source"
+                          SelectionChanged="ProviderBox_SelectionChanged" />
             </StackPanel>
             <Button x:Name="SearchButton" Grid.Column="4" Content="Search" Click="Search_Click" IsDefault="True"
                     Style="{StaticResource HeroButton}" Width="110" Height="38" VerticalAlignment="Bottom" />

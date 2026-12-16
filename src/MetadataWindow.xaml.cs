@@ -195,6 +195,18 @@ public partial class MetadataWindow : Window
         DetailCard.BeginAnimation(OpacityProperty, fadeIn);
     }
 
+    /// <summary>Stops old results from another source from being applied after the source changes.</summary>
+    private void ProviderBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || _busy || ResultsList is null) return;
+        var provider = ProviderBox.SelectedItem as string;
+        if (string.IsNullOrWhiteSpace(provider)) return;
+
+        ResultsList.ItemsSource = null;
+        UpdateApplyState();
+        StatusText.Text = "Source changed to " + provider + ". Press Search to load results from " + provider + ".";
+    }
+
     private void ResultsList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         UpdateApplyState();

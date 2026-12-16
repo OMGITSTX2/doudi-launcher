@@ -1857,7 +1857,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         GroupFilter.SelectedItem = GameFiltering.GroupKeys
             .FirstOrDefault(k => k.Equals(_settings.GroupBy, StringComparison.OrdinalIgnoreCase)) ?? "None";
 
-        SortDirButton.Content = _settings.SortDescending ? "↓" : "↑";
+        UpdateSortDirState();
 
         _loadingFilters = false;
     }
@@ -1869,7 +1869,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (SortBox.Items.Contains(_settings.SortBy)) SortBox.SelectedItem = _settings.SortBy;
         if (GroupFilter.Items.Contains(_settings.GroupBy)) GroupFilter.SelectedItem = _settings.GroupBy;
-        SortDirButton.Content = _settings.SortDescending ? "↓" : "↑";
+        UpdateSortDirState();
 
         _loadingFilters = wasLoading;
     }
@@ -1967,8 +1967,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void SortDir_Click(object sender, RoutedEventArgs e)
     {
         _settings.SortDescending = !_settings.SortDescending;
-        SortDirButton.Content = _settings.SortDescending ? "↓" : "↑";
+        UpdateSortDirState();
         ApplyFilters();
+    }
+
+    /// <summary>Shows the current sort direction in the arrow, tooltip and screen reader name.</summary>
+    private void UpdateSortDirState()
+    {
+        if (SortDirButton is null) return;
+        SortDirButton.Content = _settings.SortDescending ? "↓" : "↑";
+        var current = _settings.SortDescending ? "descending" : "ascending";
+        var next = _settings.SortDescending ? "ascending" : "descending";
+        SortDirButton.ToolTip = "Sort direction: " + current + ". Click to sort " + next + ".";
+        System.Windows.Automation.AutomationProperties.SetName(SortDirButton, "Sort direction: " + current);
     }
 
     private void Group_Changed(object sender, SelectionChangedEventArgs e)
@@ -2082,6 +2093,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         _settings.SortBy = preset.SortBy;
         _settings.SortDescending = preset.SortDescending;
+        UpdateSortDirState();
         _settings.GroupBy = preset.GroupBy;
         ApplySettingsControls();
 

@@ -56,9 +56,11 @@ a clear search button, Esc clears the focused search, Add game fills the name fr
 folder path, and Add game shows a disabled Clear picture state. `4.0.5` adds sort
 control screen reader names, disabled Clear banner/Cover and action Edit/Remove states
 in Game edit, line-length widths, and a wait cursor while Add game scans a folder.
-4.0.0, 4.0.1, 4.0.2, 4.0.3, 4.0.4 and 4.0.5 are merged into `master` and released. Do
-not merge or release future branch work without maintainer approval. Latest public
-release: 4.0.5.
+`4.0.6` adds a sort direction state description and tooltip, clears Metadata results
+when the source changes, sets the Edit game window title, and shortens Edit game
+helper lines. 4.0.0, 4.0.1, 4.0.2, 4.0.3, 4.0.4, 4.0.5 and 4.0.6 are merged into
+`master` and released. Do not merge or release future branch work without maintainer
+approval. Latest public release: 4.0.6.
 
 ## Maintainer release checklist
 
@@ -263,6 +265,10 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   disables Clear banner/Cover until a picture exists and disables action Edit/Remove
   until an action is selected, with tooltips; GameEdit header wraps at 680px and the
   Statistics activity hint at 620px; Add game uses a wait cursor while scanning a folder.
+- 4.0.6 adds `UpdateSortDirState` so the sort arrow, tooltip and screen reader name show
+  the current order; `ProviderBox_SelectionChanged` clears old Metadata results when the
+  source changes; Edit game sets the window title to the game name and wraps helper
+  lines at 620px.
 
 ## Verification
 
@@ -280,6 +286,7 @@ Checked on a Windows test machine with sandbox copies:
 - console harness run against 4.0.3: 140 passed, 0 failed (4.0.3 changes are UI-only).
 - console harness run against 4.0.4: 140 passed, 0 failed (4.0.4 changes are UI-only).
 - console harness run against 4.0.5: 140 passed, 0 failed (4.0.5 changes are UI-only).
+- console harness run against 4.0.6: 140 passed, 0 failed (4.0.6 changes are UI-only).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

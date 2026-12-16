@@ -35,6 +35,7 @@ public partial class GameEditWindow : Window
         _coverPath = game.CoverPath;
         _installSizeBytes = game.InstallSizeBytes;
 
+        Title = "Edit " + game.Name;
         TitleText.Text = "Edit " + game.Name;
         NameBox.Text = game.Name;
         SortBox.Text = game.SortingName;

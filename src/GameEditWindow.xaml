@@ -362,7 +362,8 @@
                         <TextBlock Text="Links" FontFamily="{StaticResource Font.Display}" FontSize="17"
                                    FontWeight="SemiBold" />
                         <TextBlock Text="One link per line, like: Official site | https://example.com"
-                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8" />
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8"
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
                         <TextBox x:Name="LinksBox" Height="78" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalContentAlignment="Top" Padding="12,8" />
                     </StackPanel>
@@ -374,7 +375,8 @@
                         <TextBlock Text="Actions" FontFamily="{StaticResource Font.Display}" FontSize="17"
                                    FontWeight="SemiBold" />
                         <TextBlock Text="Extra programs, links or scripts for this game. They show in the game menu."
-                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8" />
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8"
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
                         <ListBox x:Name="ActionsList" Height="110" DisplayMemberPath="Summary"
                                  SelectionChanged="ActionsList_SelectionChanged"
                                  MouseDoubleClick="ActionsList_DoubleClick" />
@@ -394,7 +396,8 @@
                         <TextBlock Text="Scripts" FontFamily="{StaticResource Font.Display}" FontSize="17"
                                    FontWeight="SemiBold" />
                         <TextBlock Text="PowerShell text or the path of a .ps1 / .bat file. Placeholders: {GamePath}, {GameFolder}, {ImagePath}, {Name}."
-                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,10" TextWrapping="Wrap" />
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,10" TextWrapping="Wrap"
+                                   MaxWidth="620" HorizontalAlignment="Left" />
 
                         <TextBlock Text="Before launch" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                         <TextBox x:Name="PreScriptBox" Height="58" Margin="0,6,0,10" AcceptsReturn="True"
