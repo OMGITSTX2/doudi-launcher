@@ -38,6 +38,7 @@ public partial class SettingsWindow : Window
         MinimizeTrayBox.IsChecked = settings.MinimizeToTray;
         CloseTrayBox.IsChecked = settings.CloseToTray;
         HideOnLaunchBox.IsChecked = settings.HideOnLaunch;
+        PerformanceModeBox.IsChecked = settings.GamePerformanceMode;
         StartFullscreenBox.IsChecked = settings.StartFullscreen;
         StartMinimizedBox.IsChecked = settings.StartMinimized;
         NotifyBox.IsChecked = settings.NotifyOnExit;
@@ -162,6 +163,7 @@ public partial class SettingsWindow : Window
         _settings.MinimizeToTray = MinimizeTrayBox.IsChecked == true;
         _settings.CloseToTray = CloseTrayBox.IsChecked == true;
         _settings.HideOnLaunch = HideOnLaunchBox.IsChecked == true;
+        _settings.GamePerformanceMode = PerformanceModeBox.IsChecked == true;
         _settings.StartFullscreen = StartFullscreenBox.IsChecked == true;
         _settings.StartMinimized = StartMinimizedBox.IsChecked == true;
         _settings.NotifyOnExit = NotifyBox.IsChecked == true;

@@ -46,6 +46,12 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 - **Play and Stop:** **Play** starts the selected game. While it runs, the button turns
   red and says **Stop**. **Stop** closes the game and its child processes. The button
   goes back to **Play** when the game closes by itself.
+- **Performance while playing:** while a game runs, the launcher runs at below normal
+  priority, frees unused memory, and slows or stops its own drawing and background work.
+  Its status timer runs only while a game runs, at 5 seconds when the window is hidden,
+  minimized or behind the game. Artwork warm-up and the daily backup wait until no game
+  runs. You can turn this off with **Lower launcher activity while a game runs** in
+  Settings (on by default).
 - **Motion details:** the **Details / Grid / List** switch slides a blue pill between the
   tabs; **Play** leans toward the cursor; check boxes squash when toggled; the favorite
   star fills with a small liquid slosh; metadata search shows a shimmer placeholder while
@@ -85,8 +91,9 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 - **Settings** has themes (**Dark**, **Midnight**, **Light**, **Forest**, **Ocean**,
   **Rose**, and **Auto**, which follows the Windows light or dark setting), plus custom
   JSON themes in `data\themes`; default view, grouping, hidden games, tray behavior, hide
-  the launcher when a game starts, start with Windows, start fullscreen or minimized, exit
-  confirmation, metadata keys, and backup, restore and folder sync.
+  the launcher when a game starts, lower launcher activity while a game runs (on by
+  default), start with Windows, start fullscreen or minimized, exit confirmation,
+  metadata keys, and backup, restore and folder sync.
 - **Back up library...** writes a zip with games, settings, emulators, themes, scripts
   and artwork. **Restore backup...** puts a backup back and keeps a safety zip of the
   current library first. **Sync** copies the library files to a folder you pick, for

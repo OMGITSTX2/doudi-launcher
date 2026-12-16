@@ -64,6 +64,8 @@
                             <CheckBox x:Name="CloseTrayBox" Content="Close to the notification area" Margin="0,0,20,8" />
                             <CheckBox x:Name="HideOnLaunchBox" Content="Hide the launcher when a game starts" Margin="0,0,20,8"
                                       ToolTip="The launcher goes to the notification area as soon as the game starts." />
+                            <CheckBox x:Name="PerformanceModeBox" Content="Lower launcher activity while a game runs" Margin="0,0,20,8"
+                                      ToolTip="The launcher runs at below normal priority, frees unused memory and slows its drawing work while a game or port runs. This keeps game frame rates and loading as fast as possible." />
                             <CheckBox x:Name="StartFullscreenBox" Content="Start in fullscreen" Margin="0,0,20,8" />
                             <CheckBox x:Name="StartMinimizedBox" Content="Start minimized to tray" Margin="0,0,20,8" />
                             <CheckBox x:Name="NotifyBox" Content="Show a notification when a game closes" Margin="0,0,20,8" />

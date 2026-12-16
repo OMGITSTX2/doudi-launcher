@@ -86,6 +86,7 @@ public sealed class AppSettings
     public bool ConfirmOnExit { get; set; } = true;
     public bool FullscreenController { get; set; } = true;
     public bool HideOnLaunch { get; set; }
+    public bool GamePerformanceMode { get; set; } = true;
 
     public string LastGameId { get; set; } = "";
 

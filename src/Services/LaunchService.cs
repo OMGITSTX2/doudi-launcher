@@ -26,16 +26,42 @@ public static class LaunchService
 
         PortEnvironment.Apply(psi, port.Folder);
 
+        // The log is buffered so heavy port output never slows the port while it runs.
+        // It is flushed on exit and every 25 lines.
+        var logLock = new object();
+        var pendingLines = 0;
         var log = new StreamWriter(new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite), Encoding.UTF8)
         {
-            AutoFlush = true,
+            AutoFlush = false,
         };
 
-        log.WriteLine($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] start {Path.GetFileName(exePath)} {arguments}");
+        void WriteLog(string? line)
+        {
+            if (line is null) return;
+
+            try
+            {
+                lock (logLock)
+                {
+                    log.WriteLine(line);
+                    if (++pendingLines >= 25)
+                    {
+                        pendingLines = 0;
+                        log.Flush();
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // The port closed while a line was still in the pipe.
+            }
+        }
+
+        WriteLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] start {Path.GetFileName(exePath)} {arguments}");
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        process.OutputDataReceived += (_, e) => Write(log, e.Data);
-        process.ErrorDataReceived += (_, e) => Write(log, e.Data);
+        process.OutputDataReceived += (_, e) => WriteLog(e.Data);
+        process.ErrorDataReceived += (_, e) => WriteLog(e.Data);
 
         try
         {
@@ -54,10 +80,13 @@ public static class LaunchService
         process.Exited += (_, _) =>
         {
             TryWait(process);
-            Write(log, $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] exit code {process.ExitCode}");
+            WriteLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] exit code {process.ExitCode}");
             try
             {
-                log.Dispose();
+                lock (logLock)
+                {
+                    log.Dispose();
+                }
             }
             catch (Exception)
             {
@@ -66,20 +95,6 @@ public static class LaunchService
         };
 
         return process;
-    }
-
-    private static void Write(TextWriter log, string? line)
-    {
-        if (line is null) return;
-
-        try
-        {
-            log.WriteLine(line);
-        }
-        catch (Exception)
-        {
-            // The port closed while a line was still in the pipe.
-        }
     }
 
     private static void TryWait(Process process)

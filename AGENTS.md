@@ -44,9 +44,10 @@ collections, search operators, drag-drop, tray game counts and more, `3.2.0` is 
 check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the remaining
 UI checks, `3.3.1` simplifies the public smiley icon, `3.4.0` adds small motion details and
 `4.0.0` adds the command palette, Library health, folder-size tools, random filters,
-automatic daily backups, Ocean/Rose/Auto themes and many check-and-fix repairs. 4.0.0 is
-merged into `master` and released. Do not merge or release future branch work without
-maintainer approval. Latest public release: 4.0.0.
+automatic daily backups, Ocean/Rose/Auto themes and many check-and-fix repairs. `4.0.1`
+adds low-impact game mode. 4.0.0 and 4.0.1 are merged into `master` and released. Do not
+merge or release future branch work without maintainer approval. Latest public release:
+4.0.1.
 
 ## Maintainer release checklist
 
@@ -216,6 +217,18 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
     `LibraryHealthWindow.xaml(.cs)`, `Services\CommandSearch.cs`,
     `Services\LibraryHealthService.cs`, `Services\FolderSizeService.cs`,
     `Services\ShortcutService.cs`. The public README stays games-only.
+- 4.0.1 adds `Services\PerformanceService.cs` and the Settings option **Lower launcher
+  activity while a game runs** (`AppSettings.GamePerformanceMode`, default true). While
+  any game or port runs, the launcher sets its own process priority to BelowNormal
+  (never the game's), trims its unused working set, and restores Normal priority when no
+  game or port runs. The 1-second tick timer starts only while something runs, ticks
+  every 5 seconds when the window is hidden/minimized/inactive, and skips hero and port
+  status drawing when the window is not visible and active. Playtime still credits from
+  `RunState.LastTickUtc`, so hidden ticks do not lose time. Startup artwork warm-up and
+  the daily automatic backup wait 3 and 10 seconds; if a game or port starts first, they
+  stay pending until all games close. `HideToTray` also trims memory when performance
+  mode is on. Port logs are buffered (flush every 25 lines and on exit) with a lock.
+  Never raise a game process priority above Normal.
 
 ## Verification
 
@@ -224,6 +237,13 @@ Checked on a Windows test machine with sandbox copies:
 - console harness run against 4.0.0: 121 passed, 0 failed (24 new checks cover palette
   commands/search, year and Installed filters, folder size, Library health, desktop
   shortcut, port path safety and themes).
+- console harness run against 4.0.1: 134 passed, 0 failed (13 new checks cover game mode
+  on/off, BelowNormal/Normal priority switching, tick intervals 0/1/5 seconds, default
+  on, memory trim, and restoring priority).
+- 4.0.1 sandbox process check: a published public exe started a dummy game; while it
+  ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
+  not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the
+  priority returned to Normal with no performance log errors.
 - 4.0.0 sandbox UI run: 54 checks passed (Ctrl+K and Commands palette, palette to
   Library health, health size scan saved, copy report, quick filter commands, details
   sessions, game menu status/copy/size, random filters, auto backup created, Ocean and

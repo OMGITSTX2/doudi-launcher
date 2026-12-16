@@ -38,6 +38,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private string _trayStatus = "";
     private DispatcherTimer? _tickTimer;
     private DispatcherTimer? _snackTimer;
+    private DispatcherTimer? _warmUpTimer;
+    private DispatcherTimer? _backupTimer;
+    private bool _performanceModeActive;
+    private bool _warmUpPending;
+    private bool _autoBackupPending;
     private DateTime _lastQuietSave = DateTime.UtcNow;
     private bool _loadingFilters = true;
     private bool _exiting;
@@ -154,6 +159,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         PlayButton.RenderTransform = _playShift = new TranslateTransform();
         PlayButtonLabel.RenderTransform = _playLabelShift = new TranslateTransform();
         Loaded += OnLoaded;
+        Activated += (_, _) => EnsureTickTimer();
+        Deactivated += (_, _) => EnsureTickTimer();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -194,15 +201,79 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_game is null && _visibleGames.Count > 0) SetSelectedGame(_visibleGames[0]);
 
         RefreshUi();
-        _ = GameArt.WarmUpAsync(Games);
         SetupTray();
-        _ = Task.Run(() => BackupService.AutoBackupIfDue());
 
+        // Artwork warm-up and the daily backup wait a little, so they never compete with a game that starts with the app.
+        _warmUpTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _warmUpTimer.Tick += (_, _) => { _warmUpTimer?.Stop(); QueueWarmUp(); };
+        _warmUpTimer.Start();
+        _backupTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
+        _backupTimer.Tick += (_, _) => { _backupTimer?.Stop(); QueueAutoBackup(); };
+        _backupTimer.Start();
+
+        // The tick timer only runs while a game or port is running.
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += Tick_Timer;
-        _tickTimer.Start();
 
         App.Log("window: ready with " + Games.Count + " game(s)");
+    }
+
+    private bool AnyRunActive => _gameRuns.Count > 0 || _portRuns.Count > 0;
+
+    private void EnsureTickTimer()
+    {
+        if (_tickTimer is null) return;
+
+        if (!AnyRunActive)
+        {
+            _tickTimer.Stop();
+            return;
+        }
+
+        var activeWindow = IsVisible && WindowState != WindowState.Minimized && IsActive;
+        var interval = PerformanceService.TickInterval(activeWindow, true);
+        if (_tickTimer.Interval != interval) _tickTimer.Interval = interval;
+        if (!_tickTimer.IsEnabled) _tickTimer.Start();
+    }
+
+    private void UpdatePerformanceMode()
+    {
+        var active = PerformanceService.ShouldUseGameMode(_settings.GamePerformanceMode, _gameRuns.Count, _portRuns.Count);
+        if (active == _performanceModeActive) return;
+
+        _performanceModeActive = active;
+        PerformanceService.SetGameMode(active);
+    }
+
+    private void QueueWarmUp()
+    {
+        if (AnyRunActive)
+        {
+            _warmUpPending = true;
+            return;
+        }
+
+        _warmUpPending = false;
+        _ = GameArt.WarmUpAsync(Games);
+    }
+
+    private void QueueAutoBackup()
+    {
+        if (AnyRunActive)
+        {
+            _autoBackupPending = true;
+            return;
+        }
+
+        _autoBackupPending = false;
+        _ = Task.Run(() => BackupService.AutoBackupIfDue());
+    }
+
+    private void ResumeDeferredStartupWork()
+    {
+        if (AnyRunActive) return;
+        if (_warmUpPending) QueueWarmUp();
+        if (_autoBackupPending) QueueAutoBackup();
     }
 
     /// <summary>Handles --fullscreen, --minimized, --game &lt;id or name&gt;, --play, --view and --search, plus the matching settings.</summary>
@@ -326,6 +397,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void HideToTray()
     {
         Hide();
+        EnsureTickTimer();
+        if (_settings.GamePerformanceMode) PerformanceService.TrimWorkingSet();
 
         if (!_trayHintShown && (_settings.CloseToTray || _settings.HideOnLaunch))
         {
@@ -352,6 +425,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (WindowState == WindowState.Minimized && _settings.MinimizeToTray && _tray is not null)
             Dispatcher.BeginInvoke(new Action(HideToTray));
+        EnsureTickTimer();
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
@@ -404,6 +478,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         _tickTimer?.Stop();
         _snackTimer?.Stop();
+        _warmUpTimer?.Stop();
+        _backupTimer?.Stop();
         _tray?.Dispose();
         _tray = null;
         Application.Current.Shutdown();
@@ -497,6 +573,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Tick_Timer(object? sender, EventArgs e)
     {
+        if (!AnyRunActive)
+        {
+            _tickTimer?.Stop();
+            return;
+        }
+
+        var showUi = IsVisible && WindowState != WindowState.Minimized && IsActive;
         var dirty = false;
 
         foreach (var pair in _gameRuns.ToList())
@@ -518,11 +601,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 dirty = true;
             }
 
-            pair.Key.Status = "Running... " + DisplayText.Running(DateTime.Now - pair.Value.StartLocal);
+            if (showUi)
+                pair.Key.Status = "Running... " + DisplayText.Running(DateTime.Now - pair.Value.StartLocal);
         }
 
-        if (_game is not null && _gameRuns.ContainsKey(_game))
+        // While hidden, minimized or behind the game, skip all drawing work.
+        if (showUi && _game is not null && _gameRuns.ContainsKey(_game))
             OnPropertyChanged(nameof(HeroRunningInfo));
+
+        if (_tickTimer is not null)
+        {
+            var target = PerformanceService.TickInterval(showUi, true);
+            if (_tickTimer.Interval != target) _tickTimer.Interval = target;
+        }
 
         if (dirty && DateTime.UtcNow - _lastQuietSave > TimeSpan.FromSeconds(25))
         {
@@ -2068,6 +2159,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
 
         _gameRuns[game] = state;
+        EnsureTickTimer();
         game.IsRunning = true;
         game.LastPlayed = DateTime.Now;
         game.Status = "Running...";
@@ -2111,6 +2203,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         NotifyHero();
         RefreshUi();
+        UpdatePerformanceMode();
         }
         finally
         {
@@ -2170,6 +2263,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         game.PlaytimeSeconds += added;
 
         _gameRuns.Remove(game);
+        UpdatePerformanceMode();
+        EnsureTickTimer();
 
         try
         {
@@ -2211,6 +2306,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         NotifyHero();
         RefreshUi();
+        ResumeDeferredStartupWork();
     }
 
     private void PickExe(GameEntry game)
@@ -2569,6 +2665,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _viewMode = _settings.ViewMode;
         ApplySettingsControls();
         ApplyFilters();
+        UpdatePerformanceMode();
         ShowSnackbar("Settings saved.");
     }
 
@@ -3027,6 +3124,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             };
 
             _portRuns[port] = state;
+            EnsureTickTimer();
             port.IsRunning = true;
             port.Status = "Running...";
             port.LastPlayed = DateTime.Now;
@@ -3048,6 +3146,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         NotifyHero();
+        UpdatePerformanceMode();
     }
 
     /// <summary>Stop closes the port. Its exit puts the button back to Launch.</summary>
@@ -3113,6 +3212,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         _portRuns.Remove(port);
+        UpdatePerformanceMode();
+        EnsureTickTimer();
 
         try
         {
@@ -3139,6 +3240,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (ReferenceEquals(port, _port)) NotifyHero();
         RefreshUi();
         UpdateTrayStatus();
+        ResumeDeferredStartupWork();
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
