@@ -29,13 +29,14 @@
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                                  Opened="PortMenu_Opened">
                         <MenuItem Header="Remove" Click="RemovePort_Click" Tag="{Binding}"
+                                  Foreground="{DynamicResource Status.Danger}"
                                   ToolTip="Remove from this list. The files stay on disk." />
                     </ContextMenu>
                 </Border.ContextMenu>
 
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom">
-                        <Button Click="Launch_Click" IsEnabled="{Binding CanLaunch}">
+                        <Button Click="Launch_Click" IsEnabled="{Binding CanLaunch}" ToolTipService.ShowOnDisabled="True">
                             <Button.Style>
                                 <Style TargetType="Button" BasedOn="{StaticResource HeroButton}">
                                     <Setter Property="Content" Value="{Binding MainLabel}" />
@@ -113,7 +114,7 @@
                                Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
                 </DockPanel>
 
-                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                <ScrollViewer x:Name="SidebarScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                               HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,0">
                     <StackPanel>
                         <StackPanel x:Name="GameList" />
@@ -215,6 +216,7 @@
                         <Grid Width="210">
                             <TextBox x:Name="SearchBox" Height="34" VerticalContentAlignment="Center"
                                      TextChanged="SearchBox_TextChanged"
+                                     AutomationProperties.Name="Search library"
                                      ToolTip="Search any text. Use quotes for a phrase. Filters: genre:rpg, tag:co-op, collection:backlog, source:steam, status:completed, year:2013, is:favorite, is:missing. Put - before a term to exclude it." />
                             <TextBlock x:Name="SearchHint" Text="Search library..." FontSize="12"
                                        Foreground="{DynamicResource Text.Muted}" Margin="12,0,0,0"
@@ -274,16 +276,23 @@
                     </WrapPanel>
 
                     <WrapPanel>
-                        <TextBlock Text="Presets" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                        <TextBox x:Name="PresetNameBox" Width="150" Height="34" Margin="0,0,6,0"
-                                 VerticalContentAlignment="Center" ToolTip="Name for a new preset" />
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="Preset name" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <TextBox x:Name="PresetNameBox" Width="150" Height="34"
+                                     VerticalContentAlignment="Center" ToolTip="Name for a new preset"
+                                     AutomationProperties.Name="Preset name" />
+                        </StackPanel>
                         <Button Content="Save preset" Click="SavePreset_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="100" Margin="0,0,12,0" />
-                        <ComboBox x:Name="PresetBox" Width="150" Height="34" Margin="0,0,6,0" />
+                                Height="34" Width="100" Margin="0,0,12,0" VerticalAlignment="Bottom" />
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="Saved presets" FontSize="11" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="PresetBox" Width="150" Height="34" ToolTip="Pick a saved preset"
+                                      AutomationProperties.Name="Saved presets" />
+                        </StackPanel>
                         <Button Content="Load" Click="LoadPreset_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="64" Margin="0,0,6,0" />
+                                Height="34" Width="64" Margin="0,0,6,0" VerticalAlignment="Bottom" ToolTip="Show this preset on the library." />
                         <Button Content="Delete" Click="DeletePreset_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="70" />
+                                Height="34" Width="70" VerticalAlignment="Bottom" ToolTip="Delete the selected preset." />
                     </WrapPanel>
                 </StackPanel>
             </Border>
@@ -365,6 +374,8 @@
                                     <Button x:Name="PlayButton" Click="Play_Click"
                                             Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
                                             Style="{StaticResource HeroButton}" Width="150" Height="42"
+                                            ToolTip="{Binding PlayToolTip}" ToolTipService.ShowOnDisabled="True"
+                                            AutomationProperties.Name="{Binding PlayLabel}"
                                             MouseMove="PlayButton_MouseMove" MouseLeave="PlayButton_MouseLeave">
                                         <TextBlock x:Name="PlayButtonLabel" Text="{Binding PlayLabel}" />
                                     </Button>
@@ -380,9 +391,9 @@
                                        FontWeight="SemiBold" Margin="0,0,0,10" />
                             <WrapPanel x:Name="DetailsMetaPanel" />
                             <TextBlock x:Name="DetailsNotesText" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
-                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                                       TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="720" HorizontalAlignment="Left" />
                             <TextBlock x:Name="DetailsSessionsText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
-                                       TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+                                       TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="720" HorizontalAlignment="Left" Visibility="Collapsed" />
                             <WrapPanel x:Name="DetailsLinksPanel" Margin="0,6,0,0" />
                         </StackPanel>
                     </Border>
@@ -393,15 +404,29 @@
                     <!-- List view -->
                     <StackPanel x:Name="ListHost" />
 
-                    <TextBlock x:Name="NoGamesText"
-                               Text="No games yet. Click + Add game in the sidebar, then pick the game folder and its exe. You can also import installed games or drop a game folder on this window."
-                               FontSize="14" Foreground="{DynamicResource Text.Muted}" Margin="0,40,0,0"
-                               TextWrapping="Wrap" MaxWidth="660" HorizontalAlignment="Left" />
+                    <StackPanel x:Name="NoGamesPanel" Margin="0,36,0,0" MaxWidth="660" HorizontalAlignment="Left">
+                        <TextBlock Text="Your library is empty" FontFamily="{StaticResource Font.Display}" FontSize="22"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Text="Add a game folder to start. Pick its exe the first time you press Play. You can also import games from Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net or Xbox, or drop a game folder on this window."
+                                   FontSize="13" Foreground="{DynamicResource Text.Muted}" Margin="0,8,0,0"
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
+                        <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                            <Button Content="+  Add game" Click="AddFirstGame_Click" Style="{StaticResource HeroButton}"
+                                    Width="150" Height="40" />
+                            <Button Content="Import installed games" Click="ImportGames_Click"
+                                    Style="{StaticResource TonalButton}" Width="190" Height="40" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
 
-                    <TextBlock x:Name="NoResultsText"
-                               Text="No games match the current search or filters. Clear the filters to see the whole library."
-                               FontSize="14" Foreground="{DynamicResource Text.Muted}" Margin="0,40,0,0"
-                               TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Visibility="Collapsed" />
+                    <StackPanel x:Name="NoResultsPanel" Margin="0,36,0,0" MaxWidth="620" HorizontalAlignment="Left" Visibility="Collapsed">
+                        <TextBlock Text="No games match" FontFamily="{StaticResource Font.Display}" FontSize="22"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                        <TextBlock Text="Try fewer words, or clear a search or filter to see your whole library again."
+                                   FontSize="13" Foreground="{DynamicResource Text.Muted}" Margin="0,8,0,0"
+                                   TextWrapping="Wrap" MaxWidth="560" HorizontalAlignment="Left" />
+                        <Button Content="Clear search and filters" Click="ClearFilters_Click"
+                                Style="{StaticResource TonalButton}" Width="190" Height="40" Margin="0,14,0,0" HorizontalAlignment="Left" />
+                    </StackPanel>
 
                     <StackPanel x:Name="PortsSection">
                         <TextBlock Text="Ports" FontFamily="{StaticResource Font.Display}" FontSize="20"
@@ -414,7 +439,7 @@
                         <TextBlock x:Name="EmptyText"
                                    Text="No ports yet. Click Add port and paste the GitHub link of a port, or pick a zip file."
                                    FontSize="13" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0"
-                                   HorizontalAlignment="Left" VerticalAlignment="Top" />
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" VerticalAlignment="Top" />
                     </StackPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -425,7 +450,8 @@
                 Margin="0,0,24,22" Background="{DynamicResource Surface.Elevated}"
                 BorderBrush="{DynamicResource Border.Card}" BorderThickness="1" CornerRadius="10"
                 Padding="16,10" Visibility="Collapsed" IsHitTestVisible="False">
-            <TextBlock x:Name="SnackbarText" FontSize="13" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock x:Name="SnackbarText" FontSize="13" Foreground="{DynamicResource Text.Primary}"
+                       TextWrapping="Wrap" MaxWidth="560" />
         </Border>
     </Grid>
 </Window>

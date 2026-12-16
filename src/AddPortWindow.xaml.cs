@@ -217,7 +217,7 @@ public partial class AddPortWindow : Window
         }
         catch (Exception ex)
         {
-            if (!_closing) Status("Failed. " + ex.Message);
+            if (!_closing) Status("Did not work. " + ex.Message + "\n\nCheck the GitHub link and your internet connection, then try again.");
         }
         finally
         {
@@ -245,7 +245,7 @@ public partial class AddPortWindow : Window
         }
         catch (Exception ex)
         {
-            Status("Failed. " + ex.Message);
+            Status("Could not install the port. " + ex.Message + "\n\nCheck that the zip file is still in your Downloads folder and that the port folder is writable, then try again.");
         }
     }
 

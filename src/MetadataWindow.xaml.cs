@@ -58,6 +58,9 @@ public partial class MetadataWindow : Window
         _busy = busy;
         SearchButton.IsEnabled = !busy;
         ApplyButton.IsEnabled = !busy && ResultsList.SelectedItem is MetadataResult;
+        ApplyButton.ToolTip = busy
+            ? "Wait for the current search to finish."
+            : "Pick a search result first, then Apply to game.";
         ProviderBox.IsEnabled = !busy;
         SearchBox.IsEnabled = !busy;
     }
@@ -74,7 +77,7 @@ public partial class MetadataWindow : Window
         var query = SearchBox.Text.Trim();
         if (query.Length == 0)
         {
-            StatusText.Text = "Type a name first.";
+            StatusText.Text = "Type a game name first, then press Search.";
             return;
         }
 
@@ -112,7 +115,7 @@ public partial class MetadataWindow : Window
         }
         catch (Exception ex)
         {
-            if (!_closing) StatusText.Text = "Search failed. " + ex.Message;
+            if (!_closing) StatusText.Text = "Search failed. Check your internet connection and try again. Details: " + ex.Message;
         }
         finally
         {
@@ -208,7 +211,7 @@ public partial class MetadataWindow : Window
         if (_busy) return;
         if (ResultsList.SelectedItem is not MetadataResult selected)
         {
-            StatusText.Text = "Pick a result first.";
+            StatusText.Text = "Pick a search result from the list first, then press Apply to game.";
             return;
         }
 
@@ -242,7 +245,7 @@ public partial class MetadataWindow : Window
         }
         catch (Exception ex)
         {
-            if (!_closing) StatusText.Text = "Apply failed. " + ex.Message;
+            if (!_closing) StatusText.Text = "Apply failed. Check that the data folder is writable, then try again. Details: " + ex.Message;
         }
         finally
         {

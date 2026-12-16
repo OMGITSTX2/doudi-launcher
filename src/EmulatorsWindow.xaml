@@ -35,7 +35,9 @@
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Add" Click="Add_Click" Style="{StaticResource TonalButton}" Width="70" />
-                        <Button Content="Remove" Click="Remove_Click" Style="{StaticResource TonalButton}" Width="80" Margin="8,0,0,0" />
+                        <Button Content="Remove" Click="Remove_Click" Style="{StaticResource StopButton}"
+                                Width="80" Height="34" FontSize="12" Margin="8,0,0,0"
+                                ToolTip="Remove the selected emulator from the list. Game files are not touched." />
                     </StackPanel>
                     <ListBox x:Name="EmulatorsList" SelectionChanged="EmulatorsList_SelectionChanged" />
                 </DockPanel>

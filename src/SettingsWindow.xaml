@@ -21,7 +21,7 @@
             <TextBlock Text="Settings" FontFamily="{StaticResource Font.Display}" FontSize="24"
                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
             <TextBlock Text="Settings stay on this PC in Launcher\data\settings.json."
-                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" MaxWidth="600" HorizontalAlignment="Left" />
         </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,12">
@@ -79,27 +79,48 @@
                     <StackPanel>
                         <TextBlock Text="Library, backup and sync" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
                         <WrapPanel>
-                            <Button Content="Back up library..." Click="Backup_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
-                            <Button Content="Restore backup..." Click="Restore_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
+                            <Button x:Name="BackupButton" Content="Back up library..." Click="Backup_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
                             <Button Content="Emulators..." Click="Emulators_Click" Style="{StaticResource TonalButton}" Width="130" Margin="0,0,8,8" />
                             <Button Content="Open data folder" Click="OpenData_Click" Style="{StaticResource TonalButton}" Width="150" Margin="0,0,8,8" />
                             <Button Content="Open themes folder" Click="OpenThemes_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
                             <Button Content="Open backups folder" Click="OpenBackups_Click" Style="{StaticResource TonalButton}" Width="170" Margin="0,0,8,8" />
                         </WrapPanel>
-                        <TextBlock Text="A backup is a zip with games, settings, emulators, scripts, themes and artwork. Restore replaces the current library."
-                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                        <TextBlock Text="A backup is a zip with games, settings, emulators, scripts, themes and artwork."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,10" MaxWidth="620" HorizontalAlignment="Left" />
+                        <Border Background="{DynamicResource Surface.Input}" CornerRadius="8" Padding="12" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="Restore replaces the library" FontWeight="SemiBold" FontSize="12" />
+                                    <TextBlock x:Name="RestoreHintText"
+                                               Text="This replaces games, settings, emulators and artwork with the backup. A safety copy is saved first."
+                                               FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                                               MaxWidth="520" HorizontalAlignment="Left" Margin="0,4,0,0" />
+                                </StackPanel>
+                                <Button Grid.Column="1" x:Name="RestoreButton" Content="Restore backup..." Click="Restore_Click"
+                                        Style="{StaticResource StopButton}" Width="160" Height="38" FontSize="13"
+                                        VerticalAlignment="Center" ToolTipService.ShowOnDisabled="True"
+                                        ToolTip="Restore the library from a backup file." />
+                            </Grid>
+                        </Border>
                         <CheckBox x:Name="AutoBackupBox" Content="Make one automatic backup a day (keep the newest 5 in data\backups\auto)" Margin="0,0,0,8" />
                         <CheckBox x:Name="AutoSyncBox" Content="Sync the library to this folder after every change (for example a cloud drive folder)" Margin="0,0,0,8" />
+                        <TextBlock Text="Sync folder" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="SyncBox" Height="36" VerticalContentAlignment="Center" />
+                            <TextBox x:Name="SyncBox" Height="36" VerticalContentAlignment="Center"
+                                     AutomationProperties.Name="Sync folder" ToolTip="The folder where the library files are copied after every change." />
                             <Button Grid.Column="1" Content="Browse..." Click="BrowseSync_Click" Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
                         </Grid>
+                        <ProgressBar x:Name="LibraryProgress" IsIndeterminate="True" Visibility="Collapsed" Margin="0,10,0,0" />
                         <TextBlock x:Name="LibraryStatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
-                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
 
@@ -107,7 +128,7 @@
                     <StackPanel>
                         <TextBlock Text="Metadata lookup" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
                         <TextBlock Text="Steam Store lookup needs no key. IGDB needs a free client id and secret from a Twitch developer account. Keys stay on this PC."
-                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,0,0,12" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -130,7 +151,7 @@
                     <StackPanel>
                         <TextBlock Text="About this build" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" />
                         <TextBlock x:Name="AboutText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
-                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,8,0,0" />
                     </StackPanel>
                 </Border>
             </StackPanel>

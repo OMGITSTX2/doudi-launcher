@@ -45,9 +45,12 @@ check-and-fix build, `3.2.1` is the artwork layout fix, `3.3.0` finishes the rem
 UI checks, `3.3.1` simplifies the public smiley icon, `3.4.0` adds small motion details and
 `4.0.0` adds the command palette, Library health, folder-size tools, random filters,
 automatic daily backups, Ocean/Rose/Auto themes and many check-and-fix repairs. `4.0.1`
-adds low-impact game mode. 4.0.0 and 4.0.1 are merged into `master` and released. Do not
-merge or release future branch work without maintainer approval. Latest public release:
-4.0.1.
+adds low-impact game mode. `4.0.2` adds UX polish from 10 design tips: labels above
+inputs, teaching empty states with action buttons, disabled-button reasons, selected
+states, progress bars, kept scroll position, separate destructive actions,
+fix-focused error text and readable line length. 4.0.0, 4.0.1 and 4.0.2 are merged into
+`master` and released. Do not merge or release future branch work without maintainer
+approval. Latest public release: 4.0.2.
 
 ## Maintainer release checklist
 
@@ -229,6 +232,14 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   stay pending until all games close. `HideToTray` also trims memory when performance
   mode is on. Port logs are buffered (flush every 25 lines and on exit) with a lock.
   Never raise a game process priority above Normal.
+- 4.0.2 UX polish adds labels above inputs in Settings, Metadata, Add game and the main
+  window presets; teaching empty states with action buttons in the main window and
+  command palette; disabled-reason tooltips with `ToolTipService.ShowOnDisabled` on
+  Play, Add game, Apply, Add selected, Restore, port Launch, random and fullscreen
+  buttons; selected states for game rows, Filters, view tabs and presets; progress bars
+  for backup, restore, store import and folder-size scan; scroll keep in `RefreshUi`;
+  danger-coloured separated uninstall/remove/restore/reset controls; and error text that
+  states the fix.
 
 ## Verification
 
@@ -240,6 +251,9 @@ Checked on a Windows test machine with sandbox copies:
 - console harness run against 4.0.1: 134 passed, 0 failed (13 new checks cover game mode
   on/off, BelowNormal/Normal priority switching, tick intervals 0/1/5 seconds, default
   on, memory trim, and restoring priority).
+- console harness run against 4.0.2: 140 passed, 0 failed (6 new checks cover port button
+  tooltips for missing files, launcher, runtime and running state, and tooltip updates
+  when the running state changes).
 - 4.0.1 sandbox process check: a published public exe started a dummy game; while it
   ran the launcher priority was BelowNormal, working set was 79.9 MB, and CPU time did
   not grow over 5 seconds hidden (`0.812` to `0.812` seconds). After the game closed the

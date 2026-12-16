@@ -406,10 +406,11 @@
                             <TextBlock Text="Play history" FontFamily="{StaticResource Font.Display}" FontSize="17"
                                        FontWeight="SemiBold" />
                             <TextBlock x:Name="HistoryText" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
-                                       Margin="0,8,0,0" TextWrapping="Wrap" />
+                                       Margin="0,8,0,0" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
                         </StackPanel>
                         <Button Grid.Column="1" Content="Reset play time" Click="ResetPlaytime_Click"
-                                Style="{StaticResource TonalButton}" Width="140" VerticalAlignment="Center" />
+                                Style="{StaticResource StopButton}" Width="140" Height="38" FontSize="13" VerticalAlignment="Center"
+                                ToolTip="Clear the play time and play count for this game." />
                     </Grid>
                 </Border>
             </StackPanel>

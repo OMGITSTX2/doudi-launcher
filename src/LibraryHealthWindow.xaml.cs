@@ -72,6 +72,9 @@ public partial class LibraryHealthWindow : Window
                     : "No problems found. The library looks healthy.",
                 FontSize = 13,
                 Foreground = (Brush)FindResource("Text.Muted"),
+                TextWrapping = TextWrapping.Wrap,
+                MaxWidth = 640,
+                HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(8, 8, 8, 12),
             };
             IssuesPanel.Children.Add(empty);
@@ -226,6 +229,9 @@ public partial class LibraryHealthWindow : Window
     {
         if (_games.Count == 0 || _scanCts is not null) return;
         ScanSizesButton.IsEnabled = false;
+        ScanProgress.Maximum = _games.Count;
+        ScanProgress.Value = 0;
+        ScanProgress.Visibility = Visibility.Visible;
         var cts = new CancellationTokenSource();
         _scanCts = cts;
         var done = 0;
@@ -238,6 +244,7 @@ public partial class LibraryHealthWindow : Window
             {
                 if (_closing) return;
                 StatusText.Text = "Scanning folder sizes... " + (i + 1) + " / " + _games.Count;
+                ScanProgress.Value = i + 1;
                 var game = _games[i];
                 var size = await FolderSizeService.MeasureAsync(game.Folder, cts.Token);
                 if (_closing) return;
@@ -265,6 +272,7 @@ public partial class LibraryHealthWindow : Window
         }
         finally
         {
+            if (!_closing) ScanProgress.Visibility = Visibility.Collapsed;
             if (ReferenceEquals(_scanCts, cts)) _scanCts = null;
             cts.Dispose();
         }
@@ -291,7 +299,7 @@ public partial class LibraryHealthWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Could not copy the report. " + ex.Message;
+            StatusText.Text = "Could not copy the report. Try again, or select the text and copy it by hand. Details: " + ex.Message;
         }
     }
 

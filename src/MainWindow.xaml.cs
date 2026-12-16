@@ -56,6 +56,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private TranslateTransform? _playLabelShift;
     private string? _favoriteKey;
     private bool? _favoriteShown;
+    private string _lastListSignature = "";
+    private string _lastContentSignature = "";
 
     private sealed class RunState
     {
@@ -116,6 +118,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     public string PlayLabel => IsGameRunning ? "■   Stop" : "▶   Play";
 
+    /// <summary>Explains what the Play button does, and what is missing when it cannot start yet.</summary>
+    public string PlayToolTip
+    {
+        get
+        {
+            if (_game is null) return "Pick a game first.";
+            if (IsGameRunning) return "Stop " + _game.Name + ".";
+            if (_game.HasEmulator && !_game.HasImage) return "Pick the game image first. Click Play to choose it.";
+            if (!_game.CanPlay) return "This game has no exe yet. Click Play to pick it, or use Edit.";
+            return "Start " + _game.Name + ".";
+        }
+    }
+
     /// <summary>The version of this build, for example v3.4.0. It comes from the project file.</summary>
     public string AppVersion => FormatVersion();
 
@@ -161,6 +176,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         Loaded += OnLoaded;
         Activated += (_, _) => EnsureTickTimer();
         Deactivated += (_, _) => EnsureTickTimer();
+        UpdateFiltersButtonState();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -693,11 +709,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void SelectGame(GameEntry? game, bool refresh = true)
     {
+        var changed = !ReferenceEquals(game, _game);
         SetSelectedGame(game);
         if (!refresh) return;
 
         NotifyHero();
         RefreshUi();
+
+        // A new game in Details view starts at its banner. Grid and List keep their scroll position.
+        if (changed && _viewMode == "Details" && IsLoaded) ContentScroll.ScrollToTop();
     }
 
     private void SelectPort(PortEntry? port)
@@ -722,6 +742,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         OnPropertyChanged(nameof(IsGameRunning));
         OnPropertyChanged(nameof(ShowPlayButton));
         OnPropertyChanged(nameof(PlayLabel));
+        OnPropertyChanged(nameof(PlayToolTip));
         UpdatePlayButton();
 
         if (HeroFavoriteButton is not null)
@@ -803,6 +824,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (_game is null && _visibleGames.Count > 0) SetSelectedGame(_visibleGames[0]);
 
+        // Keep the scroll position when the same list is redrawn for a small change (favorite, edit, play state).
+        var listOffset = SidebarScroll?.VerticalOffset ?? 0;
+        var contentOffset = ContentScroll?.VerticalOffset ?? 0;
+        var listSignature = string.Join("\u001f", _visibleGames.Select(g => g.Id));
+        var contentSignature = (_game?.Id ?? "") + "|" + _viewMode + "|" + listSignature + "|" + (_port?.Id ?? "");
+        var keepList = listSignature == _lastListSignature && listOffset > 0;
+        var keepContent = contentSignature == _lastContentSignature && contentOffset > 0;
+        _lastListSignature = listSignature;
+        _lastContentSignature = contentSignature;
+
         BuildGameList();
         BuildGrid();
         BuildList();
@@ -813,6 +844,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         UpdateSummary();
         UpdateViewButtons();
         NotifyHero();
+
+        if (keepList || keepContent)
+        {
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+            {
+                if (keepList && SidebarScroll is not null) SidebarScroll.ScrollToVerticalOffset(listOffset);
+                if (keepContent && ContentScroll is not null) ContentScroll.ScrollToVerticalOffset(contentOffset);
+            }));
+        }
     }
 
     private void UpdateViewVisibility()
@@ -826,8 +866,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ListHost.Visibility = mode == "List" && _visibleGames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PortsSection.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
 
-        NoGamesText.Visibility = Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        NoResultsText.Visibility = Games.Count > 0 && _visibleGames.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoGamesPanel.Visibility = Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        NoResultsPanel.Visibility = Games.Count > 0 && _visibleGames.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateViewButtons()
@@ -854,7 +894,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             }
 
             if (tab.Button is not null)
+            {
                 tab.Button.Foreground = (Brush)FindResource(active ? "Text.OnAccent" : "Text.Secondary");
+                System.Windows.Automation.AutomationProperties.SetItemStatus(tab.Button, active ? "Selected" : "");
+            }
         }
 
         MoveViewPill(activeMode, activeLeft, activeWidth);
@@ -1000,6 +1043,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             panel.Children.Add(bar);
             panel.Children.Add(name);
 
+            var selectedRow = ReferenceEquals(game, _game);
             var row = new Border
             {
                 Style = rowStyle,
@@ -1011,8 +1055,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 ToolTip = game.Name + "  ·  " + game.SourceDisplay,
             };
 
+            // Only the selected row gets a local background, so the row style hover still works on the others.
+            if (selectedRow) row.Background = (Brush)FindResource("Surface.CardHover");
             row.MouseLeftButtonUp += (_, _) => SelectGame(game);
             System.Windows.Automation.AutomationProperties.SetName(row, prefix);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(row, selectedRow ? "Selected" : "");
             GameList.Children.Add(row);
         }
     }
@@ -1063,11 +1110,6 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             menu.Items.Add(Menu("Install", () => RunInstaller(game, uninstall: false)));
         }
 
-        if (!string.IsNullOrWhiteSpace(game.UninstallerPath) && File.Exists(game.UninstallerPath))
-        {
-            menu.Items.Add(Menu("Uninstall", () => RunInstaller(game, uninstall: true)));
-        }
-
         menu.Items.Add(new Separator());
         menu.Items.Add(Menu(game.Favorite ? "Remove from favorites" : "Add to favorites", () => ToggleFavorite(game)));
         menu.Items.Add(Menu(game.Hidden ? "Unhide game" : "Hide game", () => ToggleHidden(game)));
@@ -1087,8 +1129,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (game.HasExe) copyMenu.Items.Add(Menu("Exe path", () => CopyText(game.Exe, "Exe path")));
         menu.Items.Add(copyMenu);
 
+        // Destructive actions sit alone at the bottom and use the danger colour.
+        if (!string.IsNullOrWhiteSpace(game.UninstallerPath) && File.Exists(game.UninstallerPath))
+        {
+            menu.Items.Add(new Separator());
+            menu.Items.Add(DangerMenu("Uninstall", () => RunInstaller(game, uninstall: true)));
+        }
+
         menu.Items.Add(new Separator());
-        menu.Items.Add(Menu("Remove game", () => RemoveGame(game)));
+        menu.Items.Add(DangerMenu("Remove game", () => RemoveGame(game)));
 
         return menu;
     }
@@ -1099,6 +1148,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var item = new MenuItem { Header = header };
         item.Click += (_, _) => action();
+        return item;
+    }
+
+    private static MenuItem DangerMenu(string header, Action action)
+    {
+        var item = Menu(header, action);
+        item.SetResourceReference(Control.ForegroundProperty, "Status.Danger");
         return item;
     }
 
@@ -1831,7 +1887,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_game is not null && !_visibleGames.Contains(_game)) SetSelectedGame(_visibleGames.FirstOrDefault());
         if (_game is null && _visibleGames.Count > 0) SetSelectedGame(_visibleGames[0]);
 
+        // A new result list starts at the top instead of keeping an old offset.
+        _lastListSignature = "";
+        _lastContentSignature = "";
         RefreshUi();
+        if (!IsLoaded) return;
+        ContentScroll.ScrollToTop();
+        SidebarScroll.ScrollToTop();
     }
 
     private void ClearFilterControls()
@@ -1895,6 +1957,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void FiltersButton_Click(object sender, RoutedEventArgs e)
     {
         FilterPanel.Visibility = FilterPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        UpdateFiltersButtonState();
+    }
+
+    /// <summary>The Filters button shows when the filter panel is open.</summary>
+    private void UpdateFiltersButtonState()
+    {
+        if (FiltersButton is null) return;
+        var open = FilterPanel.Visibility == Visibility.Visible;
+        FiltersButton.Background = (Brush)FindResource(open ? "Accent.Soft" : "Surface.Elevated");
+        FiltersButton.Foreground = (Brush)FindResource(open ? "Accent.Hero" : "Text.Primary");
+        System.Windows.Automation.AutomationProperties.SetName(FiltersButton, open ? "Filters, open" : "Filters");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(FiltersButton, open ? "Expanded" : "Collapsed");
     }
 
     private void ClearFilters_Click(object sender, RoutedEventArgs e)
@@ -2002,6 +2076,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var name = PresetBox.SelectedItem as string;
         if (string.IsNullOrWhiteSpace(name)) return;
+
+        var answer = MessageBox.Show(this,
+            "Delete the preset \"" + name + "\"?\n\nIts saved search and filters are removed. Your games stay in the library.",
+            "Delete preset", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer != MessageBoxResult.Yes) return;
 
         _settings.Presets.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         Store.SaveSettings(_settings);
@@ -2141,7 +2220,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             game.NotifyLibraryChanged();
             if (!GameLauncher.IsUacCanceled(ex))
             {
-                MessageBox.Show(this, "The game did not start.\n\n" + ex.Message,
+                MessageBox.Show(this,
+                    "The game did not start.\n\n" + ex.Message + "\n\nCheck that the game exe and its folder still exist, then try again. Use Edit to pick another exe.",
                     game.Name, MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
@@ -2248,7 +2328,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (_gameRuns.ContainsKey(game)) ShowSnackbar("Could not close " + game.Name + ". It is still running.");
+                    if (_gameRuns.ContainsKey(game)) ShowSnackbar("Could not close " + game.Name + ". Close it from Task Manager, then try again.");
                 }));
             }
         });
@@ -2484,6 +2564,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     // ---------------------------------------------------------------- add and import games
 
     private void AddGame_Click(object sender, MouseButtonEventArgs e) => OpenAddGameDialog();
+
+    private void AddFirstGame_Click(object sender, RoutedEventArgs e) => OpenAddGameDialog();
 
     private void OpenAddGameDialog()
     {
@@ -3095,7 +3177,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (!File.Exists(exe))
         {
-            MessageBox.Show(this, "This file is missing:\n\n" + exe,
+            MessageBox.Show(this,
+                "The port file is missing:\n\n" + exe + "\n\nRestore the port files, or remove the port and add it again.",
                 port.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -3141,7 +3224,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             port.IsRunning = false;
             port.Status = "Failed to start.";
-            MessageBox.Show(this, "The port did not start.\n\n" + ex.Message,
+            MessageBox.Show(this,
+                "The port did not start.\n\n" + ex.Message + "\n\nCheck that the port files still exist, then try Launch again.",
                 port.Name, MessageBoxButton.OK, MessageBoxImage.Error);
         }
 
@@ -3187,7 +3271,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 Dispatcher.BeginInvoke(new Action(() =>
                 {
-                    if (_portRuns.ContainsKey(port)) ShowSnackbar("Could not close " + port.Name + ". It is still running.");
+                    if (_portRuns.ContainsKey(port)) ShowSnackbar("Could not close " + port.Name + ". Close it from Task Manager, then try again.");
                 }));
             }
         });

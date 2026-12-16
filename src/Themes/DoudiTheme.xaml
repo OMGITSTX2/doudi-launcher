@@ -401,6 +401,14 @@
         <Setter Property="Padding" Value="18" />
     </Style>
 
+    <!-- Progress bars use the theme accent and stay slim. -->
+    <Style TargetType="ProgressBar">
+        <Setter Property="Height" Value="6" />
+        <Setter Property="Background" Value="{DynamicResource Surface.Input}" />
+        <Setter Property="Foreground" Value="{DynamicResource Accent.Hero}" />
+        <Setter Property="BorderThickness" Value="0" />
+    </Style>
+
     <!-- ============================ List box ================================= -->
 
     <Style TargetType="ListBox">

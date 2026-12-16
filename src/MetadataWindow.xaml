@@ -23,7 +23,8 @@
             <TextBlock x:Name="TitleText" Text="Download metadata" FontFamily="{StaticResource Font.Display}" FontSize="24"
                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
             <TextBlock Text="Find the game, pick the best match, then Apply. Pictures go to your own data folder. The app ships no pictures."
-                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       MaxWidth="680" HorizontalAlignment="Left" />
         </StackPanel>
 
         <Grid Grid.Row="1" Margin="0,14,0,0">
@@ -34,15 +35,22 @@
                 <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" Grid.Column="0" Height="38" VerticalContentAlignment="Center"
-                     ToolTip="Game name to search for" />
-            <ComboBox x:Name="ProviderBox" Grid.Column="2" Height="38" />
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Game name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="SearchBox" Height="38" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Game name" ToolTip="Game name to search for" />
+            </StackPanel>
+            <StackPanel Grid.Column="2">
+                <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <ComboBox x:Name="ProviderBox" Height="38" Margin="0,6,0,0" AutomationProperties.Name="Metadata source" />
+            </StackPanel>
             <Button x:Name="SearchButton" Grid.Column="4" Content="Search" Click="Search_Click" IsDefault="True"
-                    Style="{StaticResource HeroButton}" Width="110" />
+                    Style="{StaticResource HeroButton}" Width="110" Height="38" VerticalAlignment="Bottom" />
         </Grid>
 
         <TextBlock x:Name="StatusText" Grid.Row="2" Text="Type a name and press Search."
-                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,10,0,10" TextWrapping="Wrap" />
+                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,10" TextWrapping="Wrap"
+                   MaxWidth="720" HorizontalAlignment="Left" />
 
         <Grid x:Name="ResultsGrid" Grid.Row="3">
             <Grid.ColumnDefinitions>
@@ -75,7 +83,7 @@
                         <TextBlock x:Name="SelectedSubtitle" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                                    Margin="0,4,0,0" TextWrapping="Wrap" />
                         <TextBlock x:Name="SelectedDescription" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
-                                   Margin="0,14,0,0" TextWrapping="Wrap" />
+                                   Margin="0,14,0,0" TextWrapping="Wrap" MaxWidth="650" HorizontalAlignment="Left" />
                         <CheckBox x:Name="DownloadArtBox" Content="Download the cover and banner pictures" IsChecked="True" Margin="0,18,0,0" />
                     </StackPanel>
                 </ScrollViewer>
@@ -132,7 +140,8 @@
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Content="Close" Click="Cancel_Click" IsCancel="True" Style="{StaticResource TonalButton}" Width="110" />
             <Button x:Name="ApplyButton" Content="Apply to game" Click="Apply_Click"
-                    Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" IsEnabled="False" />
+                    Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" IsEnabled="False"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Pick a search result first, then Apply to game." />
         </StackPanel>
     </Grid>
 </Window>

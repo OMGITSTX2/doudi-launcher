@@ -23,6 +23,7 @@
         <Grid Grid.Row="0">
             <TextBox x:Name="QueryBox" Height="42" FontSize="15" Padding="12,0"
                      VerticalContentAlignment="Center"
+                     AutomationProperties.Name="Search games and commands"
                      ToolTip="Type a game name or a command" />
             <TextBlock x:Name="QueryHint" Text="Type a game to play, or a command..." FontSize="14"
                        Foreground="{DynamicResource Text.Muted}" Margin="14,0,0,0"
@@ -58,9 +59,14 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <TextBlock x:Name="EmptyText" Text="No games or commands match." FontSize="13"
-                           Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center"
-                           VerticalAlignment="Center" Visibility="Collapsed" />
+                <StackPanel x:Name="EmptyText" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="420" Visibility="Collapsed">
+                    <TextBlock Text="No games or commands match." FontSize="14" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Primary}" HorizontalAlignment="Center" />
+                    <TextBlock Text="Try a game name, or a command such as add, settings, health, random or folder."
+                               FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                               TextAlignment="Center" Margin="0,6,0,0" />
+                </StackPanel>
             </Grid>
         </Border>
 

@@ -137,6 +137,9 @@ public partial class FullscreenWindow : Window
             CoverImage.Source = null;
             PlayButton.IsEnabled = false;
             FavButton.IsEnabled = false;
+            PlayButton.ToolTip = "No game to play. Add a game in the main window.";
+            FavButton.ToolTip = "No game selected.";
+            HintText.Text = "No game to start. Add a game in the main window, then open fullscreen again.";
             return;
         }
 
@@ -161,6 +164,8 @@ public partial class FullscreenWindow : Window
 
         PlayButton.Content = "▶  Play";
         FavButton.Content = game.Favorite ? "★  Favorite" : "☆  Favorite";
+        PlayButton.ToolTip = "Start this game.";
+        FavButton.ToolTip = "Toggle favorite for this game.";
 
         foreach (var pair in _cards)
         {

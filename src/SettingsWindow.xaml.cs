@@ -10,6 +10,7 @@ public partial class SettingsWindow : Window
     private readonly AppSettings _settings;
     private readonly bool _gamesRunning;
     private bool _restored;
+    private bool _libraryBusy;
 
     public bool SettingsSaved { get; private set; }
     public bool EmulatorsChanged { get; private set; }
@@ -20,6 +21,7 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _settings = settings;
         _gamesRunning = gamesRunning;
+        UpdateRestoreState();
 
         var themes = ThemeService.AvailableThemes();
         if (!themes.Contains(settings.Theme, StringComparer.OrdinalIgnoreCase)) themes.Add(settings.Theme);
@@ -70,8 +72,30 @@ public partial class SettingsWindow : Window
         if (dialog.ShowDialog(this) == true) SyncBox.Text = dialog.FolderName;
     }
 
-    private void Backup_Click(object sender, RoutedEventArgs e)
+    private void UpdateRestoreState()
     {
+        if (RestoreButton is null || RestoreHintText is null) return;
+
+        RestoreButton.IsEnabled = !_gamesRunning && !_libraryBusy;
+        RestoreHintText.Text = _gamesRunning
+            ? "Close running games and ports to restore a backup, then open Settings again."
+            : "This replaces games, settings, emulators and artwork with the backup. A safety copy is saved first.";
+        RestoreButton.ToolTip = _gamesRunning
+            ? "Close running games and ports first."
+            : "Restore the library from a backup file.";
+    }
+
+    private void SetLibraryBusy(bool busy)
+    {
+        _libraryBusy = busy;
+        if (BackupButton is not null) BackupButton.IsEnabled = !busy;
+        if (LibraryProgress is not null) LibraryProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRestoreState();
+    }
+
+    private async void Backup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_libraryBusy) return;
         Directory.CreateDirectory(AppPaths.BackupsDir);
 
         var dialog = new SaveFileDialog
@@ -84,22 +108,33 @@ public partial class SettingsWindow : Window
 
         if (dialog.ShowDialog(this) != true) return;
 
+        SetLibraryBusy(true);
+        LibraryStatusText.Text = "Creating the backup...";
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+
         try
         {
-            var count = BackupService.CreateBackup(dialog.FileName);
-            LibraryStatusText.Text = "Backup saved: " + count + " file(s) in " + Path.GetFileName(dialog.FileName);
+            var fileName = dialog.FileName;
+            var count = await System.Threading.Tasks.Task.Run(() => BackupService.CreateBackup(fileName));
+            LibraryStatusText.Text = "Backup saved: " + count + " file(s) in " + Path.GetFileName(fileName);
         }
         catch (Exception ex)
         {
-            LibraryStatusText.Text = "Backup failed. " + ex.Message;
+            LibraryStatusText.Text = "Backup failed. Check that the folder is writable and has free space, then try again. Details: " + ex.Message;
+        }
+        finally
+        {
+            SetLibraryBusy(false);
         }
     }
 
-    private void Restore_Click(object sender, RoutedEventArgs e)
+    private async void Restore_Click(object sender, RoutedEventArgs e)
     {
+        if (_libraryBusy) return;
         if (_gamesRunning)
         {
-            LibraryStatusText.Text = "Close running games and ports before restoring a backup.";
+            UpdateRestoreState();
+            LibraryStatusText.Text = "Close running games and ports to restore a backup.";
             return;
         }
 
@@ -117,9 +152,14 @@ public partial class SettingsWindow : Window
 
         if (answer != MessageBoxResult.Yes) return;
 
+        SetLibraryBusy(true);
+        LibraryStatusText.Text = "Restoring the backup...";
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+
         try
         {
-            var message = BackupService.RestoreBackup(dialog.FileName);
+            var fileName = dialog.FileName;
+            var message = await System.Threading.Tasks.Task.Run(() => BackupService.RestoreBackup(fileName));
             _restored = true;
             SettingsSaved = true;
             EmulatorsChanged = true;
@@ -129,7 +169,11 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            LibraryStatusText.Text = "Restore failed. " + ex.Message;
+            LibraryStatusText.Text = "Restore failed. Close programs that use the library files, then try again. Details: " + ex.Message;
+        }
+        finally
+        {
+            if (!_restored) SetLibraryBusy(false);
         }
     }
 
@@ -185,7 +229,7 @@ public partial class SettingsWindow : Window
         }
         catch (Exception ex)
         {
-            LibraryStatusText.Text = "Settings could not be saved. " + ex.Message;
+            LibraryStatusText.Text = "Settings could not be saved. Close programs that read settings.json, then press Save settings again. Details: " + ex.Message;
             return;
         }
 

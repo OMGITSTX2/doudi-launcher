@@ -220,7 +220,8 @@ public partial class GameEditWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "The picture could not be saved.\n\n" + ex.Message,
+            MessageBox.Show(this,
+                "The picture could not be saved.\n\n" + ex.Message + "\n\nCheck that the data folder is writable and that the file is a supported image, then try again.",
                 "Picture", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
@@ -323,7 +324,7 @@ public partial class GameEditWindow : Window
         var name = NameBox.Text.Trim();
         if (name.Length == 0)
         {
-            MessageBox.Show(this, "The game needs a name.", "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Type a game name, then press Save.", "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
             NameBox.Focus();
             return;
         }
@@ -331,14 +332,14 @@ public partial class GameEditWindow : Window
         var folder = FolderBox.Text.Trim();
         if (folder.Length == 0)
         {
-            MessageBox.Show(this, "The game needs a folder.", "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Pick a game folder with Browse..., then press Save.", "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
             FolderBox.Focus();
             return;
         }
 
         if (!Directory.Exists(folder))
         {
-            var answer = MessageBox.Show(this, "This folder does not exist:\n\n" + folder + "\n\nSave anyway?",
+            var answer = MessageBox.Show(this, "This folder does not exist:\n\n" + folder + "\n\nPick an existing folder, or choose Yes if the folder is on a drive that is not connected now. Save anyway?",
                 "Edit game", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (answer != MessageBoxResult.Yes) return;
         }
@@ -347,7 +348,7 @@ public partial class GameEditWindow : Window
             !TryScore(CriticScoreBox, out var criticScore, out scoreError) ||
             !TryScore(CommunityScoreBox, out var communityScore, out scoreError))
         {
-            MessageBox.Show(this, "Scores must be a number from 0 to 100, or empty.\n\n" + scoreError,
+            MessageBox.Show(this, "Scores must be a number from 0 to 100, or empty.\n\n" + scoreError + "\n\nEnter a whole number from 0 to 100, or leave the box empty.",
                 "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }

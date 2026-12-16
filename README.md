@@ -57,6 +57,13 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   star fills with a small liquid slosh; metadata search shows a shimmer placeholder while
   results load; context menus grow from the pointer; and removing a game, resetting play
   time or removing an emulator asks you to hold the button. Let go early and it drains back.
+- **Clear labels and states:** form fields have labels above them; empty lists explain
+  what to do and offer action buttons (Add game, Import installed games, Clear search
+  and filters); disabled buttons say why in a visible hint or tooltip; the selected
+  game, open Filters panel, active view tab and selected preset are marked; backups,
+  restores, store imports and folder-size scans show progress; the list keeps its
+  scroll position when it redraws; destructive actions (Remove, Uninstall, Restore,
+  Reset play time) are red and set apart; and error messages tell you the next step.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,

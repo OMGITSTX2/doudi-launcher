@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using DoudiLauncher.Models;
 using DoudiLauncher.Services;
 using Microsoft.Win32;
@@ -18,7 +19,19 @@ public partial class AddGameWindow : Window
     {
         InitializeComponent();
         _existing = existing.ToList();
+        UpdateAddState();
         Loaded += (_, _) => FolderBox.Focus();
+    }
+
+    private void FolderBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateAddState();
+
+    private void UpdateAddState()
+    {
+        if (AddButton is null || AddHintText is null || FolderBox is null) return;
+        var hasFolder = FolderBox.Text.Trim().Length > 0;
+        AddButton.IsEnabled = hasFolder;
+        AddButton.ToolTip = hasFolder ? "Add this game folder to the library." : "Pick a game folder first.";
+        AddHintText.Visibility = hasFolder ? Visibility.Collapsed : Visibility.Visible;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -91,7 +104,7 @@ public partial class AddGameWindow : Window
 
         if (!Directory.Exists(folder))
         {
-            Status("Pick a game folder first.");
+            Status("Choose a game folder first (for example C:\\Games\\MyGame), then press Add game.");
             return;
         }
 
@@ -101,7 +114,7 @@ public partial class AddGameWindow : Window
 
         if (_existing.Any(g => string.Equals(DisplayText.NormalizeFolder(g.Folder), folder, StringComparison.OrdinalIgnoreCase)))
         {
-            Status("This folder is already in the list.");
+            Status("This folder is already in the library. Pick a different folder, or close this window and select the game in the sidebar.");
             return;
         }
 
@@ -130,7 +143,7 @@ public partial class AddGameWindow : Window
 
         if (found.Count == 0)
         {
-            Status("No game folder was found in that folder.");
+            Status("No game folder was found there. Pick a folder that holds game folders (each with an exe), or close this window and use + Add game for one game.");
             return;
         }
 
@@ -160,7 +173,7 @@ public partial class AddGameWindow : Window
 
         if (Added.Count == 0)
         {
-            Status("Every game in that folder is already in the list.");
+            Status("Every game in that folder is already in the library. Pick another folder.");
             return;
         }
 

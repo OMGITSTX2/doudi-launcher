@@ -22,7 +22,8 @@
             <TextBlock Text="Import installed games" FontFamily="{StaticResource Font.Display}" FontSize="24"
                        FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
             <TextBlock Text="Finds games installed by Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net and Xbox on this PC. Only local files are read."
-                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       MaxWidth="680" HorizontalAlignment="Left" />
         </StackPanel>
 
         <DockPanel Grid.Row="1" Margin="0,14,0,10">
@@ -34,9 +35,11 @@
                 <Button x:Name="RescanButton" Content="Scan again" Click="Rescan_Click"
                         Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
             </StackPanel>
+            <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Right" Width="110" Height="6" IsIndeterminate="True"
+                         Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" Text="Scanning installed stores..." FontSize="12"
                        Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center"
-                       HorizontalAlignment="Right" />
+                       HorizontalAlignment="Right" TextWrapping="Wrap" MaxWidth="360" />
         </DockPanel>
 
         <Border Grid.Row="2" Style="{StaticResource SectionCard}" Padding="12">
@@ -50,7 +53,8 @@
                        VerticalAlignment="Center" Margin="0,0,14,0" />
             <Button Content="Cancel" Click="Cancel_Click" IsCancel="True" Style="{StaticResource TonalButton}" Width="110" />
             <Button x:Name="AddButton" Content="Add selected" Click="Add_Click" IsDefault="True"
-                    Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" IsEnabled="False" />
+                    Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" IsEnabled="False"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Select at least one game first." />
         </StackPanel>
     </Grid>
 </Window>

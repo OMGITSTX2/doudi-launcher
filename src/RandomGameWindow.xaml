@@ -53,7 +53,8 @@
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
             <Button Content="Pick another" Click="Another_Click" Style="{StaticResource TonalButton}" Width="120" />
             <Button Content="Close" Click="Close_Click" IsCancel="True" Style="{StaticResource TonalButton}" Width="80" Margin="8,0,0,0" />
-            <Button x:Name="PlayButton" Content="▶  Play" Click="Play_Click" IsDefault="True" Style="{StaticResource HeroButton}" Width="110" Margin="8,0,0,0" />
+            <Button x:Name="PlayButton" Content="▶  Play" Click="Play_Click" IsDefault="True" Style="{StaticResource HeroButton}" Width="110" Margin="8,0,0,0"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="No game to play. Change the filters or add a game." />
         </StackPanel>
     </Grid>
 </Window>

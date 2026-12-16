@@ -26,11 +26,13 @@
                 <TextBlock Text="Library health" FontFamily="{StaticResource Font.Display}" FontSize="24"
                            FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
                 <TextBlock Text="Check missing files, duplicate entries and games that still need artwork or a description."
-                           FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                           FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                           MaxWidth="680" HorizontalAlignment="Left" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="ScanSizesButton" Content="Scan folder sizes" Click="ScanSizes_Click"
-                        Style="{StaticResource TonalButton}" Height="36" Width="150" />
+                        Style="{StaticResource TonalButton}" Height="36" Width="150"
+                        ToolTipService.ShowOnDisabled="True" ToolTip="Measure game folder sizes. Add a game first if the library is empty." />
                 <Button Content="Copy report" Click="CopyReport_Click"
                         Style="{StaticResource TonalButton}" Height="36" Width="110" Margin="8,0,0,0" />
             </StackPanel>
@@ -54,6 +56,8 @@
         <DockPanel Grid.Row="2">
             <Button DockPanel.Dock="Right" Content="Close" Click="Close_Click" IsCancel="True"
                     Style="{StaticResource TonalButton}" Width="100" Height="36" />
+            <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Left" Width="180" Height="6"
+                         Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                        VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
         </DockPanel>

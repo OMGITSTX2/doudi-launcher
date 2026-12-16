@@ -68,10 +68,12 @@ public partial class RandomGameWindow : Window
                 ? "There are no games in the current view."
                 : "Change the filters to pick from more games.";
             PlayButton.IsEnabled = false;
+            PlayButton.ToolTip = "No game to play. Change the filters or add a game.";
             return;
         }
 
         PlayButton.IsEnabled = true;
+        PlayButton.ToolTip = "Play this game.";
         _current = candidates[_random.Next(candidates.Count)];
         CoverImage.Source = GameArt.Cover(_current);
         NameText.Text = _current.Name;

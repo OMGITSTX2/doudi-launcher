@@ -77,9 +77,11 @@ public sealed class PortEntry : INotifyPropertyChanged
     [JsonIgnore]
     public string MainLabel => HasRuntime || !HasGui ? "Launch" : "Launch launcher";
 
-    /// <summary>The tooltip of the main button: what it starts.</summary>
+    /// <summary>The tooltip of the main button: what it starts, or why it is disabled.</summary>
     [JsonIgnore]
-    public string MainToolTip => HasRuntime || !HasGui ? "Start the port." : "Start the port's own launcher window.";
+    public string MainToolTip => IsRunning ? "Close the port." :
+        !CanLaunch ? "This port has no port file in its folder. Open the port folder to check its files." :
+        HasRuntime ? "Start the port." : "Start the port's own launcher window.";
 
     [JsonIgnore]
     public string PlaytimeDisplay => PlaytimeSeconds <= 0
@@ -97,6 +99,8 @@ public sealed class PortEntry : INotifyPropertyChanged
             _isRunning = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(ShowLauncherButton));
+            OnPropertyChanged(nameof(MainLabel));
+            OnPropertyChanged(nameof(MainToolTip));
         }
     }
 

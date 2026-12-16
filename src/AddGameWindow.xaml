@@ -33,6 +33,7 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBox x:Name="FolderBox" Height="38" VerticalContentAlignment="Center"
+                     TextChanged="FolderBox_TextChanged" AutomationProperties.Name="Game folder"
                      ToolTip="The folder that holds the game files." />
             <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click"
                     Style="{StaticResource TonalButton}" Width="110" Margin="10,0,0,0" />
@@ -46,7 +47,8 @@
             </Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Name in the sidebar" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
-                <TextBox x:Name="NameBox" Height="38" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                <TextBox x:Name="NameBox" Height="38" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Name in the sidebar" />
             </StackPanel>
             <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Bottom">
                 <TextBlock Text="Artwork (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
@@ -59,10 +61,15 @@
             </StackPanel>
         </Grid>
 
-        <TextBlock Grid.Row="4" x:Name="StatusText"
-                   Text="Pick the game folder. You can also drop game folders or exe files on the main window. The exe is not guessed: the first time you press Play, the launcher opens a file browser in the game folder. The ports already in the folder show after you add the game. The picture is your own file; the app ships no game pictures."
-                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
-                   Margin="0,14,0,0" VerticalAlignment="Top" />
+        <StackPanel Grid.Row="4" Margin="0,14,0,0" VerticalAlignment="Top">
+            <TextBlock x:Name="AddHintText" Text="Pick a game folder to enable Add game." FontSize="12"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}"
+                       Margin="0,0,0,6" Visibility="Collapsed" />
+            <TextBlock x:Name="StatusText"
+                       Text="Pick the game folder. You can also drop game folders or exe files on the main window. The exe is not guessed: the first time you press Play, the launcher opens a file browser in the game folder. The ports already in the folder show after you add the game. The picture is your own file; the app ships no game pictures."
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
+                       MaxWidth="600" HorizontalAlignment="Left" />
+        </StackPanel>
 
         <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right">
             <Button x:Name="FolderOfGamesButton" Content="Add every game in a folder" Click="AddFolderOfGames_Click"
@@ -71,7 +78,8 @@
             <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"
                     Style="{StaticResource TonalButton}" Width="100" Margin="10,0,0,0" />
             <Button x:Name="AddButton" Content="Add game" Click="Add_Click" IsDefault="True"
-                    Style="{StaticResource HeroButton}" Width="140" Margin="10,0,0,0" />
+                    Style="{StaticResource HeroButton}" Width="140" Margin="10,0,0,0"
+                    IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a game folder first." />
         </StackPanel>
     </Grid>
 </Window>

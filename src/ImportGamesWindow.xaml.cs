@@ -44,11 +44,13 @@ public partial class ImportGamesWindow : Window
         SelectAllButton.IsEnabled = false;
         SelectNoneButton.IsEnabled = false;
         StatusText.Text = "Scanning installed stores...";
+        ScanProgress.Visibility = Visibility.Visible;
         RowsPanel.Children.Clear();
         _shown.Clear();
         _boxes.Clear();
 
         List<StoreGameCandidate> found;
+        var failed = false;
         try
         {
             found = await Task.Run(StoreScanner.ScanAll);
@@ -56,9 +58,11 @@ public partial class ImportGamesWindow : Window
         catch (Exception ex)
         {
             found = new List<StoreGameCandidate>();
+            failed = true;
             App.Log(ex, "import: scan failed");
         }
 
+        ScanProgress.Visibility = Visibility.Collapsed;
         if (_closing) return;
 
         var existingFolders = new HashSet<string>(
@@ -81,9 +85,13 @@ public partial class ImportGamesWindow : Window
             AddRow(candidate);
         }
 
-        StatusText.Text = _shown.Count == 0
-            ? "No installed store games were found."
-            : _shown.Count + " game(s) found.";
+        StatusText.Text = failed
+            ? "The scan failed. Press Scan again and check app.log for details."
+            : _shown.Count > 0
+                ? _shown.Count + " game(s) found."
+                : found.Count > 0
+                    ? "All installed store games are already in your library. Press Scan again after installing a new game."
+                    : "No store games were found. Install a game in Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net or Xbox, then press Scan again.";
 
         _busy = false;
         RescanButton.IsEnabled = true;
@@ -135,8 +143,11 @@ public partial class ImportGamesWindow : Window
     private void UpdateCount()
     {
         var count = _boxes.Count(b => b.IsChecked == true);
-        CountText.Text = count == 0 ? "" : count + " selected";
+        CountText.Text = count == 0
+            ? (_shown.Count > 0 ? "0 selected. Tick a game to add." : "")
+            : count + " selected";
         AddButton.IsEnabled = count > 0 && !_busy;
+        AddButton.ToolTip = _busy ? "Wait for the scan to finish." : "Select at least one game first.";
     }
 
     private void SelectAll_Click(object sender, RoutedEventArgs e)
