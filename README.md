@@ -6,8 +6,8 @@ games, and shows the pictures you choose for them.
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
-Branch `next` holds the 3.1.0 feature work. `master` stays at 2.1.4 until the branch is
-merged and released.
+Branch `next` holds the 3.0.0 and 3.1.0 feature work. `master` stays at 2.1.4 until the
+branch is merged and released.
 
 ## What it does
 
@@ -176,11 +176,20 @@ A custom theme is a JSON file in `data\themes`:
 `Base` can be `Dark`, `Midnight`, `Light` or `Forest`. Any colour key from `DoudiTheme.xaml`
 can be overridden. Optional `HeroScrim` takes five colour stops.
 
+## What is new in 3.0.0
+
+The 3.0.0 feature work keeps every 2.1.4 feature and adds the library features above:
+rich game details, Details/Grid/List views, search, filters, sorting, grouping and
+presets, play time and sessions, game editor, links and actions, scripts, emulators,
+store import, metadata lookup, themes, fullscreen controller view, tray icon,
+backup/restore/sync, statistics, random picker, hotkeys, keyboard selection, saved
+window bounds and startup flags.
+
 ## What is new in 3.1.0
 
-This branch keeps every 2.1.4 feature and adds: collections, search operators, phrases
-and exclusions, **Needs attention** and **Running** filters, missing file status, drop
-exe files on the window, **Hide the launcher when a game starts**, the startup flags
+3.1.0 builds on 3.0.0 and adds: collections, search operators, phrases and exclusions,
+**Needs attention** and **Running** filters, missing file status, drop exe and program
+files on the window, **Hide the launcher when a game starts**, the startup flags
 `--play`, `--view` and `--search`, the hotkeys Ctrl+N, Ctrl+1/2/3 and Ctrl+, (comma),
 an activity chart and session statistics, the **Forest** theme and running game counts
 in the tray tooltip.
@@ -216,7 +225,11 @@ the latest.
 - The first three numbers are the app. A change that touches one build only adds a fourth
   number to that build: 2.1.3.1.
 
-Released so far: 2.1.4. Branch `next` carries the 3.1.0 work. The rules are in `AGENTS.md`.
+For this `next` branch the user set `3.0.0` for the first big library feature set and
+`3.1.0` for the additions after it.
+
+Released so far: 2.1.4. Branch `next` carries the 3.0.0 and 3.1.0 work. The rules are in
+`AGENTS.md`.
 
 ## Status
 

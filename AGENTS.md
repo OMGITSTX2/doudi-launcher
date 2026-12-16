@@ -35,9 +35,9 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   icon gives public 2.1.0.1 while private stays 2.1.0. A change to both builds moves
   both together.
 
-Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.1.0 big change
-for the public build (the user asked for version 3.1.0 on this branch); it is not released
-until it is merged and published.
+Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 3.0.0 big change
+and the 3.1.0 additions for the public build (version numbers set by the user); it is
+not released until it is merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -59,7 +59,7 @@ until it is merged and published.
 
    ```
    git -C "<launcher folder>" archive HEAD | tar -x -C <empty folder> --exclude="*.private.*" --exclude="PHOTO-*"
-   cd <empty folder> && mv README.public.md README.md
+   cd <empty folder> && mv README.public.md README.md   (private repo only; the public repo already has README.md)
    cd <empty folder> && git init && git add -A && git commit -m "Doudi Launcher <version>"
    git remote add origin https://github.com/OMGITSTX2/doudi-launcher.git
    git push -f origin master
@@ -82,7 +82,7 @@ Small changes since the last release: 0 (last release 2.1.4)
 
 ## Rules of the app
 
-- The launcher starts games and ports. Since 2.2.0 the user can edit game details, links, actions, scripts and emulator profiles in the app.
+- The launcher starts games and ports. Since 3.0.0 the user can edit game details, links, actions, scripts and emulator profiles in the app.
 - The app version is `<Version>` in `src\DoudiLauncher.csproj`. It shows under the app name
   in the sidebar. Bump it for every change, per the rules above.
 - A port reads the game path from its own settings file, never from the launcher.
@@ -120,11 +120,12 @@ Small changes since the last release: 0 (last release 2.1.4)
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
 
-## 3.1.0 branch notes (`next`)
+## 3.0.0 and 3.1.0 branch notes (`next`)
 
-- Branch `next` starts from the public release and keeps every 2.1.4 feature. Version is
-  `3.1.0` (set by the user for this big change). Do not merge or release it without the
-  user asking.
+- Branch `next` starts from the public release and keeps every 2.1.4 feature. The big
+  library feature set is version `3.0.0`; the `3.1.0` additions build on it (current
+  `<Version>`). The user set these version numbers. Do not merge or release it without
+  the user asking.
 - `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
   `Models\LibraryModels.cs`; old files without them still load.
 - New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
