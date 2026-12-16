@@ -69,12 +69,11 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
   app.log** for error details. **Add game** Clear picture, **Edit game** Clear banner and
   Clear cover, and action Edit and Remove wait for a picture or action to be picked,
   with a tooltip that says why. The sort direction button says the current order, and
-  Metadata clears old results when you change the source. Changing the port link clears
-  old errors, and the health and import scan buttons say why they are disabled while a
-  scan runs. Edit game Save waits for a name and folder, and preset Load and Delete wait
-  for a saved preset, with a visible hint or tooltip that says why. Metadata Search waits
-  for a game name, Add port waits for a link, and Emulators Save waits for a name on
-  every emulator.
+  Metadata clears old results when you change the source. The health and import scan
+  buttons say why they are disabled while a scan runs. Edit game Save waits for a name
+  and folder, and preset Load and Delete wait for a saved preset, with a visible hint or
+  tooltip that says why. Metadata Search waits for a game name, and Emulators Save waits
+  for a name on every emulator.
 - **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
   categories, collections, features, regions, age ratings, release date, version, source,
