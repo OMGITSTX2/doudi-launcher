@@ -40,6 +40,13 @@ public sealed class PortEntry : INotifyPropertyChanged
     /// <summary>Which banner picture this port uses. -1 means not picked yet.</summary>
     public int ArtIndex { get; set; } = -1;
 
+    /// <summary>Play time of the port in seconds, tracked by the launcher.</summary>
+    public long PlaytimeSeconds { get; set; }
+
+    public int PlayCount { get; set; }
+
+    public DateTime? LastPlayed { get; set; }
+
     /// <summary>Short text about the port, built from GitHub and PortWatch.</summary>
     public string Description
     {
@@ -73,6 +80,11 @@ public sealed class PortEntry : INotifyPropertyChanged
     /// <summary>The tooltip of the main button: what it starts.</summary>
     [JsonIgnore]
     public string MainToolTip => HasRuntime || !HasGui ? "Start the port." : "Start the port's own launcher window.";
+
+    [JsonIgnore]
+    public string PlaytimeDisplay => PlaytimeSeconds <= 0
+        ? ""
+        : "Played " + Services.DisplayText.Playtime(PlaytimeSeconds);
 
     /// <summary>True while the launcher started this port and it is still open.</summary>
     [JsonIgnore]

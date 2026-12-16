@@ -5,7 +5,7 @@ using DoudiLauncher.Models;
 
 namespace DoudiLauncher.Services;
 
-/// <summary>Reads and writes Launcher\data\games.json.</summary>
+/// <summary>Reads and writes the files in Launcher\data: games, settings and emulators.</summary>
 public static class Store
 {
     private static readonly JsonSerializerOptions Options = new()
@@ -17,26 +17,186 @@ public static class Store
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    private static readonly JsonSerializerOptions Compact = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
     /// <summary>Returns null when there is no list yet (first run).</summary>
     public static List<GameEntry>? LoadGames()
     {
+        if (!File.Exists(AppPaths.GamesPath)) return null;
+
+        if (TryLoadGames(AppPaths.GamesPath, out var games)) return games;
+
+        // A broken save must not wipe a large library: try the previous file.
+        var backup = AppPaths.GamesPath + ".bak";
+        if (File.Exists(backup) && TryLoadGames(backup, out games))
+        {
+            App.Log("games: main file was broken, loaded the backup");
+            return games;
+        }
+
+        return null;
+    }
+
+    private static bool TryLoadGames(string path, out List<GameEntry> games)
+    {
+        games = new List<GameEntry>();
+
         try
         {
-            if (!File.Exists(AppPaths.GamesPath)) return null;
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text)) return false;
 
-            return JsonSerializer.Deserialize<List<GameEntry>>(File.ReadAllText(AppPaths.GamesPath), Options)
-                   ?? new List<GameEntry>();
+            using var document = JsonDocument.Parse(text);
+            var root = document.RootElement;
+
+            if (root.ValueKind == JsonValueKind.Array)
+            {
+                var list = JsonSerializer.Deserialize<List<GameEntry>>(text, Options);
+                if (list is null) return false;
+                list.RemoveAll(g => g is null);
+                foreach (var game in list) game.Normalize();
+                games = list;
+                return true;
+            }
+
+            // Old app versions could save one game as one object. Read it as a list of one.
+            if (root.ValueKind == JsonValueKind.Object)
+            {
+                var one = JsonSerializer.Deserialize<GameEntry>(text, Options);
+                if (one is null) return false;
+                one.Normalize();
+                games = new List<GameEntry> { one };
+                return true;
+            }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return null;
+            App.Log(ex, "games: read failed for " + Path.GetFileName(path));
         }
+
+        return false;
     }
 
     public static void SaveGames(IEnumerable<GameEntry> games)
     {
-        Directory.CreateDirectory(AppPaths.DataDir);
-        File.WriteAllText(AppPaths.GamesPath, JsonSerializer.Serialize(games.ToList(), Options));
+        AppPaths.EnsureDirs();
+        var list = games.ToList();
+
+        try
+        {
+            if (File.Exists(AppPaths.GamesPath))
+                File.Copy(AppPaths.GamesPath, AppPaths.GamesPath + ".bak", overwrite: true);
+        }
+        catch (Exception)
+        {
+            // A backup copy is nice to have, not required.
+        }
+
+        WriteAtomic(AppPaths.GamesPath, JsonSerializer.Serialize(list, Options));
+        BackupService.SyncAfterSave();
     }
 
+    public static void SaveGamesQuiet(IEnumerable<GameEntry> games)
+    {
+        AppPaths.EnsureDirs();
+        WriteAtomic(AppPaths.GamesPath, JsonSerializer.Serialize(games.ToList(), Options));
+    }
+
+    public static AppSettings LoadSettings()
+    {
+        try
+        {
+            if (!File.Exists(AppPaths.SettingsPath)) return new AppSettings();
+            var text = File.ReadAllText(AppPaths.SettingsPath);
+            var settings = JsonSerializer.Deserialize<AppSettings>(text, Options) ?? new AppSettings();
+            NormalizeSettings(settings);
+            return settings;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "settings: read failed");
+            return new AppSettings();
+        }
+    }
+
+    public static void SaveSettings(AppSettings settings)
+    {
+        AppPaths.EnsureDirs();
+        WriteAtomic(AppPaths.SettingsPath, JsonSerializer.Serialize(settings, Options));
+        BackupService.SyncAfterSave();
+    }
+
+    public static List<EmulatorEntry> LoadEmulators()
+    {
+        try
+        {
+            if (!File.Exists(AppPaths.EmulatorsPath)) return EmulatorCatalog.Defaults();
+            var text = File.ReadAllText(AppPaths.EmulatorsPath);
+            var list = JsonSerializer.Deserialize<List<EmulatorEntry>>(text, Options);
+            if (list is null) return EmulatorCatalog.Defaults();
+            list.RemoveAll(e => e is null);
+            foreach (var emulator in list)
+            {
+                emulator.Id ??= "";
+                emulator.Name ??= "";
+                emulator.Executable ??= "";
+                emulator.Arguments ??= "\"{ImagePath}\"";
+                emulator.Platforms ??= "";
+            }
+            return list;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "emulators: read failed");
+            return EmulatorCatalog.Defaults();
+        }
+    }
+
+    public static void SaveEmulators(IEnumerable<EmulatorEntry> emulators)
+    {
+        AppPaths.EnsureDirs();
+        WriteAtomic(AppPaths.EmulatorsPath, JsonSerializer.Serialize(emulators.ToList(), Options));
+        BackupService.SyncAfterSave();
+    }
+
+    private static void NormalizeSettings(AppSettings settings)
+    {
+        settings.Theme = string.IsNullOrWhiteSpace(settings.Theme) ? "Dark" : settings.Theme;
+        settings.ViewMode = string.IsNullOrWhiteSpace(settings.ViewMode) ? "Details" : settings.ViewMode;
+        settings.SortBy = string.IsNullOrWhiteSpace(settings.SortBy) ? "Name" : settings.SortBy;
+        settings.GroupBy = string.IsNullOrWhiteSpace(settings.GroupBy) ? "None" : settings.GroupBy;
+        settings.LastGameId ??= "";
+        settings.SyncFolder ??= "";
+        settings.IgdbClientId ??= "";
+        settings.IgdbClientSecret ??= "";
+        settings.Presets ??= new List<FilterPresetEntry>();
+        settings.Presets.RemoveAll(p => p is null);
+
+        foreach (var preset in settings.Presets)
+        {
+            preset.Name ??= "";
+            preset.Search ??= "";
+            preset.FilterKey ??= "All";
+            preset.Genre ??= "";
+            preset.Platform ??= "";
+            preset.Source ??= "";
+            preset.Completion ??= "";
+            preset.Tag ??= "";
+            preset.Category ??= "";
+            preset.SortBy ??= "Name";
+            preset.GroupBy ??= "None";
+        }
+    }
+
+    private static void WriteAtomic(string path, string text)
+    {
+        var temp = path + ".tmp";
+        File.WriteAllText(temp, text);
+        File.Move(temp, path, overwrite: true);
+    }
 }

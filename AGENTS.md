@@ -35,8 +35,8 @@ Public repo: OMGITSTX2/doudi-launcher. Private repo: OMGITSTX2/doudi-launcher-pr
   icon gives public 2.1.0.1 while private stays 2.1.0. A change to both builds moves
   both together.
 
-Released so far: private 2.1.4, public 2.1.4. Next small change is 2.1.5, next big
-change is 2.2.0.
+Released so far: private 2.1.4, public 2.1.4. Branch `next` holds the 2.2.0 big change
+for the public build; it is not released until it is merged and published.
 
 ## After a big change, or after 10 small changes, do all of this without asking
 
@@ -81,7 +81,7 @@ Small changes since the last release: 0 (last release 2.1.4)
 
 ## Rules of the app
 
-- The launcher starts games and ports. It does not edit game or port settings.
+- The launcher starts games and ports. Since 2.2.0 the user can edit game details, links, actions, scripts and emulator profiles in the app.
 - The app version is `<Version>` in `src\DoudiLauncher.csproj`. It shows under the app name
   in the sidebar. Bump it for every change, per the rules above.
 - A port reads the game path from its own settings file, never from the launcher.
@@ -118,3 +118,22 @@ Small changes since the last release: 0 (last release 2.1.4)
 - The window draws in software (`RenderMode.SoftwareOnly`), because a PC with a graphics
   driver problem showed a white window with hardware drawing.
 - `data\` holds `games.json`, the logs and the artwork. It is not in git.
+
+## 2.2.0 branch notes (`next`)
+
+- Branch `next` starts from the public release and keeps every 2.1.4 feature. Version is
+  `2.2.0` (big change). Do not merge or release it without the user asking.
+- `games.json` stays a JSON list. New game fields live in `Models\GameEntry.cs` and
+  `Models\LibraryModels.cs`; old files without them still load.
+- New state files are `settings.json`, `emulators.json`, `themes\`, `scripts\` and
+  `backups\`. They stay local. The app ships no artwork, metadata, game lists or paths.
+- The public README stays games-only: no ports, no PortWatch, no private build text, and
+  no names or copied text from other launcher products.
+- Colour brushes in XAML use `DynamicResource`, never `StaticResource`, because the theme
+  service replaces frozen application brushes at run time. Code-built controls read the
+  current brushes with `FindResource` and are rebuilt by `RefreshUi` after a theme change.
+- Metadata lookup runs only when the user presses Search or Apply. Steam Store needs no
+  key; IGDB keys stay in `settings.json`. Store import only reads local files and the
+  registry.
+- Tests run on a copy in a sandbox folder and never touch the user's real library. Delete
+  the sandbox and screenshots when the work is finished.

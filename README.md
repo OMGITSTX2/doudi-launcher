@@ -1,33 +1,79 @@
 # Doudi Launcher
 
-A small local launcher for the games on your PC. It starts a game, and it can show your own
-picture of that game.
+A small local game launcher for the games on your PC. It keeps your library, starts your
+games, and shows the pictures you choose for them.
 
 Public repo: https://github.com/OMGITSTX2/doudi-launcher
 Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
+Branch `next` holds the 2.2.0 feature work. `master` stays at 2.1.4 until the branch is
+merged and released.
+
 ## What it does
 
-- A list of games in the sidebar, with the version number under the app name. Click a game
-  to show it in the banner.
+- A library in the sidebar, with the version number under the app name. Search, filter,
+  sort and group the list, and save filter presets.
+- Three views: **Details** (large banner and game details), **Grid** (cover cards) and
+  **List** (compact rows). All views use the same search and filters.
 - **+ Add game** takes a game folder and a name. The exe is not guessed: the first time
   you press **Play**, the launcher opens a file browser in the game folder. Pick the exe
   there.
 - **Add every game in a folder** reads a folder of games and adds each game folder it
   finds. You pick each exe on its first **Play**.
-- **Play** starts the exe of the selected game. While the game runs, the button turns red
-  and says **Stop**. **Stop** closes the game, and the button goes back to **Play** when
-  the game closes.
-- **Choose artwork...** (right-click a game) gives the game your own picture. The app ships
-  no pictures, so a game without one gets a plain colour in the colours of the app.
-- Right-click a game to remove it from the list. The files stay on disk.
+- **Import installed games** finds games already installed by Steam, Epic Games, GOG,
+  EA, Ubisoft Connect, Battle.net and Xbox on this PC. Only local files and registry
+  entries are read. You choose which games to add.
+- **Play** starts the selected game. While the game runs, the button turns red and says
+  **Stop**. **Stop** closes the game and its children, and the button goes back to **Play**
+  when the game closes by itself.
+- **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner
+  and cover, description, notes, genres, developers, publishers, platforms, series, tags,
+  categories, features, regions, age ratings, release date, version, source, completion
+  status, scores (0-100), links and play history. **Run as administrator**, **Hide the
+  banner Play button**, **Favorite** and **Hidden** are check boxes there too.
+- **Metadata** looks up a game on the Steam Store (no key needed) or IGDB (add your own
+  client id and secret in Settings). Press **Apply** to copy the description, genres,
+  people, dates, scores and links into the game, and optionally download its cover and
+  banner into your own `data\artwork` folder. The app ships no metadata and no pictures.
+- **Actions** per game: extra programs, links or scripts, shown in the right-click menu.
+  A game can also run a PowerShell script before launch and after exit. Placeholders:
+  `{GamePath}`, `{GameFolder}`, `{ImagePath}`, `{Name}`.
+- **Emulators**: 14 built-in profiles (RetroArch, Dolphin, PCSX2, RPCS3, DuckStation,
+  PPSSPP, Cemu, Ryujinx, yuzu, xemu, Xenia, MAME, DOSBox, ScummVM). Set the exe path,
+  arguments and platforms, add your own profiles, and pick one for a game in **Edit**.
+- **Installer** and **Uninstaller** paths are optional per game and appear in the
+  right-click menu when the file exists.
+- **Favorites**, **Hidden** games, completion status, personal scores, critic and
+  community scores, personal notes, web links and play sessions are saved in
+  `games.json`.
+- **Play time** is counted while a game runs and saved every 25 seconds and on exit.
+  **Statistics** shows totals, most played games, recent activity, completion statuses,
+  sources and genres.
+- **Pick a random game** chooses from the games in the current view. **Fullscreen** gives
+  a TV-style view with the keyboard or an Xbox controller (arrows / D-pad, A / Enter to
+  play, Y / F for favorite, B / Esc to close).
+- **Settings** has themes (**Dark**, **Midnight**, **Light**, plus your own JSON themes
+  in `data\themes`), default view, grouping, hidden games, tray behavior, start with
+  Windows, start fullscreen or minimized, exit confirmation, metadata keys, and backup,
+  restore and folder sync.
+- **Back up library...** writes a zip with games, settings, emulators, themes, scripts
+  and artwork. **Restore backup...** puts a backup back and keeps a safety zip of the
+  current library first. **Sync** copies the library files to a folder you pick, for
+  example a cloud drive folder.
+- The notification area icon can open the window, pick a random game, open fullscreen,
+  open Settings or exit. **Close to the notification area** and **Minimize to the
+  notification area** are options in Settings.
+- Hotkeys: **Ctrl+F** search, **Ctrl+R** random game, **Ctrl+E** edit game, **F11**
+  fullscreen, **F5** reload the library from disk, **Esc** closes the filter panel.
+- Startup flags: `--fullscreen`, `--minimized`, `--game "<name or id>"`.
 
 ## First run
 
 1. Put `DoudiLauncher.exe` in its own folder, for example `<Games>\Doudi Launcher`.
 2. Start it. Click **+ Add game**, pick the game folder, check the name, then **Add game**.
 3. Press **Play** to start the game. The first time, pick the exe in the game folder.
-4. For a folder full of games, click **Add every game in a folder** instead.
+4. For a folder full of games, click **Add every game in a folder** instead. To find
+   store games, click **Import installed games**.
 
 The launcher makes no game by itself. The list starts empty and it knows no game by name.
 You add each game folder yourself. Nothing about your PC ships with the app: no game list,
@@ -37,18 +83,24 @@ no paths, no pictures.
 
 The launcher does not guess the exe. The first time you press **Play** for a game, it opens
 the file browser in the game folder. Pick the exe there and the launcher starts it. To
-change the exe later, right-click the game and choose **Choose exe...**.
+change the exe later, right-click the game and choose **Choose exe...**, or use **Edit**.
 
 **Add every game in a folder** still finds game folders by exe names, but it does not choose
-an exe for you. There is no online lookup of game exes.
+an exe for you. **Import installed games** uses the exe or store launch link that the store
+already records on this PC. There is no online lookup of game exes, and store imports only
+appear when you press **Import installed games**.
 
-## Pictures and the law
+## Pictures, metadata and the law
 
-- The app ships **no** game pictures, no game files and no logos. The icon is drawn by
-  `tools/make-icon.ps1`: a simple smiley face, drawn by the app's own script.
-- A picture you pick stays on your PC, in `data\artwork\`. It is not uploaded anywhere.
-- Game names and game pictures belong to their owners. This app is not made by, or
-  connected to, any game company. It only starts files that are already on your PC.
+- The app ships **no** game pictures, no game files, no metadata and no logos. The icon is
+  drawn by `tools/make-icon.ps1`: a simple smiley face, drawn by the app's own script.
+- A picture you pick or download stays on your PC, in `data\artwork\`. It is not uploaded
+  anywhere.
+- **Metadata** only contacts the service you pick (Steam Store or IGDB) when you press
+  **Search** or **Apply**. The results and pictures are saved to your own data folder.
+- Game names, pictures and metadata belong to their owners. This app is not made by, or
+  connected to, any game company or store. It only starts files that are already on your
+  PC.
 - The code is under the MIT license (see `LICENSE`).
 
 ## Folders
@@ -56,24 +108,64 @@ an exe for you. There is no online lookup of game exes.
 ```
 Launcher
   build.cmd              build the exe into "Doudi Launcher"
-  data\                  games.json, logs, artwork (not in git)
+  data\                  local state (not in git)
   Doudi Launcher\        the finished exe (not in git)
   src\                   the project
     Assets\              the public icon
-    Models\              GameEntry
-    Services\            paths, store, scan, launch, art
+    Models\              game, library and settings models
+    Services\            paths, store, scanners, launch, art, themes, metadata, backup
     Themes\              DoudiTheme.xaml
-    MainWindow.xaml(.cs) the window
+    MainWindow.xaml(.cs) the main window
+    GameEditWindow       edit game details, links, actions, scripts
+    MetadataWindow       look up game information and pictures
+    EmulatorsWindow      emulator profiles
+    ImportGamesWindow    import installed store games
+    SettingsWindow       options, backup, restore, sync
+    StatisticsWindow     library statistics
+    RandomGameWindow     random game picker
+    FullscreenWindow     fullscreen library for keyboard and controller
+    ActionEditWindow     edit one custom action
     AddGameWindow        add a game, or a folder of games
   tools\make-icon.ps1    draws the icon
 ```
 
-State files:
+State files in `Launcher\data\`:
 
-- `data\games.json` – the games. You can edit it by hand.
-- `data\artwork\<game id>\*.jpg` – pictures of a game.
-- `data\artwork\<game id>-chosen.<ext>` – the picture you picked for a game.
-- `data\app.log` – start-up lines, and any error.
+- `games.json` – the games, always a JSON list. You can edit it by hand.
+- `settings.json` – theme, view, sort, filters presets, tray and startup options, sync
+  folder and optional IGDB keys.
+- `emulators.json` – emulator profiles. Built-in profiles are written when you save the
+  Emulators window.
+- `artwork\<game id>\*` – pictures of a game.
+- `themes\<name>.json` – your own colour themes.
+- `scripts\` – a place for your scripts.
+- `backups\` – manual backups and the safety copy made before a restore.
+- `logs\` – log files written by things the launcher starts.
+- `app.log` – start-up lines, and any error.
+
+A custom theme is a JSON file in `data\themes`:
+
+```json
+{
+  "Base": "Dark",
+  "Colors": {
+    "Accent.Hero": "#FF7A45",
+    "Surface.Window": "#140F0D",
+    "Surface.Sidebar": "#1B1310"
+  }
+}
+```
+
+`Base` can be `Dark`, `Midnight` or `Light`. Any colour key from `DoudiTheme.xaml` can be
+overridden. Optional `HeroScrim` takes five colour stops.
+
+## What is new in 2.2.0
+
+This branch keeps every 2.1.4 feature and adds the library features above: rich game
+details, Details/Grid/List views, search, filters, sorting, grouping and presets, play
+time and sessions, game editor, links and actions, scripts, emulators, store import,
+metadata lookup, themes, fullscreen controller view, tray icon, backup/restore/sync,
+statistics, random picker, hotkeys and startup flags.
 
 ## Build
 
@@ -106,21 +198,32 @@ the latest.
 - The first three numbers are the app. A change that touches one build only adds a fourth
   number to that build: 2.1.3.1.
 
-Released so far: 2.1.4. The rules are in `AGENTS.md`.
+Released so far: 2.1.4. Branch `next` carries the 2.2.0 work. The rules are in `AGENTS.md`.
 
 ## Status
 
-Checked on this PC:
+Checked on this PC with the build of this branch:
 
-- build, start, the game list, the game banner, the dark window.
-- the version number under the app name in the sidebar.
-- the window paints with software drawing.
-- a fresh start shows no game until one is added.
-- the first Play opens the exe picker; the picked exe starts the game.
-- Play turns into a red Stop; Stop closes the game, and the button goes back to Play.
+- single-file publish, start, the main window, version number and software drawing.
+- launch and stop of games and emulator games, automatic exit detection, play time and
+  session saving.
+- Details, Grid and List views; search; genre filter; filter presets; grouping controls.
+- game editor save, action dialog, metadata window error handling when offline.
+- import of installed store games (the scanner found installed entries on this PC and the picker added them to a sandbox copy).
+- statistics, random picker, fullscreen layout and closing with Esc.
+- Dark, Midnight and Light themes, live theme switching, and a custom JSON theme.
+- backup zip, restore with safety copy, and folder sync.
+- tray creation, the `--game` startup flag, and the hotkeys Ctrl+F, Ctrl+R, Ctrl+E, F5,
+  F11 and Esc (filter panel and dialogs open and close).
+- pre-launch and post-exit scripts, checked with `DOUDI_GAME_NAME` and `DOUDI_GAME_ID`.
 
 Not checked yet:
 
-- the starting folder of the exe picker
-- the Add game dialog with a real second game
-- the Add every game in a folder button
+- a controller in fullscreen (no controller on this PC), tray double-click and tray menu
+  actions by hand.
+- live metadata results from Steam Store or IGDB (the test PC could not reach the
+  services; the "search failed" path was checked).
+- launching web links, custom actions, installers and admin launches by hand.
+- the Add game and Add port dialogs (not clicked through again after the last edits).
+- syncing with a real cloud drive folder.
+- "Start with Windows" (the test did not change the registry).

@@ -5,8 +5,8 @@
         Height="330" Width="620"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
-        Background="{StaticResource Surface.Window}"
-        Foreground="{StaticResource Text.Primary}"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
         FontFamily="{StaticResource Font.Ui}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True">
@@ -21,17 +21,17 @@
         </Grid.RowDefinitions>
 
         <TextBlock Grid.Row="0" Text="Add a port" FontFamily="{StaticResource Font.Display}"
-                   FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" />
+                   FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
 
         <TextBlock Grid.Row="1" Text="GitHub link of the port" FontSize="12"
-                   Foreground="{StaticResource Text.Muted}" Margin="0,16,0,6" />
+                   Foreground="{DynamicResource Text.Muted}" Margin="0,16,0,6" />
 
         <TextBox Grid.Row="2" x:Name="LinkBox" Height="38" VerticalContentAlignment="Center"
                  ToolTip="For example https://github.com/Androtim/MiniXS" />
 
         <TextBlock Grid.Row="3" x:Name="StatusText"
                    Text="The launcher reads the repo, asks PortWatch VI about the port, then downloads the latest release zip into the folder of the selected game."
-                   FontSize="12" Foreground="{StaticResource Text.Muted}" TextWrapping="Wrap"
+                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap"
                    Margin="0,14,0,0" VerticalAlignment="Top" />
 
         <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right">

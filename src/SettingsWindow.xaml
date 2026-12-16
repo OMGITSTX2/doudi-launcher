@@ -1,0 +1,138 @@
+<Window x:Class="DoudiLauncher.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings"
+        Height="820" Width="860" MinHeight="560" MinWidth="720"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Settings" FontFamily="{StaticResource Font.Display}" FontSize="24"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock Text="Settings stay on this PC in Launcher\data\settings.json."
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,12">
+            <StackPanel>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Appearance and views" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Theme" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <ComboBox x:Name="ThemeBox" Margin="0,6,0,0" Height="36" />
+                                <TextBlock Text="Add your own theme as data\themes\name.json. Keys are the colour names in DoudiTheme.xaml."
+                                           FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Default view" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <ComboBox x:Name="ViewBox" Margin="0,6,0,0" Height="36" />
+                                <TextBlock Text="Group games by" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                                <ComboBox x:Name="GroupBox" Margin="0,6,0,0" Height="36" />
+                            </StackPanel>
+                        </Grid>
+                        <WrapPanel Margin="0,14,0,0">
+                            <CheckBox x:Name="ShowHiddenBox" Content="Show hidden games in all views" Margin="0,0,20,6" />
+                            <CheckBox x:Name="FullscreenControllerBox" Content="Use an Xbox controller in fullscreen" Margin="0,0,20,6" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Window and startup" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <WrapPanel>
+                            <CheckBox x:Name="MinimizeTrayBox" Content="Minimize to the notification area" Margin="0,0,20,8" />
+                            <CheckBox x:Name="CloseTrayBox" Content="Close to the notification area" Margin="0,0,20,8" />
+                            <CheckBox x:Name="StartFullscreenBox" Content="Start in fullscreen" Margin="0,0,20,8" />
+                            <CheckBox x:Name="StartMinimizedBox" Content="Start minimized to tray" Margin="0,0,20,8" />
+                            <CheckBox x:Name="NotifyBox" Content="Show a notification when a game closes" Margin="0,0,20,8" />
+                            <CheckBox x:Name="ConfirmExitBox" Content="Ask before exit when a game is running" Margin="0,0,20,8" />
+                            <CheckBox x:Name="StartWithWindowsBox" Content="Start with Windows" Margin="0,0,20,8" />
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Library, backup and sync" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <WrapPanel>
+                            <Button Content="Back up library..." Click="Backup_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
+                            <Button Content="Restore backup..." Click="Restore_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
+                            <Button Content="Emulators..." Click="Emulators_Click" Style="{StaticResource TonalButton}" Width="130" Margin="0,0,8,8" />
+                            <Button Content="Open data folder" Click="OpenData_Click" Style="{StaticResource TonalButton}" Width="150" Margin="0,0,8,8" />
+                            <Button Content="Open themes folder" Click="OpenThemes_Click" Style="{StaticResource TonalButton}" Width="160" Margin="0,0,8,8" />
+                        </WrapPanel>
+                        <TextBlock Text="A backup is a zip with games, settings, emulators, scripts, themes and artwork. Restore replaces the current library."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,2,0,10" />
+                        <CheckBox x:Name="AutoSyncBox" Content="Sync the library to this folder after every change (for example a cloud drive folder)" Margin="0,0,0,8" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="SyncBox" Height="36" VerticalContentAlignment="Center" />
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseSync_Click" Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                        </Grid>
+                        <TextBlock x:Name="LibraryStatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Metadata lookup" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <TextBlock Text="Steam Store lookup needs no key. IGDB needs a free client id and secret from a Twitch developer account. Keys stay on this PC."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="IGDB client id" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="IgdbIdBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="IGDB client secret" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="IgdbSecretBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}">
+                    <StackPanel>
+                        <TextBlock Text="About this build" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock x:Name="AboutText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Click="Cancel_Click" IsCancel="True" Style="{StaticResource TonalButton}" Width="110" />
+            <Button Content="Save settings" Click="Save_Click" IsDefault="True" Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" />
+        </StackPanel>
+    </Grid>
+</Window>

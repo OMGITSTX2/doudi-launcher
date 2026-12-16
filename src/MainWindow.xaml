@@ -3,12 +3,18 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:svc="clr-namespace:DoudiLauncher.Services"
         Title="Doudi Launcher"
-        Height="780" Width="1280" MinHeight="600" MinWidth="980"
-        Background="{StaticResource Surface.Window}"
-        Foreground="{StaticResource Text.Primary}"
+        Height="860" Width="1400" MinHeight="640" MinWidth="1220"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
         FontFamily="{StaticResource Font.Ui}"
         TextOptions.TextFormattingMode="Display"
         UseLayoutRounding="True"
+        AllowDrop="True"
+        Drop="Window_Drop"
+        Closing="Window_Closing"
+        Closed="Window_Closed"
+        StateChanged="Window_StateChanged"
+        PreviewKeyDown="Window_PreviewKeyDown"
         WindowStartupLocation="CenterScreen">
 
     <Window.Resources>
@@ -17,7 +23,7 @@
 
         <!-- One port card. Built in code so the Add port tile can sit in the same grid. -->
         <DataTemplate x:Key="PortCardTemplate">
-            <Border Style="{StaticResource PortCard}" Height="200" Cursor="Hand"
+            <Border Style="{StaticResource PortCard}" Height="204" Cursor="Hand"
                     MouseLeftButtonUp="PortCard_Click">
                 <Border.ContextMenu>
                     <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
@@ -37,8 +43,8 @@
                                         <DataTrigger Binding="{Binding IsRunning}" Value="True">
                                             <Setter Property="Content" Value="Stop" />
                                             <Setter Property="ToolTip" Value="Close the port." />
-                                            <Setter Property="Background" Value="{StaticResource Accent.Stop}" />
-                                            <Setter Property="Foreground" Value="{StaticResource Text.Primary}" />
+                                            <Setter Property="Background" Value="{DynamicResource Accent.Stop}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Text.OnAccent}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -53,11 +59,13 @@
                     <StackPanel VerticalAlignment="Top">
                         <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Font.Display}"
                                    FontSize="19" FontWeight="SemiBold"
-                                   Foreground="{StaticResource Text.Primary}"
+                                   Foreground="{DynamicResource Text.Primary}"
                                    TextTrimming="CharacterEllipsis" />
                         <TextBlock Text="{Binding Status}" FontSize="12"
-                                   Foreground="{StaticResource Text.Muted}" Margin="0,6,0,0"
+                                   Foreground="{DynamicResource Text.Muted}" Margin="0,6,0,0"
                                    TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding PlaytimeDisplay}" FontSize="11"
+                                   Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
                     </StackPanel>
                 </DockPanel>
             </Border>
@@ -66,21 +74,23 @@
 
     <Grid>
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="240" />
+            <ColumnDefinition Width="256" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ============================== Sidebar ============================== -->
-        <Border Grid.Column="0" Background="{StaticResource Surface.Sidebar}"
-                BorderBrush="{StaticResource Border.Divider}" BorderThickness="0,0,1,0">
-            <Grid Margin="20,22,20,20">
+        <Border Grid.Column="0" Background="{DynamicResource Surface.Sidebar}"
+                BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0,0,1,0">
+            <Grid Margin="18,20,18,16">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
                 <StackPanel Grid.Row="0">
-                    <Border Width="72" Height="72" CornerRadius="18" HorizontalAlignment="Left"
+                    <Border Width="62" Height="62" CornerRadius="16" HorizontalAlignment="Left"
                             RenderOptions.BitmapScalingMode="HighQuality">
                         <Border.Background>
                             <ImageBrush ImageSource="{Binding AppIcon}" Stretch="UniformToFill" />
@@ -88,18 +98,22 @@
                     </Border>
 
                     <TextBlock Text="Doudi Launcher" FontFamily="{StaticResource Font.Display}"
-                               FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}"
-                               Margin="0,16,0,0" />
+                               FontSize="18" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"
+                               Margin="0,14,0,0" />
                     <TextBlock x:Name="VersionText" Text="{Binding AppVersion}" FontSize="11"
-                               Foreground="{StaticResource Text.Muted}" Margin="0,4,0,0" />
-                    <Border Height="1" Background="{StaticResource Border.Divider}" Margin="0,14,0,0" />
-
-                    <TextBlock Text="Play" FontSize="11" Foreground="{StaticResource Text.Muted}"
-                               Margin="4,18,0,0" />
+                               Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+                    <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,0" />
                 </StackPanel>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden"
-                              HorizontalScrollBarVisibility="Disabled" Margin="0,8,0,0">
+                <DockPanel Grid.Row="1" Margin="4,16,4,8">
+                    <TextBlock x:Name="GameCountText" DockPanel.Dock="Right" FontSize="11"
+                               Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                    <TextBlock Text="LIBRARY" FontSize="11" FontWeight="SemiBold"
+                               Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" />
+                </DockPanel>
+
+                <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,0">
                     <StackPanel>
                         <StackPanel x:Name="GameList" />
 
@@ -109,78 +123,249 @@
                                 <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5"
                                            Fill="Transparent" VerticalAlignment="Center" />
                                 <TextBlock Text="+  Add game" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{StaticResource Text.Secondary}" Margin="10,0,0,0"
+                                           Foreground="{DynamicResource Text.Secondary}" Margin="10,0,0,0"
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
                 </ScrollViewer>
+
+                <StackPanel Grid.Row="3" Margin="0,10,0,0">
+                    <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,0,0,10" />
+                    <Button Content="Import installed games" Click="ImportGames_Click"
+                            Style="{StaticResource TonalButton}" Height="34" FontSize="12"
+                            ToolTip="Find games installed by Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net and Xbox." />
+                    <Grid Margin="0,8,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Statistics" Click="Statistics_Click"
+                                Style="{StaticResource TonalButton}" Height="34" FontSize="12" />
+                        <Button Grid.Column="2" Content="Settings" Click="Settings_Click"
+                                Style="{StaticResource TonalButton}" Height="34" FontSize="12" />
+                    </Grid>
+                </StackPanel>
             </Grid>
         </Border>
 
         <!-- ============================= Main area ============================= -->
-        <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Hidden"
-                      HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24,22,24,24">
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-                <!-- Hero banner: the selected game, or the selected port -->
-                <Grid Height="400" x:Name="Hero" Visibility="{Binding HasGames, Converter={StaticResource BoolToVis}}">
-                    <!-- One rounded clip holds the picture, the dark wash and the text, so the corners stay clean. -->
-                    <Border Background="#FF101014">
-                        <Border.Clip>
-                            <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="16">
-                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
-                                <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
-                            </MultiBinding>
-                        </Border.Clip>
-                        <Grid>
-                            <Image Source="{Binding HeroImage}" Stretch="UniformToFill" VerticalAlignment="Top"
-                                   RenderOptions.BitmapScalingMode="HighQuality" />
-                            <Border Background="{StaticResource HeroScrim}" />
+            <!-- Top bar -->
+            <Border Grid.Row="0" BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0,0,0,1"
+                    Padding="20,14,20,12">
+                <DockPanel LastChildFill="True">
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
+                        <ComboBox x:Name="SortBox" Width="138" Height="34" Margin="0,0,6,0"
+                                  SelectionChanged="Sort_Changed" ToolTip="Sort games" />
+                        <Button x:Name="SortDirButton" Content="↑" Click="SortDir_Click"
+                                Style="{StaticResource IconButton}" Width="36" Height="34" Margin="0,0,12,0"
+                                ToolTip="Change the sort direction" />
+                        <Button Content="Random" Click="Random_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="82" Padding="8,0" Margin="0,0,6,0"
+                                ToolTip="Pick a random game from the current view (Ctrl+R)" />
+                        <Button Content="Fullscreen" Click="Fullscreen_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="104" Padding="8,0" Margin="0,0,12,0"
+                                ToolTip="Open the full screen view (F11)" />
+                        <Button x:Name="DetailsViewButton" Content="Details" Click="ViewMode_Click" Tag="Details"
+                                Style="{StaticResource TonalButton}" Height="34" Width="74" Padding="8,0" Margin="0,0,4,0" />
+                        <Button x:Name="GridViewButton" Content="Grid" Click="ViewMode_Click" Tag="Grid"
+                                Style="{StaticResource TonalButton}" Height="34" Width="60" Padding="8,0" Margin="0,0,4,0" />
+                        <Button x:Name="ListViewButton" Content="List" Click="ViewMode_Click" Tag="List"
+                                Style="{StaticResource TonalButton}" Height="34" Width="58" Padding="8,0" />
+                    </StackPanel>
 
-                            <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,0,28">
-                                <TextBlock Text="{Binding HeroLabel}" FontSize="11" FontWeight="SemiBold"
-                                           Foreground="{StaticResource Text.Secondary}" />
-                                <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource Font.Display}"
-                                           FontSize="36" FontWeight="SemiBold"
-                                           Foreground="{StaticResource Text.Primary}" Margin="0,4,0,0" />
-                                <TextBlock Text="{Binding HeroStatus}" FontSize="13"
-                                           Foreground="{StaticResource Text.Secondary}" Margin="0,8,0,0" />
-                                <TextBlock Text="{Binding HeroDescription}" FontSize="13"
-                                           Foreground="{StaticResource Text.Secondary}" Margin="0,8,0,0"
-                                           MaxWidth="560" TextWrapping="Wrap" MaxHeight="88"
-                                           TextTrimming="CharacterEllipsis" Opacity="0.9" />
-                            </StackPanel>
-
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
-                                        VerticalAlignment="Bottom" Margin="0,0,30,30">
-                                <Button x:Name="PlayButton" Content="{Binding PlayLabel}" Click="Play_Click"
-                                        Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
-                                        Style="{StaticResource HeroButton}" Width="150" Height="44" />
-                            </StackPanel>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Grid Width="210">
+                            <TextBox x:Name="SearchBox" Height="34" VerticalContentAlignment="Center"
+                                     TextChanged="SearchBox_TextChanged"
+                                     ToolTip="Search name, genre, developer, publisher, tag, source, notes and folder" />
+                            <TextBlock x:Name="SearchHint" Text="Search library..." FontSize="12"
+                                       Foreground="{DynamicResource Text.Muted}" Margin="12,0,0,0"
+                                       VerticalAlignment="Center" IsHitTestVisible="False" />
                         </Grid>
-                    </Border>
-                </Grid>
+                        <Button x:Name="FiltersButton" Content="Filters" Click="FiltersButton_Click"
+                                Style="{StaticResource TonalButton}" Height="34" Width="76" Margin="8,0,0,0"
+                                ToolTip="Show or hide the filter panel" />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
 
-                <TextBlock x:Name="NoGamesText"
-                           Text="No games yet. Click + Add game in the sidebar, then pick the game folder and its exe. The ports already in that folder show after you add the game."
-                           FontSize="14" Foreground="{StaticResource Text.Muted}" Margin="0,40,0,0"
-                           TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
+            <!-- Filter panel -->
+            <Border x:Name="FilterPanel" Grid.Row="1" Background="{DynamicResource Surface.Sidebar}"
+                    BorderBrush="{DynamicResource Border.Divider}" BorderThickness="0,0,0,1"
+                    Padding="20,10,20,10" Visibility="Collapsed">
+                <StackPanel>
+                    <WrapPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Show" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="FilterKeyBox" Width="140" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Genre" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="GenreFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Platform" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="PlatformFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="SourceFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Completion" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="CompletionFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Tag" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="TagFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Category" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="CategoryFilter" Width="130" SelectionChanged="Filter_Changed" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,12,8">
+                            <TextBlock Text="Group by" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <ComboBox x:Name="GroupFilter" Width="120" SelectionChanged="Group_Changed" />
+                        </StackPanel>
+                        <Button Content="Clear filters" Click="ClearFilters_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="104" Margin="0,0,12,8" />
+                    </WrapPanel>
 
-                <StackPanel x:Name="PortsSection">
-                    <TextBlock Text="Ports" FontFamily="{StaticResource Font.Display}" FontSize="20"
-                               FontWeight="SemiBold" Foreground="{StaticResource Text.Primary}" Margin="0,26,0,0" />
-                    <TextBlock x:Name="PortsCount" FontSize="13" Foreground="{StaticResource Text.Muted}"
-                               Margin="0,4,0,0" />
-
-                    <WrapPanel x:Name="CardPanel" Orientation="Horizontal" Margin="0,16,0,0" />
-
-                    <TextBlock x:Name="EmptyText"
-                               Text="No ports yet. Click Add port and paste the GitHub link of a port, or pick a zip file."
-                               FontSize="13" Foreground="{StaticResource Text.Muted}" Margin="0,4,0,0"
-                               HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    <WrapPanel>
+                        <TextBlock Text="Presets" FontSize="12" Foreground="{DynamicResource Text.Muted}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                        <TextBox x:Name="PresetNameBox" Width="150" Height="34" Margin="0,0,6,0"
+                                 VerticalContentAlignment="Center" ToolTip="Name for a new preset" />
+                        <Button Content="Save preset" Click="SavePreset_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="100" Margin="0,0,12,0" />
+                        <ComboBox x:Name="PresetBox" Width="150" Height="34" Margin="0,0,6,0" />
+                        <Button Content="Load" Click="LoadPreset_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="64" Margin="0,0,6,0" />
+                        <Button Content="Delete" Click="DeletePreset_Click" Style="{StaticResource TonalButton}"
+                                Height="34" Width="70" />
+                    </WrapPanel>
                 </StackPanel>
-            </StackPanel>
-        </ScrollViewer>
+            </Border>
+
+            <!-- Content -->
+            <ScrollViewer x:Name="ContentScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="22,18,24,26">
+
+                    <TextBlock x:Name="FilterSummaryText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                               Margin="0,0,0,10" TextWrapping="Wrap" />
+
+                    <!-- Hero banner: the selected game, or the selected port -->
+                    <Grid Height="390" x:Name="Hero">
+                        <!-- One rounded clip holds the picture, the dark wash and the text, so the corners stay clean. -->
+                        <Border Background="{DynamicResource Surface.Hero}">
+                            <Border.Clip>
+                                <MultiBinding Converter="{StaticResource RoundedClip}" ConverterParameter="16">
+                                    <Binding Path="ActualWidth" RelativeSource="{RelativeSource Self}" />
+                                    <Binding Path="ActualHeight" RelativeSource="{RelativeSource Self}" />
+                                </MultiBinding>
+                            </Border.Clip>
+                            <Grid>
+                                <Image Source="{Binding HeroImage}" Stretch="UniformToFill" VerticalAlignment="Top"
+                                       RenderOptions.BitmapScalingMode="HighQuality" />
+                                <Border Background="{DynamicResource HeroScrim}" />
+
+                                <Button x:Name="HeroFavoriteButton" Content="☆" Click="Favorite_Click"
+                                        Style="{StaticResource TonalButton}" Width="42" Height="36"
+                                        HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,18,18,0"
+                                        FontSize="17" ToolTip="Add or remove this game from favorites" />
+
+                                <StackPanel VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="30,0,0,26">
+                                    <TextBlock Text="{Binding HeroLabel}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Text.HeroMuted}" />
+                                    <TextBlock Text="{Binding HeroTitle}" FontFamily="{StaticResource Font.Display}"
+                                               FontSize="36" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Text.Hero}" Margin="0,4,0,0" />
+                                    <TextBlock Text="{Binding HeroStatus}" FontSize="13"
+                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,8,0,0" />
+                                    <TextBlock Text="{Binding HeroRunningInfo}" FontSize="12"
+                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,5,0,0" />
+                                    <TextBlock Text="{Binding HeroDescription}" FontSize="13"
+                                               Foreground="{DynamicResource Text.HeroMuted}" Margin="0,8,0,0"
+                                               MaxWidth="620" TextWrapping="Wrap" MaxHeight="82"
+                                               TextTrimming="CharacterEllipsis" Opacity="0.92" />
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom" Margin="0,0,30,28">
+                                    <Button x:Name="EditGameButton" Content="Edit" Click="EditGame_Click"
+                                            Style="{StaticResource TonalButton}" Width="76" Height="44" Margin="0,0,8,0"
+                                            ToolTip="Edit the details of this game (Ctrl+E)" />
+                                    <Button x:Name="MetadataButton" Content="Metadata" Click="Metadata_Click"
+                                            Style="{StaticResource TonalButton}" Width="104" Height="44" Margin="0,0,8,0"
+                                            ToolTip="Download the description, genres, scores and pictures for this game" />
+                                    <Button x:Name="PlayButton" Content="{Binding PlayLabel}" Click="Play_Click"
+                                            Visibility="{Binding ShowPlayButton, Converter={StaticResource BoolToVis}}"
+                                            Style="{StaticResource HeroButton}" Width="150" Height="44" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Details card under the hero -->
+                    <Border x:Name="DetailsPanel" Style="{StaticResource SectionCard}" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Game details" FontFamily="{StaticResource Font.Display}" FontSize="16"
+                                       FontWeight="SemiBold" Margin="0,0,0,10" />
+                            <WrapPanel x:Name="DetailsMetaPanel" />
+                            <TextBlock x:Name="DetailsNotesText" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
+                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                            <WrapPanel x:Name="DetailsLinksPanel" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Grid view -->
+                    <StackPanel x:Name="GridHost" />
+
+                    <!-- List view -->
+                    <StackPanel x:Name="ListHost" />
+
+                    <TextBlock x:Name="NoGamesText"
+                               Text="No games yet. Click + Add game in the sidebar, then pick the game folder and its exe. You can also import installed games or drop a game folder on this window."
+                               FontSize="14" Foreground="{DynamicResource Text.Muted}" Margin="0,40,0,0"
+                               TextWrapping="Wrap" MaxWidth="660" HorizontalAlignment="Left" />
+
+                    <TextBlock x:Name="NoResultsText"
+                               Text="No games match the current search or filters. Clear the filters to see the whole library."
+                               FontSize="14" Foreground="{DynamicResource Text.Muted}" Margin="0,40,0,0"
+                               TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Visibility="Collapsed" />
+
+                    <StackPanel x:Name="PortsSection">
+                        <TextBlock Text="Ports" FontFamily="{StaticResource Font.Display}" FontSize="20"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Margin="0,26,0,0" />
+                        <TextBlock x:Name="PortsCount" FontSize="13" Foreground="{DynamicResource Text.Muted}"
+                                   Margin="0,4,0,0" />
+
+                        <WrapPanel x:Name="CardPanel" Orientation="Horizontal" Margin="0,16,0,0" />
+
+                        <TextBlock x:Name="EmptyText"
+                                   Text="No ports yet. Click Add port and paste the GitHub link of a port, or pick a zip file."
+                                   FontSize="13" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0"
+                                   HorizontalAlignment="Left" VerticalAlignment="Top" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <!-- Small message at the bottom right -->
+        <Border x:Name="Snackbar" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,24,22" Background="{DynamicResource Surface.Elevated}"
+                BorderBrush="{DynamicResource Border.Card}" BorderThickness="1" CornerRadius="10"
+                Padding="16,10" Visibility="Collapsed" IsHitTestVisible="False">
+            <TextBlock x:Name="SnackbarText" FontSize="13" Foreground="{DynamicResource Text.Primary}" />
+        </Border>
     </Grid>
 </Window>

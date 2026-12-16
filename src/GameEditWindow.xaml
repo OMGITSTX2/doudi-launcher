@@ -1,0 +1,419 @@
+<Window x:Class="DoudiLauncher.GameEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Edit game"
+        Height="840" Width="980" MinHeight="620" MinWidth="820"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock x:Name="TitleText" Text="Edit game" FontFamily="{StaticResource Font.Display}"
+                       FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock Text="All fields are optional except the name and folder. Nothing is changed until you press Save."
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,14,0,12">
+            <StackPanel>
+
+                <!-- Basics -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Basics" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" Margin="0,0,0,12" />
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Sorting name (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="SortBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Game folder" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="FolderBox" Height="36" VerticalContentAlignment="Center" />
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseFolder_Click"
+                                    Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                        </Grid>
+
+                        <TextBlock Text="Game exe" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ExeBox" Height="36" VerticalContentAlignment="Center" />
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseExe_Click"
+                                    Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                            <Button Grid.Column="2" Content="Clear" Click="ClearExe_Click"
+                                    Style="{StaticResource TonalButton}" Width="70" Margin="8,0,0,0" />
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Launch URL (for store games)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="UriBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         ToolTip="Example: steam://rungameid/12345. Used when the exe is empty." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Emulator" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <ComboBox x:Name="EmulatorBox" Margin="0,6,0,0" Height="36" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Game image for the emulator (ISO, ROM, ...)" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="ImageBox" Height="36" VerticalContentAlignment="Center" />
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseImage_Click"
+                                    Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Arguments" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="ArgsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         ToolTip="Placeholders: {GamePath}, {GameFolder}, {ImagePath}, {Name}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Working folder" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="WorkBox" Height="36" VerticalContentAlignment="Center" />
+                                    <Button Grid.Column="1" Content="..." Click="BrowseWork_Click"
+                                            Style="{StaticResource TonalButton}" Width="42" Margin="8,0,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Installer (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="InstallerBox" Height="36" VerticalContentAlignment="Center" />
+                                    <Button Grid.Column="1" Content="..." Click="BrowseInstaller_Click"
+                                            Style="{StaticResource TonalButton}" Width="42" Margin="8,0,0,0" />
+                                </Grid>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Uninstaller (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="UninstallerBox" Height="36" VerticalContentAlignment="Center" />
+                                    <Button Grid.Column="1" Content="..." Click="BrowseUninstaller_Click"
+                                            Style="{StaticResource TonalButton}" Width="42" Margin="8,0,0,0" />
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+
+                        <WrapPanel Margin="0,14,0,0">
+                            <CheckBox x:Name="AdminBox" Content="Run as administrator" Margin="0,0,20,6" />
+                            <CheckBox x:Name="HidePlayBox" Content="Hide the banner Play button" Margin="0,0,20,6"
+                                      ToolTip="Use it when a port always starts the game." />
+                            <CheckBox x:Name="FavoriteBox" Content="Favorite" Margin="0,0,20,6" />
+                            <CheckBox x:Name="HiddenBox" Content="Hidden" Margin="0,0,20,6"
+                                      ToolTip="Hidden games show when Show hidden is on or the Hidden filter is picked." />
+                        </WrapPanel>
+
+                        <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                            <Button Content="Choose banner..." Click="ChooseBanner_Click"
+                                    Style="{StaticResource TonalButton}" Width="140" />
+                            <Button Content="Choose cover..." Click="ChooseCover_Click"
+                                    Style="{StaticResource TonalButton}" Width="140" Margin="8,0,0,0" />
+                            <Button Content="Clear banner" Click="ClearBanner_Click"
+                                    Style="{StaticResource TonalButton}" Width="110" Margin="8,0,0,0" />
+                            <Button Content="Clear cover" Click="ClearCover_Click"
+                                    Style="{StaticResource TonalButton}" Width="110" Margin="8,0,0,0" />
+                        </StackPanel>
+                        <TextBlock x:Name="PicturesText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                   Margin="0,8,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Metadata -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Metadata" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" Margin="0,0,0,12" />
+
+                        <TextBlock Text="Description" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBox x:Name="DescriptionBox" Height="84" Margin="0,6,0,0" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="12,8" />
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Genres (comma separated)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="GenresBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Developers (comma separated)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="DevelopersBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Publishers" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="PublishersBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Platforms" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="PlatformsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Series" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="SeriesBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Tags" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="TagsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Categories" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="CategoriesBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Features" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="FeaturesBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Regions" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="RegionsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Age ratings" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="AgeBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Release date" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="ReleaseBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         ToolTip="Example: 2013-09-17 or September 2013" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Version" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="VersionBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="SourceBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         ToolTip="Local, Steam, Epic Games, GOG, EA, Ubisoft Connect, Battle.net, Xbox, ..." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Completion status" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <ComboBox x:Name="CompletionBox" Margin="0,6,0,0" Height="36" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Your score (0-100)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="UserScoreBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Critic score (0-100)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="CriticScoreBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4">
+                                <TextBlock Text="Community score (0-100)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="CommunityScoreBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Text="Notes" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                        <TextBox x:Name="NotesBox" Height="72" Margin="0,6,0,0" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="12,8" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                            <TextBlock x:Name="SizeText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                       VerticalAlignment="Center" />
+                            <Button Content="Scan folder size" Click="ScanSize_Click"
+                                    Style="{StaticResource TonalButton}" Height="30" Width="140" Margin="12,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Links -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Links" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="One link per line, like: Official site | https://example.com"
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8" />
+                        <TextBox x:Name="LinksBox" Height="78" AcceptsReturn="True" TextWrapping="Wrap"
+                                 VerticalContentAlignment="Top" Padding="12,8" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Actions -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Actions" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="Extra programs, links or scripts for this game. They show in the game menu."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8" />
+                        <ListBox x:Name="ActionsList" Height="110" DisplayMemberPath="Summary"
+                                 MouseDoubleClick="ActionsList_DoubleClick" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Add action" Click="AddAction_Click" Style="{StaticResource TonalButton}" Width="110" />
+                            <Button Content="Edit" Click="EditAction_Click" Style="{StaticResource TonalButton}" Width="80" Margin="8,0,0,0" />
+                            <Button Content="Remove" Click="RemoveAction_Click" Style="{StaticResource TonalButton}" Width="90" Margin="8,0,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Scripts -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Scripts" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="PowerShell text or the path of a .ps1 / .bat file. Placeholders: {GamePath}, {GameFolder}, {ImagePath}, {Name}."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,10" TextWrapping="Wrap" />
+
+                        <TextBlock Text="Before launch" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBox x:Name="PreScriptBox" Height="58" Margin="0,6,0,10" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="12,8" />
+
+                        <TextBlock Text="After exit" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                        <TextBox x:Name="PostScriptBox" Height="58" Margin="0,6,0,0" AcceptsReturn="True"
+                                 TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="12,8" />
+                    </StackPanel>
+                </Border>
+
+                <!-- History -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="Play history" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                       FontWeight="SemiBold" />
+                            <TextBlock x:Name="HistoryText" FontSize="13" Foreground="{DynamicResource Text.Secondary}"
+                                       Margin="0,8,0,0" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <Button Grid.Column="1" Content="Reset play time" Click="ResetPlaytime_Click"
+                                Style="{StaticResource TonalButton}" Width="140" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="110" />
+            <Button Content="Save changes" Click="Save_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="160" Margin="10,0,0,0" />
+        </StackPanel>
+    </Grid>
+</Window>

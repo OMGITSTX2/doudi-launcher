@@ -107,6 +107,8 @@ public partial class AddGameWindow : Window
             Name = name,
             Folder = folder,
             ArtPath = _artPath,
+            Added = DateTime.Now,
+            CompletionStatus = "Not Played",
             // The exe stays empty: the user picks it on the first Play.
             // The ports that are already in this folder show as cards after the disk scan.
             Ports = PortScanner.SeedFromRoot(folder),
@@ -144,6 +146,8 @@ public partial class AddGameWindow : Window
                 Id = UniqueId(name),
                 Name = name,
                 Folder = folder,
+                Added = DateTime.Now,
+                CompletionStatus = "Not Played",
                 Ports = PortScanner.SeedFromRoot(folder),
             });
         }
