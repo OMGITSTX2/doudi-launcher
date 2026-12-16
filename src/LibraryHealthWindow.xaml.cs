@@ -268,6 +268,7 @@ public partial class LibraryHealthWindow : Window
     {
         if (_games.Count == 0 || _scanCts is not null) return;
         ScanSizesButton.IsEnabled = false;
+        ScanSizesButton.ToolTip = "Scanning folder sizes...";
         ScanProgress.Maximum = _games.Count;
         ScanProgress.Value = 0;
         ScanProgress.Visibility = Visibility.Visible;
@@ -311,7 +312,11 @@ public partial class LibraryHealthWindow : Window
         }
         finally
         {
-            if (!_closing) ScanProgress.Visibility = Visibility.Collapsed;
+            if (!_closing)
+            {
+                ScanProgress.Visibility = Visibility.Collapsed;
+                ScanSizesButton.ToolTip = "Measure game folder sizes. Add a game first if the library is empty.";
+            }
             if (ReferenceEquals(_scanCts, cts)) _scanCts = null;
             cts.Dispose();
         }

@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media.Animation;
 using DoudiLauncher.Models;
@@ -40,6 +41,17 @@ public partial class AddPortWindow : Window
     {
         _closing = true;
         base.OnClosing(e);
+    }
+
+    private void LinkBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (_busy || StatusText is null) return;
+        // A new link clears an old error so the status text matches what is in the box now.
+        if (StatusText.Text.StartsWith("Paste a GitHub link", StringComparison.Ordinal) ||
+            StatusText.Text.StartsWith("Did not work.", StringComparison.Ordinal))
+        {
+            Status("Press Add port to install from this link, or choose From a zip file.");
+        }
     }
 
     private void Status(string text)

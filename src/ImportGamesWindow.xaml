@@ -33,7 +33,8 @@
                 <Button x:Name="SelectNoneButton" Content="Select none" Click="SelectNone_Click"
                         Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" IsEnabled="False" />
                 <Button x:Name="RescanButton" Content="Scan again" Click="Rescan_Click"
-                        Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                        Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0"
+                        ToolTipService.ShowOnDisabled="True" ToolTip="Scan installed stores again." />
             </StackPanel>
             <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Right" Width="110" Height="6" IsIndeterminate="True"
                          Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />

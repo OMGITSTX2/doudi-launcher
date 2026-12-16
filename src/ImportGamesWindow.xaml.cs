@@ -40,6 +40,7 @@ public partial class ImportGamesWindow : Window
         if (_busy) return;
         _busy = true;
         RescanButton.IsEnabled = false;
+        RescanButton.ToolTip = "Wait for the current scan to finish.";
         AddButton.IsEnabled = false;
         SelectAllButton.IsEnabled = false;
         SelectNoneButton.IsEnabled = false;
@@ -98,6 +99,7 @@ public partial class ImportGamesWindow : Window
 
         _busy = false;
         RescanButton.IsEnabled = true;
+        RescanButton.ToolTip = "Scan installed stores again.";
         SelectAllButton.IsEnabled = _shown.Count > 0;
         SelectNoneButton.IsEnabled = _shown.Count > 0;
         UpdateCount();
