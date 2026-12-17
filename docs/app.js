@@ -5,6 +5,108 @@
   const REPO = 'OMGITSTX2/doudi-launcher';
   const RELEASES_URL = `https://github.com/${REPO}/releases`;
   const LATEST_DOWNLOAD = `https://github.com/${REPO}/releases/latest/download/DoudiLauncher.exe`;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------------------------------------------------------------- theme
+  const rootEl = document.documentElement;
+  const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+  const themeToggle = document.getElementById('themeToggle');
+  const themeMetas = Array.from(document.querySelectorAll('meta[name="theme-color"]'));
+  const THEME_KEY = 'doudi-theme';
+  const effectiveTheme = () => rootEl.dataset.theme || (darkQuery.matches ? 'dark' : 'light');
+  const syncThemeControl = () => {
+    const dark = effectiveTheme() === 'dark';
+    if (themeToggle) {
+      themeToggle.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    }
+    if (rootEl.dataset.theme) {
+      themeMetas.forEach((meta) => { meta.content = dark ? '#000000' : '#f5f5f7'; });
+    }
+  };
+  const setTheme = (theme) => {
+    const apply = () => {
+      rootEl.dataset.theme = theme;
+      try { localStorage.setItem(THEME_KEY, theme); } catch (error) { /* storage can be blocked */ }
+      syncThemeControl();
+    };
+    if (typeof document.startViewTransition !== 'function' || reduceMotion.matches || !themeToggle) {
+      apply();
+      return;
+    }
+    const rect = themeToggle.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    const transition = document.startViewTransition(apply);
+    transition.ready.then(() => {
+      document.documentElement.animate(
+        { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+        { duration: 480, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', pseudoElement: '::view-transition-new(root)' }
+      );
+    }).catch(() => {});
+  };
+  themeToggle?.addEventListener('click', () => {
+    setTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+  });
+  darkQuery.addEventListener?.('change', syncThemeControl);
+  syncThemeControl();
+
+  // ---------------------------------------------------------------- hero decode
+  const heroTitle = document.querySelector('.hero h1');
+  if (heroTitle && !reduceMotion.matches) {
+    const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@+=';
+    const letters = [];
+    const walker = document.createTreeWalker(heroTitle, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    while (walker.nextNode()) {
+      if (walker.currentNode.nodeValue.trim()) textNodes.push(walker.currentNode);
+    }
+    const spokenText = textNodes.map((node) => node.nodeValue.trim()).join(' ');
+    textNodes.forEach((node) => {
+      const frag = document.createDocumentFragment();
+      Array.from(node.nodeValue).forEach((ch) => {
+        if (/[A-Za-z]/.test(ch)) {
+          const span = document.createElement('span');
+          span.textContent = ch;
+          frag.appendChild(span);
+          letters.push({ span, final: ch, delay: 140 + letters.length * 18, done: false });
+        } else {
+          frag.appendChild(document.createTextNode(ch));
+        }
+      });
+      node.replaceWith(frag);
+    });
+    if (letters.length) {
+      heroTitle.setAttribute('aria-label', spokenText);
+      const flicker = () => {
+        letters.forEach((item) => {
+          if (!item.done) item.span.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        });
+      };
+      flicker();
+      const start = performance.now();
+      const timer = window.setInterval(() => {
+        const elapsed = performance.now() - start;
+        let open = 0;
+        letters.forEach((item) => {
+          if (item.done) return;
+          if (elapsed >= item.delay) {
+            item.span.textContent = item.final;
+            item.done = true;
+          } else {
+            open += 1;
+          }
+        });
+        if (open) {
+          flicker();
+        } else {
+          window.clearInterval(timer);
+          letters.forEach((item) => item.span.replaceWith(document.createTextNode(item.final)));
+          heroTitle.removeAttribute('aria-label');
+        }
+      }, 40);
+    }
+  }
 
   // ---------------------------------------------------------------- header
   const header = document.querySelector('.site-header');
@@ -55,7 +157,6 @@
   const pauseBtn = document.getElementById('carouselPause');
 
   if (carousel && slides.length > 1) {
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer = null;
     let paused = false;
@@ -170,6 +271,20 @@
     start();
   }
 
+  // ---------------------------------------------------------------- checkmarks
+  const checkList = document.querySelector('.check-list');
+  if (checkList && 'IntersectionObserver' in window && !reduceMotion.matches) {
+    checkList.classList.add('will-draw');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        checkList.classList.add('is-drawn');
+        observer.disconnect();
+      });
+    }, { threshold: 0.35 });
+    observer.observe(checkList);
+  }
+
   // ---------------------------------------------------------------- latest release
   const versionEls = () => Array.from(document.querySelectorAll('[data-release-version]'));
   const metaEls = () => Array.from(document.querySelectorAll('[data-release-meta]'));
@@ -267,10 +382,52 @@
     return out.join('\n') || `<p>See the <a href="${RELEASES_URL}" rel="noopener">release page on GitHub</a> for the latest changes.</p>`;
   };
 
+  // Version labels roll their digits into place, like a small odometer.
+  const rollVersion = (el, text) => {
+    if (reduceMotion.matches || typeof el.animate !== 'function') {
+      el.textContent = text;
+      return;
+    }
+    const roll = document.createElement('span');
+    roll.className = 'odo';
+    roll.setAttribute('aria-hidden', 'true');
+    let digit = 0;
+    Array.from(text).forEach((ch) => {
+      if (/\d/.test(ch)) {
+        const target = Number(ch);
+        const col = document.createElement('span');
+        col.className = 'odo-col';
+        const strip = document.createElement('span');
+        strip.className = 'odo-strip';
+        for (let n = 0; n <= 10 + target; n += 1) {
+          const cell = document.createElement('span');
+          cell.textContent = String(n % 10);
+          strip.appendChild(cell);
+        }
+        col.appendChild(strip);
+        roll.appendChild(col);
+        strip.animate(
+          [{ transform: 'translateY(0)' }, { transform: `translateY(-${10 + target}em)` }],
+          { duration: 620 + digit * 70, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' }
+        );
+        digit += 1;
+      } else {
+        const plain = document.createElement('span');
+        plain.textContent = ch;
+        roll.appendChild(plain);
+      }
+    });
+    const spoken = document.createElement('span');
+    spoken.className = 'visually-hidden';
+    spoken.textContent = text;
+    el.textContent = '';
+    el.append(roll, spoken);
+  };
+
   const applyRelease = (release) => {
     const tag = release.tag_name || 'Latest release';
     const versionShort = tag.startsWith('v') ? tag : `v${tag}`;
-    versionEls().forEach((el) => { el.textContent = tag; });
+    versionEls().forEach((el) => { rollVersion(el, tag); });
     document.querySelectorAll('.release-badge').forEach((el) => {
       el.classList.remove('is-updated');
       void el.offsetWidth;

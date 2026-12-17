@@ -27,6 +27,12 @@
   <link rel="icon" href="assets/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
+  <script>
+    try {
+      var savedTheme = localStorage.getItem('doudi-theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch (error) {}
+  </script>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -38,10 +44,8 @@
         <img src="assets/icon.png" width="36" height="36" alt="" aria-hidden="true">
         <span>Doudi Launcher</span>
       </a>
-      <button class="nav-toggle" id="navToggle" type="button" aria-controls="siteNav" aria-expanded="false" aria-label="Open menu">
-        <span></span><span></span><span></span>
-      </button>
-      <nav class="site-nav" id="siteNav" aria-label="Main navigation">
+      <div class="nav-right">
+        <nav class="site-nav" id="siteNav" aria-label="Main navigation">
         <a href="#features">Features</a>
         <a href="#preview">Preview</a>
         <a href="#how-it-works">How it works</a>
@@ -51,7 +55,15 @@
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 .5a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .5Z"/></svg>
           GitHub
         </a>
-      </nav>
+        </nav>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark theme">
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4m10.6 10.6 1.4 1.4m0-13.4-1.4 1.4M6.7 17.3l-1.4 1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+        <button class="nav-toggle" id="navToggle" type="button" aria-controls="siteNav" aria-expanded="false" aria-label="Open menu">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -305,10 +317,10 @@
     artwork\</code></pre>
             <p>Put the exe in any folder. The launcher keeps its data next to it. Move the folder and the library moves with it.</p>
             <ul class="check-list">
-              <li>Windows 10 or 11 (64-bit)</li>
-              <li>Self-contained single exe</li>
-              <li>No installer, no account, no background service</li>
-              <li>MIT licensed — free and open source</li>
+              <li><svg class="check-mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle class="check-ring" cx="10" cy="10" r="8" pathLength="1"/><path class="check-tick" d="m6.2 10.3 2.4 2.4 5.2-5.4" pathLength="1"/></svg>Windows 10 or 11 (64-bit)</li>
+              <li><svg class="check-mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle class="check-ring" cx="10" cy="10" r="8" pathLength="1"/><path class="check-tick" d="m6.2 10.3 2.4 2.4 5.2-5.4" pathLength="1"/></svg>Self-contained single exe</li>
+              <li><svg class="check-mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle class="check-ring" cx="10" cy="10" r="8" pathLength="1"/><path class="check-tick" d="m6.2 10.3 2.4 2.4 5.2-5.4" pathLength="1"/></svg>No installer, no account, no background service</li>
+              <li><svg class="check-mark" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle class="check-ring" cx="10" cy="10" r="8" pathLength="1"/><path class="check-tick" d="m6.2 10.3 2.4 2.4 5.2-5.4" pathLength="1"/></svg>MIT licensed — free and open source</li>
             </ul>
           </aside>
         </div>

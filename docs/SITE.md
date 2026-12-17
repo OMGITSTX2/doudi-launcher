@@ -4,7 +4,7 @@ This folder is the GitHub Pages source for the public Doudi Launcher site.
 
 - `index.html` — main page
 - `styles.css` — theme and responsive layout
-- `app.js` — screenshot carousel, mobile menu and live release data
+- `app.js` — screenshot carousel, theme toggle, mobile menu and live release data
 - `assets/` — public doodle icon, favicon, social card and public app screenshots
 - `404.html` — not-found page
 - `.nojekyll` — serve every static file as-is
