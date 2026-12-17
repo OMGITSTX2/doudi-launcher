@@ -92,7 +92,6 @@ body {
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
-
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -128,7 +127,6 @@ code {
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-
 }
 
 .container {
@@ -247,9 +245,7 @@ code {
 .hero {
   position: relative;
   padding: clamp(56px, 9vw, 104px) 0 0;
-  overflow: hidden;
 }
-.hero { overflow: visible; } /* keep the preview shadow from clipping */
 .hero-copy {
   position: relative;
   z-index: 1;
@@ -645,7 +641,8 @@ code {
 .path-card pre {
   margin: 0 0 16px;
   padding: 16px;
-  border-radius: 12px;
+  /* Nested corner: hold at half the 20px card radius because the 24px padding is roomy. */
+  border-radius: calc(var(--radius) / 2);
   background: var(--well);
   border: 1px solid var(--separator);
   overflow-x: auto;
@@ -721,7 +718,9 @@ code {
   flex-direction: column;
   min-width: 0;
   padding: 24px;
-  border-radius: 18px;
+  /* Nested corner: inside a 24px card with 1px border and 28-48px padding.
+     Start at half the outer radius (12px), then blend to this card's 18px radius. */
+  border-radius: clamp(12px, calc(2vw - 5.5px), 18px);
   background: var(--well);
   border: 1px solid var(--separator);
 }
@@ -930,7 +929,7 @@ code {
   .highlight:nth-child(n+2) { border-top: 1px solid var(--separator); }
   .feature-card { padding: 22px 20px; }
   .download-card { padding: 24px 20px; border-radius: 22px; }
-  .release-card { padding: 20px; }
+  .release-card { padding: 20px; border-radius: 11px; }
   .steps li { padding: 18px; gap: 14px; }
   .path-card { padding: 18px; }
   .footer-grid { grid-template-columns: 1fr; gap: 24px; }
