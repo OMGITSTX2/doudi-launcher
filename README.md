@@ -4,135 +4,156 @@ Doudi Launcher is a small, local game launcher for Windows. It keeps your games 
 library, starts them with one click, and shows the banner, cover and details you choose
 for each game.
 
-Public repo: https://github.com/OMGITSTX2/doudi-launcher
-Website: https://omgitstx2.github.io/doudi-launcher/
-Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
+- Public repo: https://github.com/OMGITSTX2/doudi-launcher
+- Website: https://omgitstx2.github.io/doudi-launcher/
+- Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
 ## Features
 
-- **Library sidebar** with search, filters, sorting, grouping and saved filter presets.
-  Filters include **Running**, **Installed** (the game folder exists on this PC) and
-  **Needs attention** (a missing exe, game image or folder). Sorting also has **Size on
-  disk**.
-- **Command palette:** press **Ctrl+K** or click **Commands** in the sidebar. Type a game
-  name to play or select it, or type a command to add/import games, open Library health,
-  statistics, random game, fullscreen, change the view or quick filter, toggle hidden
-  games, make a desktop shortcut, open the game folder, reload the library or open
-  Settings. **Enter** plays or runs, **Shift+Enter** selects a game only, **Esc** closes.
-- **Library health:** click **Library health** in the sidebar to find missing game
-  folders, exes, images and emulator profiles, duplicate names, folders, exes and ids,
-  and games without artwork or a description. Buttons on each row can open the
-  folder or pick the exe; **Edit** opens the game editor and **Show** selects the game.
-  **Scan folder sizes** measures every game folder and saves the sizes. **Copy report**
-  copies a text list of all issues.
+### Library and search
+
 - **Three views:** **Details** (large banner and game details), **Grid** (cover cards)
   and **List** (compact rows). All views use the same search and filters.
-- **Search** reads words in the name, folder, exe, notes, description, lists, links and
-  actions. Use quotes for a phrase (`"dark souls"`), `-` before a term to exclude it, and
-  fields such as `genre:rpg`, `tag:co-op`, `collection:backlog`, `source:steam`,
+- **Library sidebar:** search, filters, sorting, grouping and saved filter presets.
+  Filters include **Running**, **Installed** (the game folder exists on this PC) and
+  **Needs attention** (a missing exe, game image or folder). You can also sort by
+  **Size on disk**.
+- **Search:** reads words in the name, folder, exe, notes, description, lists, links and
+  actions. Use quotes for a phrase (`"dark souls"`), `-` before a term to exclude it,
+  and fields such as `genre:rpg`, `tag:co-op`, `collection:backlog`, `source:steam`,
   `status:completed` or `year:2013` (the release year must match exactly). States are
-  `is:favorite`, `is:missing`, `is:running` and `is:unplayed`.
-- **Add games:**
-  - **+ Add game** takes a game folder and a name. The exe is not guessed: the first time
-    you press **Play**, the launcher opens a file browser in the game folder. Pick the
-    exe there.
-  - **Add every game in a folder** scans a folder of games and adds each game folder it
-    finds. You pick each exe on its first **Play**.
-  - **Import installed games** finds games installed by Steam, Epic Games, GOG, EA,
-    Ubisoft Connect, Battle.net and Xbox from local files and registry entries. You
-    choose which games to add.
-  - **Drag and drop** game folders or program files (`.exe`, `.bat`, `.cmd`, `.lnk`) on
-    the main window. A dropped program file fills the exe of a game in that folder that
-    has no exe, or adds a new game at once.
+  `is:favorite`, `is:missing`, `is:running` and `is:unplayed`. The search box has a
+  clear button, and **Esc** clears the text.
+- **Command palette:** press **Ctrl+K** or click **Commands** in the sidebar. Type a
+  game name to play or select it, or type a command to add or import games, open
+  Library health, statistics, random game or fullscreen, change the view or quick
+  filter, toggle hidden games, make a desktop shortcut, open the game folder, reload
+  the library or open Settings. **Enter** plays or runs, **Shift+Enter** selects a game
+  only, and **Esc** closes.
+- **Library health:** click **Library health** in the sidebar to find missing game
+  folders, exes, images and emulator profiles, duplicate names, folders, exes and ids,
+  and games without artwork or a description. Buttons on each row can open the folder
+  or pick the exe; **Edit** opens the game editor and **Show** selects the game. **Scan
+  folder sizes** measures every game folder and saves the sizes. **Copy report** copies
+  a text list of all issues.
+
+### Add and play games
+
+- **+ Add game:** pick a game folder and enter a name. The name fills from the folder
+  path. The exe is not guessed: the first time you press **Play**, the launcher opens a
+  file browser in the game folder. Pick the exe there.
+- **Add every game in a folder:** scan a folder of games and add each game folder it
+  finds. You pick each exe on its first **Play**.
+- **Import installed games:** finds games installed by Steam, Epic Games, GOG, EA,
+  Ubisoft Connect, Battle.net and Xbox from local files and registry entries. You
+  choose which games to add.
+- **Drag and drop:** drop game folders or program files (`.exe`, `.bat`, `.cmd`, `.lnk`)
+  on the main window. A dropped program file fills the exe of a game in that folder that
+  has no exe, or adds a new game at once.
 - **Play and Stop:** **Play** starts the selected game. While it runs, the button turns
   red and says **Stop**. **Stop** closes the game and its child processes. The button
-  goes back to **Play** when the game closes by itself.
-- **Performance while playing:** while a game runs, the launcher runs at below normal
-  priority, frees unused memory, and slows or stops its own drawing and background work.
-  Its status timer runs only while a game runs, at 5 seconds when the window is hidden,
-  minimized or behind the game. Artwork warm-up and the daily backup wait until no game
-  runs. You can turn this off with **Lower launcher activity while a game runs** in
-  Settings (on by default).
-- **Motion details:** the **Details / Grid / List** switch slides a blue pill between the
-  tabs; **Play** leans toward the cursor; check boxes squash when toggled; the favorite
-  star fills with a small liquid slosh; metadata search shows a shimmer placeholder while
-  results load; context menus grow from the pointer; and removing a game, resetting play
-  time or removing an emulator asks you to hold the button. Let go early and it drains back.
-- **Clear labels and states:** form fields and filter controls have labels above them;
-  empty lists explain what to do and offer action buttons (Add game, Import installed
-  games, Clear search and filters, Scan again, Add a game); disabled buttons say why in
-  a visible hint or tooltip; the selected game, open Filters panel, active view tab and
-  selected preset are marked; backups, restores, store imports and folder-size scans
-  show progress; the list keeps its scroll position when it redraws; destructive
-  actions (Remove, Uninstall, Restore, Reset play time) are red and set apart; error
-  messages tell you the next step; **Add game** fills the name from the folder path;
-  the search box has a clear button and Esc clears the text; and Settings has **Open
-  app.log** for error details. **Add game** Clear picture, **Edit game** Clear banner and
-  Clear cover, and action Edit and Remove wait for a picture or action to be picked,
-  with a tooltip that says why. The sort direction button says the current order, and
-  Metadata clears old results when you change the source. The health and import scan
-  buttons say why they are disabled while a scan runs. Edit game Save waits for a name
-  and folder, and preset Load and Delete wait for a saved preset, with a visible hint or
-  tooltip that says why. Metadata Search waits for a game name, and Emulators Save waits
-  for a name on every emulator. On high-DPI screens the main window fits inside the
-  screen work area and restores saved positions inside the screen.
-- **Edit** changes the name, folder, exe, arguments, working folder, launch URL, banner,
+  goes back to **Play** when the game closes by itself. A game that is already starting
+  cannot start a second time at the same moment.
+- **While a game runs:** the launcher runs at below normal priority, frees unused
+  memory, and slows or stops its own drawing and background work. Its status timer runs
+  only while a game runs, at 5 seconds when the window is hidden, minimized or behind
+  the game. Artwork warm-up and the daily backup wait until no game runs. You can turn
+  this off with **Lower launcher activity while a game runs** in Settings (on by
+  default).
+
+### Details, metadata and extras
+
+- **Edit:** change the name, folder, exe, arguments, working folder, launch URL, banner,
   cover, description, notes, genres, developers, publishers, platforms, series, tags,
-  categories, collections, features, regions, age ratings, release date, version, source,
-  completion status, scores (0-100), links and play history. **Collections** are your own
-  lists, for example Backlog or Co-op. There are also check boxes for **Run as
-  administrator**, **Hide the banner Play button**, **Favorite** and **Hidden**.
-- **Metadata** looks up a game on the Steam Store (no key needed) or IGDB (add your own
+  categories, collections, features, regions, age ratings, release date, version,
+  source, completion status, scores (0-100), links and play history. **Collections**
+  are your own lists, for example Backlog or Co-op. There are also check boxes for
+  **Run as administrator**, **Hide the banner Play button**, **Favorite** and **Hidden**.
+- **Metadata:** looks up a game on the Steam Store (no key needed) or IGDB (add your own
   client id and secret in Settings). Press **Apply** to copy the description, genres,
   people, dates, scores and links into the game, and optionally download its cover and
   banner into your own `data\artwork` folder. The app ships no metadata and no pictures.
-- **Actions** per game: extra programs, links or scripts in the right-click menu. A game
-  can also run a PowerShell script before launch and after exit. Placeholders:
-  `{GamePath}`, `{GameFolder}`, `{ImagePath}`, `{Name}`.
+  Search waits for a game name, and old results clear when you change the source.
+- **Actions and scripts:** add extra programs, links or scripts to a game's right-click
+  menu. A game can also run a PowerShell script before launch and after exit.
+  Placeholders: `{GamePath}`, `{GameFolder}`, `{ImagePath}`, `{Name}`.
+- **Installer and Uninstaller:** optional paths per game. They appear in the right-click
+  menu when the file exists.
 - **Emulators:** 14 built-in profiles (RetroArch, Dolphin, PCSX2, RPCS3, DuckStation,
   PPSSPP, Cemu, Ryujinx, yuzu, xemu, Xenia, MAME, DOSBox, ScummVM). Set the exe path,
   arguments and platforms, add your own profiles, and pick one for a game in **Edit**.
-- **Installer** and **Uninstaller** paths are optional per game and appear in the
-  right-click menu when the file exists.
-- **Play time** is counted while a game runs and saved every 25 seconds and on exit.
-  **Statistics** shows totals, most played games, recent activity, a 14-day activity
-  chart, longest and average session, completion statuses, sources and genres. The
-  Details view also lists your recent saved sessions for the selected game.
+- **Play time and statistics:** play time is counted while a game runs and saved every
+  25 seconds and on exit. **Statistics** shows totals, most played games, recent
+  activity, a 14-day activity chart, longest and average session, completion statuses,
+  sources and genres. Details view also lists recent saved sessions for the selected
+  game.
+- **Random game and fullscreen:** **Random game** picks from the games in the current
+  view. Filters in the window can avoid games played in the last 7 days, show
+  **Favorites only** or **Unplayed only**; the window says when no game matches and
+  disables Play. **Fullscreen** gives a TV-style view controlled by the keyboard or an
+  Xbox controller (arrows / D-pad move, A / Enter plays, Y / F sets favorite, B / Esc
+  closes).
 - **Game menu extras:** right-click a game to set its **completion status** from a
-  submenu,   **Calculate folder size**, **Create desktop shortcut** (a Windows `.lnk` on
-  your desktop), or **Copy** the folder path or exe path. A game that is already
-  starting cannot be started a second time at the same moment.
-- **Random game** picks from the games in the current view. Filters in the window can
-  avoid games played in the last 7 days, show **Favorites only** or **Unplayed only**, and
-  the window says when no game matches and disables Play. **Fullscreen** gives a
-  TV-style view controlled by the keyboard or an Xbox controller (arrows / D-pad,
-  A / Enter to play, Y / F for favorite, B / Esc to close).
-- **Settings** has themes (**Dark**, **Midnight**, **Light**, **Forest**, **Ocean**,
+  submenu, **Calculate folder size**, **Create desktop shortcut** (a Windows `.lnk` on
+  your desktop), or **Copy** the folder path or exe path.
+
+### Settings, backups and shortcuts
+
+- **Settings:** themes (**Dark**, **Midnight**, **Light**, **Forest**, **Ocean**,
   **Rose**, and **Auto**, which follows the Windows light or dark setting), plus custom
-  JSON themes in `data\themes`; default view, grouping, hidden games, tray behavior, hide
-  the launcher when a game starts, lower launcher activity while a game runs (on by
-  default), start with Windows, start fullscreen or minimized, exit confirmation,
-  metadata keys, and backup, restore and folder sync.
-- **Back up library...** writes a zip with games, settings, emulators, themes, scripts
-  and artwork. **Restore backup...** puts a backup back and keeps a safety zip of the
-  current library first. **Sync** copies the library files to a folder you pick, for
-  example a cloud drive folder. With **Make one automatic backup a day** on (the default),
-  the launcher writes a backup to `data\backups\auto` once a day and keeps the newest
-  five. **Open backups folder** opens that folder in File Explorer. Backups are written
-  to a temporary file first, so a stopped backup does not leave a broken zip.
+  JSON themes in `data\themes`. Settings also holds the default view, grouping, hidden
+  games, tray behavior, hide the launcher when a game starts, lower launcher activity
+  while a game runs, start with Windows, start fullscreen or minimized, exit
+  confirmation, metadata keys, and backup, restore and folder sync.
+- **Backup and restore:** **Back up library...** writes a zip with games, settings,
+  emulators, themes, scripts and artwork. **Restore backup...** puts a backup back and
+  keeps a safety zip of the current library first. With **Make one automatic backup a
+  day** on (the default), the launcher writes a backup to `data\backups\auto` once a
+  day and keeps the newest five. **Open backups folder** opens that folder in File
+  Explorer. Backups are written to a temporary file first, so a stopped backup does
+  not leave a broken zip.
+- **Sync:** copies the library files to a folder you pick, for example a cloud drive
+  folder.
 - **Notification area icon:** open the window, pick a random game, open fullscreen, open
   Settings or exit. **Close to the notification area** and **Minimize to the
   notification area** are options in Settings.
 - **Hotkeys:** **Ctrl+K** command palette, **Ctrl+F** search, **Ctrl+R** random game,
   **Ctrl+E** edit game, **Ctrl+N** add game, **Ctrl+1/2/3** switch view, **Ctrl+,**
-  settings, **F11** fullscreen, **F5** reload the library from disk, and **Esc** closes the
-  filter panel. **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in the
-  current view. **Enter** starts the selected game when no button, text box or menu has
-  focus. Ctrl+R, Ctrl+E and Ctrl+N do nothing while you type in a text box.
+  settings, **F11** fullscreen, **F5** reload the library from disk, and **Esc** closes
+  the filter panel. **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in
+  the current view. **Enter** starts the selected game when no button, text box or menu
+  has focus. Ctrl+R, Ctrl+E and Ctrl+N do nothing while you type in a text box.
 - **Startup flags:** `--fullscreen`, `--minimized`, `--game "<name or id>"`, `--play`,
   `--view <details|grid|list>`, `--search "<text>"`. For example:
-  `DoudiLauncher.exe --game "Hades" --play --minimized`. `--game` matches an id, an exact
-  name, or part of a name. `--view` changes only that run; the saved default view stays.
+  `DoudiLauncher.exe --game "Hades" --play --minimized`. `--game` matches an id, an
+  exact name, or part of a name. `--view` changes only that run; the saved default view
+  stays.
+
+### Motion and clear states
+
+- **Motion details:** the **Details / Grid / List** switch slides a blue pill between
+  the tabs; **Play** leans toward the cursor; check boxes squash when toggled; the
+  favorite star fills with a small liquid slosh; metadata search shows a shimmer
+  placeholder while results load; context menus grow from the pointer; and removing a
+  game, resetting play time or removing an emulator asks you to hold the button. Let go
+  early and it drains back.
+- **Clear states:** form fields and filter controls have labels above them. Empty lists
+  explain what to do and offer an action button (**Add game**, **Import installed
+  games**, **Clear search and filters**, **Scan again**, **Add a game**). Disabled
+  buttons say why in a visible hint or tooltip, and scans, backups, restores and store
+  imports show progress. The selected game, open Filters panel, active view tab and
+  selected preset are marked, and the sort direction button says the current order.
+  The list keeps its scroll position when it redraws. Destructive actions (**Remove**,
+  **Uninstall**, **Restore**, **Reset play time**) are red and set apart, and error
+  messages tell you the next step. Settings has **Open app.log** for error details.
+- **Buttons that wait:** **Edit game** Save waits for a name and folder; **Metadata**
+  Search waits for a game name; **Emulators** Save waits for a name on every emulator;
+  preset Load and Delete wait for a saved preset; Clear picture, banner and cover wait
+  for a picture; action Edit and Remove wait for a picture or action. Health and import
+  scan buttons say why they are disabled while a scan runs. Each hint or tooltip says
+  why.
+- **High-DPI screens:** the main window fits inside the screen work area and restores
+  saved positions inside the screen.
 
 ## Requirements
 
@@ -143,62 +164,64 @@ Latest release: https://github.com/OMGITSTX2/doudi-launcher/releases/latest
 
 ## Getting started
 
-1. Download `DoudiLauncher.exe` from the releases page, or build it from source.
+1. Download `DoudiLauncher.exe` from the releases page or the website, or build it from
+   source.
 2. Put it in any folder you like and start it. There is no installer and no set folder.
    The launcher keeps its state in a `data` folder next to the exe:
 
-   ```
+   ```text
    Doudi Launcher\
      DoudiLauncher.exe
      data\
    ```
 
    Move the exe and its `data` folder together to keep your library.
-3. Click **+ Add game**, pick the game folder, check the name, then **Add game**. You can
-   also drop a game folder or an exe file on the window.
+3. Click **+ Add game**, pick the game folder, check the name, and click **Add game**.
+   You can also drop a game folder or an exe file on the window.
 4. Press **Play** to start the game. The first time, pick the exe in the game folder.
 5. For a folder full of games, click **Add every game in a folder** instead. To find
    store games, click **Import installed games**.
 
-The launcher makes no game by itself. The list starts empty and it knows no game by name.
-You add each game folder yourself. Nothing about your PC ships with the app: no game list,
-no paths, no pictures.
+The launcher makes no game by itself. The list starts empty and it knows no game by
+name. You add each game folder yourself. Nothing about your PC ships with the app: no
+game list, no paths, no pictures.
 
 ## How the exe is found
 
-The launcher does not guess the exe. The first time you press **Play** for a game, it opens
-the file browser in the game folder. Pick the exe there and the launcher starts it. To
-change the exe later, right-click the game and choose **Choose exe...**, or use **Edit**.
-You can also drop an exe file on the main window to set it at once.
+The launcher does not guess the exe. The first time you press **Play** for a game, it
+opens the file browser in the game folder. Pick the exe there and the launcher starts
+it. To change the exe later, right-click the game and choose **Choose exe...**, or use
+**Edit**. You can also drop an exe file on the main window to set it at once.
 
-**Add every game in a folder** still finds game folders by exe names, but it does not choose
-an exe for you. **Import installed games** uses the exe or store launch link that the store
-already records on your PC. There is no online lookup of game exes, and store imports only
-appear when you press **Import installed games**.
+**Add every game in a folder** finds game folders by exe names, but it does not choose
+an exe for you. **Import installed games** uses the exe or store launch link that the
+store already records on your PC. There is no online lookup of game exes, and store
+imports appear only when you press **Import installed games**.
 
 ## Pictures, metadata and privacy
 
-- The app ships **no** game pictures, no game files, no metadata and no logos. The icon is
-  drawn by `tools/make-icon.ps1`: a simple flat yellow smiley face, drawn by the app's own
-  script.
+- The app ships **no** game pictures, no game files, no metadata and no logos. The icon
+  is drawn by `tools/make-icon.ps1`: a simple flat yellow smiley face, drawn by the
+  app's own script.
 - A picture you pick or download stays on your PC, in `data\artwork\`. It is not uploaded
   anywhere.
-- **Metadata** only contacts the service you pick (Steam Store or IGDB) when you press
-  **Search** or **Apply**. The results and pictures are saved to your own data folder.
-- The game list, settings, play sessions, pictures and logs are stored only in the
-  `data` folder next to the exe. **Sync** copies files only to the folder you pick.
+- **Metadata** contacts only the service you pick (Steam Store or IGDB), and only when
+  you press **Search** or **Apply**. Results and pictures are saved to your own data
+  folder.
+- The game list, settings, play sessions, pictures and logs stay in the `data` folder
+  next to the exe. **Sync** copies files only to the folder you pick.
 - Game names, pictures and metadata belong to their owners. This app is not made by, or
-  connected to, any game company or store. It only starts files that are already on your
-  PC.
-- The code is under the MIT license (see `LICENSE`).
+  connected to, any game company or store. It only starts files that are already on
+  your PC.
 
 ## Files and folders
 
-```
-Launcher
+```text
+doudi-launcher
   build.cmd              build the exe into "Doudi Launcher"
   data\                  local state (not in git)
   Doudi Launcher\        the finished exe (not in git)
+  docs\                  public website (GitHub Pages)
   src\                   the project
     Assets\              the public icon
     Models\              game, library and settings models
@@ -250,28 +273,28 @@ A custom theme is a JSON file in `data\themes`:
 }
 ```
 
-`Base` can be `Dark`, `Midnight`, `Light`, `Forest`, `Ocean` or `Rose`. Any colour key from
-`DoudiTheme.xaml` can be overridden. Optional `HeroScrim` takes five colour stops.
+`Base` can be `Dark`, `Midnight`, `Light`, `Forest`, `Ocean` or `Rose`. Any colour key
+from `DoudiTheme.xaml` can be overridden. Optional `HeroScrim` takes five colour stops.
 
 ## Build from source
 
-Open a terminal in the `Launcher` folder and run `build.cmd`, or:
+Open a terminal in the repo folder and run `build.cmd`, or:
 
-```
+```cmd
 dotnet publish src\DoudiLauncher.csproj -c Release -r win-x64 --self-contained true ^
   -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true ^
   -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false ^
   -o "Doudi Launcher"
 ```
 
-The result is one file, `Doudi Launcher\DoudiLauncher.exe`, about 66 MB. It runs on a PC
-without .NET because the runtime is inside the exe.
+The result is one file, `Doudi Launcher\DoudiLauncher.exe`. It runs on a PC without .NET
+because the runtime is inside the exe.
 
 The window draws in software, so it paints on PCs whose graphics driver shows a white
 window.
 
-The version number comes from `<Version>` in `src\DoudiLauncher.csproj` and shows under the
-app name in the sidebar.
+The version number comes from `<Version>` in `src\DoudiLauncher.csproj` and shows under
+the app name in the sidebar.
 
 ## License
 
