@@ -18,17 +18,21 @@
   window.addEventListener('scroll', updateHeader, { passive: true });
 
   if (navToggle && siteNav) {
+    const navScrim = document.getElementById('navScrim');
     const closeNav = () => {
       siteNav.classList.remove('is-open');
+      document.body.classList.remove('nav-open');
       navToggle.setAttribute('aria-expanded', 'false');
       navToggle.setAttribute('aria-label', 'Open menu');
     };
     navToggle.addEventListener('click', () => {
       const open = !siteNav.classList.contains('is-open');
       siteNav.classList.toggle('is-open', open);
+      document.body.classList.toggle('nav-open', open);
       navToggle.setAttribute('aria-expanded', String(open));
       navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
     });
+    navScrim?.addEventListener('click', closeNav);
     siteNav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeNav));
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && siteNav.classList.contains('is-open')) {
@@ -56,7 +60,12 @@
     let timer = null;
     let paused = false;
     let userPaused = false;
+    let manualSteps = 0;
     const dots = [];
+    const noteManual = () => {
+      manualSteps += 1;
+      if (manualSteps === 3) carousel.classList.add('is-quick');
+    };
 
     const show = (index, focusDot = false) => {
       current = (index + slides.length) % slides.length;
@@ -89,6 +98,7 @@
         dot.setAttribute('role', 'tab');
         dot.setAttribute('aria-label', `Show screenshot ${i + 1} of ${slides.length}: ${slide.dataset.title || 'Doudi Launcher'}`);
         dot.addEventListener('click', () => {
+          noteManual();
           show(i);
           restart();
         });
@@ -125,8 +135,8 @@
     });
     syncPauseButton();
 
-    prevBtn?.addEventListener('click', () => { show(current - 1); restart(); });
-    nextBtn?.addEventListener('click', () => { show(current + 1); restart(); });
+    prevBtn?.addEventListener('click', () => { noteManual(); show(current - 1); restart(); });
+    nextBtn?.addEventListener('click', () => { noteManual(); show(current + 1); restart(); });
 
     carousel.addEventListener('mouseenter', () => { paused = true; stop(); });
     carousel.addEventListener('mouseleave', () => { paused = false; start(); });
@@ -140,10 +150,12 @@
     carousel.addEventListener('keydown', (event) => {
       if (event.key === 'ArrowLeft') {
         event.preventDefault();
+        noteManual();
         show(current - 1);
         restart();
       } else if (event.key === 'ArrowRight') {
         event.preventDefault();
+        noteManual();
         show(current + 1);
         restart();
       }
@@ -259,6 +271,11 @@
     const tag = release.tag_name || 'Latest release';
     const versionShort = tag.startsWith('v') ? tag : `v${tag}`;
     versionEls().forEach((el) => { el.textContent = tag; });
+    document.querySelectorAll('.release-badge').forEach((el) => {
+      el.classList.remove('is-updated');
+      void el.offsetWidth;
+      el.classList.add('is-updated');
+    });
 
     const asset = Array.isArray(release.assets)
       ? release.assets.find((item) => /\.exe$/i.test(item.name || ''))
