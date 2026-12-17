@@ -62,7 +62,10 @@
       current = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => {
         const active = i === current;
+        const wasActive = slide.classList.contains('is-active');
+        slide.classList.toggle('is-leaving', wasActive && !active);
         slide.classList.toggle('is-active', active);
+        slide.classList.toggle('is-entering', !wasActive && active);
         slide.setAttribute('aria-hidden', String(!active));
         if (active && captionEl) {
           const caption = slide.querySelector('figcaption');
