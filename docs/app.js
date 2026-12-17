@@ -163,6 +163,7 @@
     let userPaused = false;
     let manualSteps = 0;
     const dots = [];
+    let placePill = () => {};
     const noteManual = () => {
       manualSteps += 1;
       if (manualSteps === 3) carousel.classList.add('is-quick');
@@ -188,6 +189,7 @@
         dot.setAttribute('aria-selected', String(active));
         dot.tabIndex = active ? 0 : -1;
       });
+      placePill();
       if (focusDot && dots[current]) dots[current].focus();
     };
 
@@ -206,6 +208,27 @@
         dotsWrap.appendChild(dot);
         dots.push(dot);
       });
+      // One pill highlight slides between the dots as the active tab changes.
+      const indicator = document.createElement('span');
+      indicator.className = 'carousel-dot-pill';
+      indicator.setAttribute('aria-hidden', 'true');
+      dotsWrap.appendChild(indicator);
+      let pillPlaced = false;
+      placePill = (instant = false) => {
+        const activeDot = dots[current];
+        if (!activeDot) return;
+        const x = activeDot.offsetLeft + (activeDot.offsetWidth - 24) / 2;
+        if (instant || !pillPlaced) {
+          indicator.style.transition = 'none';
+          indicator.style.transform = `translateX(${x}px)`;
+          void indicator.offsetWidth;
+          indicator.style.transition = '';
+          pillPlaced = true;
+        } else {
+          indicator.style.transform = `translateX(${x}px)`;
+        }
+      };
+      window.addEventListener('resize', () => window.requestAnimationFrame(() => placePill(true)));
     }
 
     const stop = () => {
@@ -285,6 +308,28 @@
     observer.observe(checkList);
   }
 
+  // ---------------------------------------------------------------- cards grow in
+  const featureGrids = Array.from(document.querySelectorAll('.feature-grid'));
+  if (featureGrids.length && 'IntersectionObserver' in window && !reduceMotion.matches) {
+    const cards = [];
+    featureGrids.forEach((grid) => {
+      Array.from(grid.children).forEach((card, index) => {
+        if (!card.classList.contains('feature-card')) return;
+        card.style.setProperty('--grow-delay', `${(index % 4) * 55}ms`);
+        card.classList.add('will-grow');
+        cards.push(card);
+      });
+    });
+    const growObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('is-grown');
+        growObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.15, rootMargin: '0px 0px -32px 0px' });
+    cards.forEach((card) => growObserver.observe(card));
+  }
+
   // ---------------------------------------------------------------- latest release
   const versionEls = () => Array.from(document.querySelectorAll('[data-release-version]'));
   const metaEls = () => Array.from(document.querySelectorAll('[data-release-meta]'));
@@ -301,6 +346,24 @@
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return '';
     return new Intl.DateTimeFormat('en', { day: 'numeric', month: 'long', year: 'numeric' }).format(date);
+  };
+
+  // The download size counts up from zero when release data arrives.
+  const animateCount = (el, value, suffix) => {
+    if (reduceMotion.matches || typeof window.requestAnimationFrame !== 'function') {
+      el.textContent = `${value.toFixed(1)}${suffix}`;
+      return;
+    }
+    const duration = 900;
+    const started = performance.now();
+    el.textContent = `0.0${suffix}`;
+    const tick = (now) => {
+      const progress = Math.max(0, Math.min((now - started) / duration, 1));
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = `${(value * eased).toFixed(1)}${suffix}`;
+      if (progress < 1) window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
   };
 
   const escapeHtml = (value) => String(value)
@@ -443,13 +506,22 @@
       });
     }
 
-    const parts = [`Latest public release ${versionShort}`];
-    const size = asset ? formatBytes(asset.size) : '';
-    if (size) parts.push(size);
+    const sizeText = asset ? formatBytes(asset.size) : '';
     const date = formatDate(release.published_at);
-    if (date) parts.push(date);
-    parts.push('Self-contained exe');
-    metaEls().forEach((el) => { el.textContent = parts.join(' · '); });
+    metaEls().forEach((el) => {
+      el.textContent = `Latest public release ${versionShort}`;
+      if (sizeText) {
+        el.append(' · ');
+        const count = document.createElement('span');
+        count.className = 'count-num';
+        const match = sizeText.match(/^([\d.]+)(.*)$/);
+        if (match && !reduceMotion.matches) animateCount(count, Number(match[1]), match[2]);
+        else count.textContent = sizeText;
+        el.append(count);
+      }
+      if (date) el.append(` · ${date}`);
+      el.append(' · Self-contained exe');
+    });
 
     if (notesEl) {
       notesEl.innerHTML = renderNotes(release.body, tag);
