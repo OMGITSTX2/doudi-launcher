@@ -21,6 +21,11 @@ public static class CommandSearch
             new("statistics", "Statistics", "Play time, sessions and charts", "stats charts playtime"),
             new("random", "Random game", "Pick a random game from the current view", "pick random"),
             new("fullscreen", "Fullscreen", "Open the full screen view", "tv controller"),
+            new("play-next", "Play next", "Choose the next game from favorites, history and goals", "suggest queue backlog"),
+            new("bulk-metadata", "Fill missing metadata", "Download metadata and artwork for many games", "bulk batch queue fill missing art"),
+            new("repair-moved", "Find moved game folders", "Find games on another drive and repair their paths", "moved missing drive usb scan repair"),
+            new("sync-now", "Sync library now", "Two-way sync with the sync folder", "merge cloud folder"),
+            new("check-updates", "Check for updates", "Look for a newer Doudi Launcher release", "version new download"),
         };
 
         if (hasSelectedGame)
@@ -31,6 +36,9 @@ public static class CommandSearch
             list.Add(new("favorite-selected", "Toggle favorite for selected game", "Add or remove the selected game from favorites", "star"));
             list.Add(new("shortcut-selected", "Create desktop shortcut for selected game", "Make a shortcut on the desktop", "link desktop"));
             list.Add(new("folder-selected", "Open selected game folder", "Open the game folder in File Explorer", "explorer files"));
+            list.Add(new("backup-saves-selected", "Back up saves for selected game", "Zip the save folder of the selected game", "save backup copy"));
+            list.Add(new("open-save-folder-selected", "Open save folder of selected game", "Open the save folder that the launcher found", "save files"));
+            list.Add(new("play-next-selected", "Play selected game with its active profile", "Start the selected game", "profile launch"));
         }
 
         list.AddRange(new PaletteCommand[]

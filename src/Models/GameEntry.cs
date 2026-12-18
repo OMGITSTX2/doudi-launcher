@@ -140,6 +140,27 @@ public sealed class GameEntry : INotifyPropertyChanged
     /// <summary>Optional script run after the game closes.</summary>
     public string PostScript { get; set; } = "";
 
+    /// <summary>Folder where the game keeps its save files. Empty means: find it automatically.</summary>
+    public string SaveFolder { get; set; } = "";
+
+    /// <summary>Id of the launch profile that Play uses. Empty means the default arguments.</summary>
+    public string ActiveProfileId { get; set; } = "";
+
+    /// <summary>Named start settings for this game, for example Windowed 1080p or Modded.</summary>
+    public List<LaunchProfileEntry> LaunchProfiles { get; set; } = new();
+
+    /// <summary>How many times the game ended with an error exit code.</summary>
+    public int CrashCount { get; set; }
+
+    /// <summary>Exit code of the last game that ended with an error.</summary>
+    public int? LastExitCode { get; set; }
+
+    /// <summary>Goal date to finish the game, when set.</summary>
+    public DateTime? GoalFinishBy { get; set; }
+
+    /// <summary>Weekly play goal in minutes. 0 means no goal.</summary>
+    public int WeeklyGoalMinutes { get; set; }
+
     // ---------------------------------------------------------------- computed fields
 
     [JsonIgnore]
@@ -303,6 +324,18 @@ public sealed class GameEntry : INotifyPropertyChanged
         ImagePath ??= "";
         PreScript ??= "";
         PostScript ??= "";
+        SaveFolder ??= "";
+        ActiveProfileId ??= "";
+
+        LaunchProfiles ??= new List<LaunchProfileEntry>();
+        LaunchProfiles.RemoveAll(p => p is null);
+        foreach (var profile in LaunchProfiles)
+        {
+            profile.Id ??= "";
+            profile.Name ??= "";
+            profile.Arguments ??= "";
+            profile.WorkingDirectory ??= "";
+        }
 
         Genres ??= new List<string>();
         Developers ??= new List<string>();

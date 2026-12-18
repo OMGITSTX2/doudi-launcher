@@ -49,6 +49,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _fullscreenOpen;
     private bool _paletteOpen;
     private bool _healthOpen;
+    private GameEntry? _returnToFullscreen;
+    private GameEntry? _noticeGame;
+    private bool _loadingProfile;
+    private UpdateInfo? _availableUpdate;
+    private DispatcherTimer? _updateTimer;
+    private bool _updateDialogOpen;
     private readonly HashSet<GameEntry> _launchingGames = new();
     private bool _trayHintShown;
     private string _pillMode = "";
@@ -66,6 +72,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         public DateTime LastTickUtc;
         public long SessionSeconds;
         public bool ExternalUri;
+        public bool StoppedByUser;
     }
 
     public ObservableCollection<GameEntry> Games { get; } = new();
@@ -227,6 +234,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _backupTimer.Tick += (_, _) => { _backupTimer?.Stop(); QueueAutoBackup(); };
         _backupTimer.Start();
 
+        // Update check waits a few seconds, so it never slows the first paint.
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        _updateTimer.Tick += (_, _) =>
+        {
+            _updateTimer?.Stop();
+            if (_settings.CheckUpdatesOnStart) _ = CheckForUpdatesAsync(silent: true);
+        };
+        _updateTimer.Start();
+
         // The tick timer only runs while a game or port is running.
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += Tick_Timer;
@@ -383,7 +399,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (wantFullscreen || _settings.StartFullscreen)
         {
-            Dispatcher.BeginInvoke(new Action(OpenFullscreen), DispatcherPriority.ApplicationIdle);
+            Dispatcher.BeginInvoke(new Action(() => OpenFullscreen()), DispatcherPriority.ApplicationIdle);
         }
     }
 
@@ -767,6 +783,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         OnPropertyChanged(nameof(PlayLabel));
         OnPropertyChanged(nameof(PlayToolTip));
         UpdatePlayButton();
+        UpdateProfilePanel();
 
         if (HeroFavoriteButton is not null)
         {
@@ -862,6 +879,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         BuildList();
         UpdateViewVisibility();
         BuildDetails();
+        BuildContinue();
         BuildCards();
         UpdatePortsSection();
         UpdateSummary();
@@ -1100,11 +1118,46 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         admin.IsEnabled = !gameRunsContains(game);
         menu.Items.Add(admin);
 
+        if (game.LaunchProfiles.Count > 0)
+        {
+            var profilesMenu = new MenuItem { Header = "Play with profile" };
+            var activeId = game.ActiveProfileId;
+            profilesMenu.Items.Add(Menu((activeId.Length == 0 ? "✓  " : "    ") + "Default (game arguments)", () => _ = PlayWithProfileAsync(game, "")));
+            foreach (var profile in game.LaunchProfiles.Where(p => !string.IsNullOrWhiteSpace(p.Name)))
+            {
+                var profileId = profile.Id;
+                var mark = profileId.Equals(activeId, StringComparison.OrdinalIgnoreCase) ? "✓  " : "    ";
+                var item = Menu(mark + profile.Name, () => _ = PlayWithProfileAsync(game, profileId));
+                item.ToolTip = profile.Summary;
+                profilesMenu.Items.Add(item);
+            }
+            profilesMenu.IsEnabled = !gameRunsContains(game);
+            menu.Items.Add(profilesMenu);
+        }
+
         menu.Items.Add(new Separator());
         menu.Items.Add(Menu("Edit details...", () => OpenEditGame(game)));
         menu.Items.Add(Menu("Download metadata...", () => OpenMetadata(game)));
         menu.Items.Add(Menu("Choose exe...", () => PickExe(game)));
         menu.Items.Add(Menu("Choose artwork...", () => ChooseArtwork(game)));
+
+        var saveFolder = SaveGameService.Resolve(game);
+        menu.Items.Add(Menu("Back up saves now", () => BackUpSavesNow(game)));
+        var backups = SaveGameService.ListBackups(game.Id);
+        if (backups.Count > 0)
+        {
+            var restoreMenu = new MenuItem { Header = "Restore saves" };
+            foreach (var backup in backups.Take(8))
+            {
+                var info = backup;
+                restoreMenu.Items.Add(Menu(info.When.ToString("d MMM yyyy HH:mm") + "  ·  " + DisplayText.Size(info.Bytes),
+                    () => RestoreSaves(game, info)));
+            }
+            menu.Items.Add(restoreMenu);
+        }
+        menu.Items.Add(Menu("Choose save folder...", () => ChooseSaveFolder(game)));
+        if (saveFolder.Length > 0)
+            menu.Items.Add(Menu("Open save folder", () => SystemTools.OpenFolder(saveFolder)));
 
         var statusMenu = new MenuItem { Header = "Set status" };
         foreach (var status in GameFiltering.CompletionStatuses)
@@ -1678,6 +1731,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (g.LastPlayed is not null) any |= AddDetail("Last played", DisplayText.When(g.LastPlayed.Value));
         if (g.PlayCount > 0) any |= AddDetail("Launches", g.PlayCount.ToString());
         if (g.HasExe) any |= AddDetail("Exe", g.ExeName);
+        if (g.LaunchProfiles.Count > 0)
+        {
+            var activeProfile = ActiveProfile(g);
+            any |= AddDetail("Profile", activeProfile?.Name ?? "Default");
+        }
+        if (g.CrashCount > 0)
+            any |= AddDetail("Crashes", g.CrashCount + (g.LastExitCode is not null ? " (last exit code " + g.LastExitCode + ")" : ""));
+        var goalLine = PlayNextService.GoalProgress(g, DateTime.Today);
+        if (goalLine.Length > 0) any |= AddDetail("Goal", goalLine);
+        var saveDir = SaveGameService.Resolve(g);
+        any |= AddDetail("Saves", saveDir.Length > 0 ? saveDir : "Not found. Set it in Edit.");
 
         if (!string.IsNullOrWhiteSpace(g.Notes))
         {
@@ -2284,10 +2348,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_gameRuns.ContainsKey(game)) return;
 
         LaunchOutcome outcome;
+        var profile = ActiveProfile(game);
 
         try
         {
-            outcome = GameLauncher.Start(game, _emulators, forceAdmin);
+            outcome = GameLauncher.Start(game, _emulators, forceAdmin, profile);
         }
         catch (Exception ex)
         {
@@ -2317,7 +2382,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         EnsureTickTimer();
         game.IsRunning = true;
         game.LastPlayed = DateTime.Now;
-        game.Status = "Running...";
+        game.Status = "Running..." + (profile is not null ? " (" + profile.Name + ")" : "");
+        HideNotice();
 
         if (game.CompletionStatus is "Not Played" or "Plan to Play" or "")
             game.CompletionStatus = "Playing";
@@ -2372,11 +2438,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (state.ExternalUri || state.Process is null)
         {
+            state.StoppedByUser = true;
             OnGameExited(game, state);
             return;
         }
 
         var process = state.Process;
+        state.StoppedByUser = true;
 
         // Close the process off the window thread, so the window never freezes.
         Task.Run(() =>
@@ -2417,6 +2485,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var added = CreditSeconds(state);
         game.PlaytimeSeconds += added;
 
+        int? exitCode = null;
+        if (!state.ExternalUri && state.Process is not null)
+        {
+            try { exitCode = state.Process.ExitCode; }
+            catch (Exception) { exitCode = null; }
+        }
+
         _gameRuns.Remove(game);
         UpdatePerformanceMode();
         EnsureTickTimer();
@@ -2431,9 +2506,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         var session = Math.Max(0, state.SessionSeconds);
+        var crashed = exitCode.HasValue && exitCode.Value != 0 && !state.StoppedByUser;
         game.IsRunning = false;
-        game.Status = "Stopped.";
+        game.Status = crashed ? "Closed with an error (exit code " + exitCode + ")." : "Stopped.";
         game.PlayCount++;
+        if (crashed)
+        {
+            game.CrashCount++;
+            game.LastExitCode = exitCode;
+            App.Log("game exited with error: " + game.Name + " exit code " + exitCode + " after " + session + "s");
+        }
         game.Sessions.Add(new PlaySession { Start = state.StartLocal, End = DateTime.Now, Seconds = session });
         if (game.Sessions.Count > 100) game.Sessions.RemoveRange(0, game.Sessions.Count - 100);
         game.NotifyLibraryChanged();
@@ -2453,15 +2535,35 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             App.Log(ex, "exit: could not save the game list");
         }
 
+        // Back up the save files after the game closes, off the window thread.
+        if (_settings.BackupSavesOnExit)
+            _ = Task.Run(() => SaveGameService.BackupIfEnabled(game));
+
         if (_settings.NotifyOnExit)
         {
-            _tray?.ShowMessage(game.Name + " closed",
-                session > 0 ? "Played for " + DisplayText.Playtime(session) + "." : "The game closed.");
+            _tray?.ShowMessage(game.Name + (crashed ? " closed with an error" : " closed"),
+                crashed
+                    ? "Exit code " + exitCode + "." + (session > 0 ? " Played for " + DisplayText.Playtime(session) + "." : "")
+                    : session > 0 ? "Played for " + DisplayText.Playtime(session) + "." : "The game closed.");
         }
+
+        if (crashed) ShowCrashNotice(game, exitCode ?? 0);
 
         NotifyHero();
         RefreshUi();
         ResumeDeferredStartupWork();
+
+        // A game started from fullscreen brings fullscreen back when it closes.
+        if (_returnToFullscreen is not null && ReferenceEquals(_returnToFullscreen, game))
+        {
+            _returnToFullscreen = null;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (_gameRuns.ContainsKey(game)) return;
+                if (!IsVisible) ShowFromTray();
+                OpenFullscreen(game);
+            }), DispatcherPriority.Background);
+        }
     }
 
     private void PickExe(GameEntry game)
@@ -2760,7 +2862,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _ = PickRandomAsync();
     }
 
-    private async void OpenFullscreen()
+    private async void OpenFullscreen(GameEntry? select = null)
     {
         if (_fullscreenOpen) return;
 
@@ -2772,7 +2874,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        var dialog = new FullscreenWindow(pool, _game, _settings.FullscreenController) { Owner = this };
+        var dialog = new FullscreenWindow(pool, select ?? _game, _settings.FullscreenController) { Owner = this };
 
         bool launch;
         _fullscreenOpen = true;
@@ -2794,7 +2896,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (launch && dialog.SelectedGame is { } chosen)
         {
             SelectGame(chosen);
+            _returnToFullscreen = chosen;
             await PlayGameAsync(chosen);
+            if (_returnToFullscreen is not null && !_gameRuns.ContainsKey(chosen)) _returnToFullscreen = null;
         }
     }
 
@@ -2812,7 +2916,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (dialog.EmulatorsChanged) _emulators = Store.LoadEmulators();
         if (!saved) return;
 
-        if (dialog.LibraryRestored)
+        if (dialog.LibraryRestored || dialog.SyncFolderMerged)
         {
             ReloadLibraryFromDisk();
             return;
@@ -2931,6 +3035,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case "statistics": Statistics_Click(this, new RoutedEventArgs()); break;
             case "random": _ = PickRandomAsync(); break;
             case "fullscreen": OpenFullscreen(); break;
+            case "play-next": OpenPlayNext(); break;
+            case "bulk-metadata": OpenBulkMetadata(); break;
+            case "repair-moved": OpenMovedLibrary(); break;
+            case "sync-now": _ = SyncNowAsync(); break;
+            case "check-updates": _ = OpenUpdatesAsync(); break;
+            case "backup-saves-selected": if (_game is not null) BackUpSavesNow(_game); break;
+            case "open-save-folder-selected": if (_game is not null) OpenSaveFolder(_game); break;
+            case "play-next-selected": if (_game is not null) _ = PlayGameAsync(_game); break;
             case "play-selected": if (_game is not null) _ = PlayGameAsync(_game); break;
             case "edit-selected": if (_game is not null) OpenEditGame(_game); break;
             case "metadata-selected": if (_game is not null) OpenMetadata(_game); break;
@@ -2992,6 +3104,20 @@ public partial class MainWindow : Window, INotifyPropertyChanged
                 return;
             }
 
+            if (dialog.BulkMetadataRequested)
+            {
+                _healthOpen = false;
+                OpenBulkMetadata();
+                return;
+            }
+
+            if (dialog.FindMovedRequested)
+            {
+                _healthOpen = false;
+                OpenMovedLibrary();
+                return;
+            }
+
             if (dialog.SizesChanged)
             {
                 Store.SaveGames(Games);
@@ -3025,6 +3151,408 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             _healthOpen = false;
         }
+    }
+
+    // ---------------------------------------------------------------- continue playing, profiles, saves, goals
+
+    private static LaunchProfileEntry? ActiveProfile(GameEntry game) =>
+        game.LaunchProfiles.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Id) &&
+                                                p.Id.Equals(game.ActiveProfileId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Shows the Profile list next to Play when the selected game has profiles.</summary>
+    private void UpdateProfilePanel()
+    {
+        if (ProfilePanel is null || ProfileCombo is null) return;
+        _loadingProfile = true;
+        try
+        {
+            if (_game is null || _port is not null || _game.LaunchProfiles.Count == 0)
+            {
+                ProfilePanel.Visibility = Visibility.Collapsed;
+                return;
+            }
+
+            var names = new List<string> { "Default" };
+            names.AddRange(_game.LaunchProfiles.Where(p => !string.IsNullOrWhiteSpace(p.Name)).Select(p => p.Name));
+            if (ProfileCombo.Items.Count != names.Count || !names.SequenceEqual(ProfileCombo.Items.Cast<string>()))
+                ProfileCombo.ItemsSource = names;
+
+            var active = ActiveProfile(_game);
+            ProfileCombo.SelectedItem = active?.Name ?? "Default";
+            ProfileCombo.IsEnabled = !IsGameRunning;
+            ProfilePanel.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            _loadingProfile = false;
+        }
+    }
+
+    private void ProfileCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loadingProfile || _game is null) return;
+        var name = ProfileCombo.SelectedItem as string ?? "Default";
+        var profile = name == "Default" ? null : _game.LaunchProfiles.FirstOrDefault(p => p.Name == name);
+        var wanted = profile?.Id ?? "";
+        if (wanted.Equals(_game.ActiveProfileId, StringComparison.OrdinalIgnoreCase)) return;
+
+        _game.ActiveProfileId = wanted;
+        _game.Modified = DateTime.Now;
+        Store.SaveGames(Games);
+        ShowSnackbar(profile is null ? "Play uses the default start settings." : "Play uses profile: " + profile.Name);
+    }
+
+    private async Task PlayWithProfileAsync(GameEntry game, string profileId)
+    {
+        if (_gameRuns.ContainsKey(game))
+        {
+            ShowSnackbar("Close the game first to start it again with another profile.");
+            return;
+        }
+
+        game.ActiveProfileId = profileId;
+        game.Modified = DateTime.Now;
+        Store.SaveGames(Games);
+        SelectGame(game);
+        await PlayGameAsync(game);
+    }
+
+    /// <summary>The row of games that were played recently and are not finished yet.</summary>
+    private void BuildContinue()
+    {
+        if (ContinuePanel is null || ContinueHost is null) return;
+        ContinueHost.Children.Clear();
+
+        if (_viewMode != "Details" || _game is null || _visibleGames.Count == 0)
+        {
+            ContinuePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var recent = _visibleGames
+            .Where(g => !g.Hidden && g.LastPlayed is not null && !PlayNextService.IsClosed(g))
+            .OrderByDescending(g => g.LastPlayed)
+            .Take(5)
+            .ToList();
+
+        if (recent.Count == 0 || (recent.Count == 1 && ReferenceEquals(recent[0], _game)))
+        {
+            ContinuePanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var cardStyle = (Style)FindResource("SectionCard");
+        foreach (var game in recent)
+        {
+            var g = game;
+            var image = new Border
+            {
+                Width = 62,
+                Height = 84,
+                CornerRadius = new CornerRadius(6),
+                Background = (Brush)FindResource("Surface.Hero"),
+                ClipToBounds = true,
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = new Image { Source = GameArt.Cover(game), Stretch = Stretch.UniformToFill },
+            };
+            RenderOptions.SetBitmapScalingMode((System.Windows.UIElement)image.Child, BitmapScalingMode.HighQuality);
+
+            var text = new StackPanel { Margin = new Thickness(10, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center, Width = 150 };
+            text.Children.Add(new TextBlock
+            {
+                Text = game.Name,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("Text.Primary"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = game.LastPlayedDisplay,
+                FontSize = 11,
+                Foreground = (Brush)FindResource("Text.Muted"),
+                Margin = new Thickness(0, 3, 0, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+
+            var play = new Button
+            {
+                Content = game.IsRunning ? "Stop" : "▶  Play",
+                Style = (Style)FindResource(game.IsRunning ? "StopButton" : "HeroButton"),
+                Height = 32,
+                Width = 74,
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = (game.IsRunning ? "Stop " : "Play ") + game.Name,
+            };
+            play.Click += (_, ev) => { ev.Handled = true; _ = TogglePlayAsync(g); };
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal };
+            row.Children.Add(image);
+            row.Children.Add(text);
+            row.Children.Add(play);
+
+            var card = new Border
+            {
+                Style = cardStyle,
+                Padding = new Thickness(8),
+                Margin = new Thickness(0, 0, 10, 10),
+                Cursor = Cursors.Hand,
+                Child = row,
+                ToolTip = "Show " + game.Name + " in the library.",
+            };
+            card.MouseLeftButtonUp += (_, _) => SelectGame(g);
+            System.Windows.Automation.AutomationProperties.SetName(card, "Continue " + game.Name);
+            ContinueHost.Children.Add(card);
+        }
+
+        ContinuePanel.Visibility = Visibility.Visible;
+    }
+
+    // ---------------------------------------------------------------- save game backups
+
+    private void BackUpSavesNow(GameEntry game)
+    {
+        var folder = SaveGameService.Resolve(game);
+        if (folder.Length == 0)
+        {
+            ShowSnackbar("No save folder found for " + game.Name + ". Right-click the game and choose Choose save folder...");
+            return;
+        }
+
+        ShowSnackbar("Backing up saves for " + game.Name + "...");
+        _ = Task.Run(() =>
+        {
+            var info = SaveGameService.Backup(game);
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (info is null) ShowSnackbar("No save files found in " + folder + ".");
+                else
+                {
+                    RefreshUi();
+                    ShowSnackbar("Saves backed up for " + game.Name + ": " + DisplayText.Size(info.Bytes) + " (" + info.When.ToString("HH:mm") + ").");
+                }
+            }));
+        });
+    }
+
+    private void RestoreSaves(GameEntry game, SaveBackupInfo info)
+    {
+        if (_gameRuns.ContainsKey(game))
+        {
+            ShowSnackbar("Close the game first to restore its saves.");
+            return;
+        }
+
+        var folder = SaveGameService.Resolve(game);
+        var answer = MessageBox.Show(this,
+            "Restore the saves of " + game.Name + " from " + info.When.ToString("d MMM yyyy HH:mm") + "?\n\n" +
+            "This replaces the save files in:\n" + (folder.Length > 0 ? folder : "(no save folder found)") +
+            "\n\nA copy of the current saves is saved first.",
+            "Restore saves", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return;
+
+        try
+        {
+            var message = SaveGameService.Restore(game, info.Path);
+            ShowSnackbar(message);
+            NotifyHero();
+            RefreshUi();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                "The saves could not be restored.\n\n" + ex.Message + "\n\nCheck that the game is closed and the save folder is writable, then try again.",
+                game.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private void ChooseSaveFolder(GameEntry game)
+    {
+        var dialog = new OpenFolderDialog { Title = "Pick the save folder of " + game.Name };
+        var current = SaveGameService.Resolve(game);
+        if (Directory.Exists(current)) dialog.InitialDirectory = current;
+        else if (Directory.Exists(game.Folder)) dialog.InitialDirectory = Path.GetFullPath(game.Folder);
+        if (dialog.ShowDialog(this) != true) return;
+
+        game.SaveFolder = dialog.FolderName;
+        game.Modified = DateTime.Now;
+        Store.SaveGames(Games);
+        NotifyHero();
+        RefreshUi();
+        ShowSnackbar("Save folder saved for " + game.Name + ".");
+    }
+
+    private void OpenSaveFolder(GameEntry game)
+    {
+        var folder = SaveGameService.Resolve(game);
+        if (folder.Length == 0)
+        {
+            ShowSnackbar("No save folder found for " + game.Name + ". Right-click the game and choose Choose save folder...");
+            return;
+        }
+
+        SystemTools.OpenFolder(folder);
+    }
+
+    // ---------------------------------------------------------------- crash notice
+
+    private void ShowCrashNotice(GameEntry game, int exitCode)
+    {
+        if (NoticeBar is null || NoticeText is null) return;
+        _noticeGame = game;
+        NoticeText.Text = game.Name + " closed with an error (exit code " + exitCode + ")." +
+                          (game.Sessions.Count > 0 ? " It ran for " + DisplayText.Playtime(game.Sessions[^1].Seconds) + "." : "");
+        NoticeBar.Visibility = Visibility.Visible;
+    }
+
+    private void HideNotice()
+    {
+        _noticeGame = null;
+        if (NoticeBar is not null) NoticeBar.Visibility = Visibility.Collapsed;
+    }
+
+    private void NoticePlay_Click(object sender, RoutedEventArgs e)
+    {
+        var game = _noticeGame;
+        HideNotice();
+        if (game is not null) _ = TogglePlayAsync(game);
+    }
+
+    private void NoticeLog_Click(object sender, RoutedEventArgs e)
+    {
+        var log = Path.Combine(AppPaths.DataDir, "app.log");
+        if (!File.Exists(log))
+        {
+            ShowSnackbar("No app.log yet.");
+            return;
+        }
+
+        try { System.Diagnostics.Process.Start(new ProcessStartInfo(log) { UseShellExecute = true }); }
+        catch (Exception ex) { ShowSnackbar("Could not open app.log. " + ex.Message); }
+    }
+
+    private void NoticeDismiss_Click(object sender, RoutedEventArgs e) => HideNotice();
+
+    // ---------------------------------------------------------------- sync, updates, play next, bulk tools
+
+    private async Task SyncNowAsync()
+    {
+        var folder = _settings.SyncFolder;
+        if (string.IsNullOrWhiteSpace(folder) || !Directory.Exists(folder))
+        {
+            ShowSnackbar("Pick an existing sync folder in Settings first.");
+            return;
+        }
+
+        ShowSnackbar("Syncing the library with the sync folder...");
+        try
+        {
+            var outcome = await Task.Run(() => SyncService.SyncWithFolder(folder));
+            if (outcome.ChangedLocal && !AnyRunActive)
+            {
+                ReloadLibraryFromDisk();
+                ShowSnackbar(outcome.Summary);
+            }
+            else
+            {
+                ShowSnackbar(outcome.Summary + (outcome.ChangedLocal ? " Close running games, then press F5 to reload." : ""));
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "sync now");
+            ShowSnackbar("Sync failed: " + ex.Message);
+        }
+    }
+
+    private async Task CheckForUpdatesAsync(bool silent)
+    {
+        try
+        {
+            var info = await UpdateService.CheckAsync();
+            if (info is null || !info.IsNewer || info.Tag.Equals(_settings.IgnoredUpdateVersion, StringComparison.OrdinalIgnoreCase))
+            {
+                if (UpdateBadge is not null) UpdateBadge.Visibility = Visibility.Collapsed;
+                _availableUpdate = null;
+                if (!silent) ShowSnackbar("You have the latest version.");
+                return;
+            }
+
+            _availableUpdate = info;
+            if (UpdateBadgeText is not null) UpdateBadgeText.Text = "Update " + info.Tag + " available";
+            if (UpdateBadge is not null) UpdateBadge.Visibility = Visibility.Visible;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "update check");
+            if (!silent) ShowSnackbar("Could not check for updates. Check your internet connection and try again.");
+        }
+    }
+
+    private void UpdateBadge_Click(object sender, MouseButtonEventArgs e) => _ = OpenUpdatesAsync();
+
+    private async Task OpenUpdatesAsync()
+    {
+        if (_updateDialogOpen) return;
+        _updateDialogOpen = true;
+        try
+        {
+            var dialog = new UpdateWindow { Owner = this };
+            var newer = dialog.ShowDialog() == true;
+            if (!newer)
+            {
+                // Refresh the badge: it may be gone already, or the user chose not to download.
+                await CheckForUpdatesAsync(silent: true);
+            }
+        }
+        finally
+        {
+            _updateDialogOpen = false;
+        }
+    }
+
+    private async void OpenPlayNext()
+    {
+        var dialog = new PlayNextWindow(Games, DateTime.Today) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        var game = dialog.ChosenGame ?? dialog.ShowGame;
+        if (game is null) return;
+
+        if (!_visibleGames.Contains(game))
+        {
+            ClearFilterControls();
+            _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+        }
+
+        SelectGame(game);
+        if (dialog.ChosenGame is not null) await PlayGameAsync(game);
+    }
+
+    private void OpenBulkMetadata()
+    {
+        var dialog = new BulkMetadataWindow(Games, _settings) { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.Updated.Count == 0) return;
+
+        Store.SaveGames(Games);
+        _ = GameArt.WarmUpAsync(dialog.Updated);
+        ReadFilterFromControls();
+        BuildFilterOptions();
+        ApplyFilters();
+        ShowSnackbar("Metadata updated for " + dialog.Updated.Count + (dialog.Updated.Count == 1 ? " game." : " games."));
+    }
+
+    private void OpenMovedLibrary()
+    {
+        var dialog = new MovedLibraryWindow(Games) { Owner = this };
+        dialog.ShowDialog();
+        if (!dialog.Repaired) return;
+
+        Store.SaveGames(Games);
+        RefreshUi();
+        ShowSnackbar("Game folders repaired. Check the games that still need attention.");
     }
 
     // ---------------------------------------------------------------- keyboard

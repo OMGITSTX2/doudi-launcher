@@ -50,10 +50,19 @@ for each game.
 - **Drag and drop:** drop game folders or program files (`.exe`, `.bat`, `.cmd`, `.lnk`)
   on the main window. A dropped program file fills the exe of a game in that folder that
   has no exe, or adds a new game at once.
+- **Continue playing:** when you have played more than one game, a small row at the top
+  of Details view shows the games you played recently that are not completed or
+  abandoned, each with a **Play** button.
+- **Launch profiles:** give a game named start settings, for example **Windowed 1080p**
+  or **Modded** (arguments, working folder and admin flag). Pick the active profile next
+  to **Play**, in the game menu under **Play with profile**, or edit them in **Edit**.
 - **Play and Stop:** **Play** starts the selected game. While it runs, the button turns
   red and says **Stop**. **Stop** closes the game and its child processes. The button
   goes back to **Play** when the game closes by itself. A game that is already starting
   cannot start a second time at the same moment.
+- **Exit report:** each session saves its exit code. If a game closes with an error, a
+  small notice offers **Play again** and **Open app.log**, and the game shows a crash
+  count in its details.
 - **While a game runs:** the launcher runs at below normal priority, frees unused
   memory, and slows or stops its own drawing and background work. Its status timer runs
   only while a game runs, at 5 seconds when the window is hidden, minimized or behind
@@ -74,6 +83,19 @@ for each game.
   people, dates, scores and links into the game, and optionally download its cover and
   banner into your own `data\artwork` folder. The app ships no metadata and no pictures.
   Search waits for a game name, and old results clear when you change the source.
+- **Fill missing metadata:** look up many games in one queue with progress and **Stop**.
+  It can keep existing fields and fill only what is empty. Open it from Library health
+  or the command palette.
+- **Save backups:** the launcher finds each game's save folder automatically (Saved
+  Games, My Games, Documents, AppData, Steam Cloud userdata and a Saves folder inside
+  the game folder). If it finds none, pick the folder by hand in **Edit** or in the game
+  menu. Saves are zipped to `data\saves\<game id>` when the game closes (newest five are
+  kept), and the game menu has **Back up saves now**, **Restore saves**, **Choose save
+  folder...** and **Open save folder**.
+- **Play next and goals:** set a finish date or a weekly play goal in **Edit**. **Play
+  next** (in the command palette) ranks open games from favorites, play history and
+  goals, and Statistics shows a **Goals** card with progress. A game opened from
+  fullscreen brings fullscreen back when it closes.
 - **Actions and scripts:** add extra programs, links or scripts to a game's right-click
   menu. A game can also run a PowerShell script before launch and after exit.
   Placeholders: `{GamePath}`, `{GameFolder}`, `{ImagePath}`, `{Name}`.
@@ -92,7 +114,8 @@ for each game.
   **Favorites only** or **Unplayed only**; the window says when no game matches and
   disables Play. **Fullscreen** gives a TV-style view controlled by the keyboard or an
   Xbox controller (arrows / D-pad move, A / Enter plays, Y / F sets favorite, B / Esc
-  closes).
+  closes). Type in the search box (or press **/**) to filter by name, genre, tag or
+  source.
 - **Game menu extras:** right-click a game to set its **completion status** from a
   submenu, **Calculate folder size**, **Create desktop shortcut** (a Windows `.lnk` on
   your desktop), or **Copy** the folder path or exe path.
@@ -112,8 +135,17 @@ for each game.
   day and keeps the newest five. **Open backups folder** opens that folder in File
   Explorer. Backups are written to a temporary file first, so a stopped backup does
   not leave a broken zip.
-- **Sync:** copies the library files to a folder you pick, for example a cloud drive
-  folder.
+- **Two-way sync:** sync a folder you pick, for example a cloud drive folder. Games are
+  merged one by one: the newer edit wins, new games from both sides are kept, and equal
+  times with different data are reported as conflicts instead of being lost. Artwork,
+  themes, scripts, settings and emulators are merged too. Use **Two-way sync now** in
+  Settings or **Sync library now** in the command palette.
+- **Updates:** the sidebar shows a small button when a newer public release exists.
+  Settings and the command palette have **Check for updates**: it shows the release
+  notes and can download the new exe into your Downloads folder.
+- **Moved game folders:** **Find moved game folders** (in Library health or the command
+  palette) scans another drive or a USB disk for games that need attention, matches them
+  by folder or game name, and repairs their folder and exe after you confirm.
 - **Notification area icon:** open the window, pick a random game, open fullscreen, open
   Settings or exit. **Close to the notification area** and **Minimize to the
   notification area** are options in Settings.
@@ -240,12 +272,19 @@ doudi-launcher
     LibraryHealthWindow  check missing files, duplicates and details
     ActionEditWindow     edit one custom action
     AddGameWindow        add a game, or a folder of games
+    ProfileEditWindow    edit one launch profile
+    BulkMetadataWindow   fill metadata for many games
+    PlayNextWindow       ranked suggestions from favorites, history and goals
+    MovedLibraryWindow   find moved game folders and repair paths
+    UpdateWindow         check for and download updates
   tools\make-icon.ps1    draws the icon
 ```
 
 State files in `data\`:
 
-- `games.json` – the games, always a JSON list. You can edit it by hand.
+- `games.json` – the games, always a JSON list. You can edit it by hand. The previous
+  good copy is kept as `games.json.bak`; if the file is broken at start, the launcher
+  loads the `.bak`.
 - `settings.json` – theme, view, sort, filter presets, window size and position, tray and
   startup options, automatic backup, sync folder and optional IGDB keys. The previous
   good copy is kept as `settings.json.bak`; if `settings.json` is broken at start, the
@@ -257,6 +296,7 @@ State files in `data\`:
 - `scripts\` – a place for your scripts.
 - `backups\` – manual backups and the safety copy made before a restore.
 - `backups\auto\auto-*.zip` – daily automatic backups (newest five kept).
+- `saves\<game id>\save-*.zip` – save game backups (newest five for each game).
 - `logs\` – log files written by things the launcher starts.
 - `app.log` – start-up lines, and any error.
 

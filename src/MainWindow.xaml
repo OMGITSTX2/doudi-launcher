@@ -104,6 +104,13 @@
                                Margin="0,14,0,0" />
                     <TextBlock x:Name="VersionText" Text="{Binding AppVersion}" FontSize="11"
                                Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" />
+                    <Border x:Name="UpdateBadge" Visibility="Collapsed" Margin="0,8,0,0" HorizontalAlignment="Left"
+                            Background="{DynamicResource Accent.Soft}" CornerRadius="6" Padding="8,4" Cursor="Hand"
+                            MouseLeftButtonUp="UpdateBadge_Click"
+                            ToolTip="A newer version of Doudi Launcher is available. Click for details.">
+                        <TextBlock x:Name="UpdateBadgeText" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource Text.Primary}" />
+                    </Border>
                     <Border Height="1" Background="{DynamicResource Border.Divider}" Margin="0,14,0,0" />
                 </StackPanel>
 
@@ -313,6 +320,13 @@
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="22,18,24,26">
 
+                    <!-- Games you were playing, one click away -->
+                    <StackPanel x:Name="ContinuePanel" Margin="0,0,0,14" Visibility="Collapsed">
+                        <TextBlock Text="Continue playing" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+                        <WrapPanel x:Name="ContinueHost" Margin="0,8,0,0" />
+                    </StackPanel>
+
                     <TextBlock x:Name="FilterSummaryText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                                Margin="0,0,0,10" TextWrapping="Wrap" />
 
@@ -390,6 +404,15 @@
                                             MouseMove="PlayButton_MouseMove" MouseLeave="PlayButton_MouseLeave">
                                         <TextBlock x:Name="PlayButtonLabel" Text="{Binding PlayLabel}" />
                                     </Button>
+                                    <StackPanel x:Name="ProfilePanel" Orientation="Horizontal" Margin="12,0,0,0"
+                                                VerticalAlignment="Center" Visibility="Collapsed">
+                                        <TextBlock Text="Profile" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                                   VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <ComboBox x:Name="ProfileCombo" Width="180" Height="42"
+                                                  SelectionChanged="ProfileCombo_SelectionChanged"
+                                                  AutomationProperties.Name="Launch profile"
+                                                  ToolTip="The launch profile that Play uses for this game." />
+                                    </StackPanel>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -463,6 +486,25 @@
                 Padding="16,10" Visibility="Collapsed" IsHitTestVisible="False">
             <TextBlock x:Name="SnackbarText" FontSize="13" Foreground="{DynamicResource Text.Primary}"
                        TextWrapping="Wrap" MaxWidth="560" />
+        </Border>
+
+        <!-- A game ended with an error: retry, open the log or dismiss -->
+        <Border x:Name="NoticeBar" Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,24,72" Background="{DynamicResource Surface.Elevated}"
+                BorderBrush="{DynamicResource Status.Danger}" BorderThickness="1" CornerRadius="10"
+                Padding="16,12" Visibility="Collapsed" MaxWidth="560">
+            <StackPanel>
+                <TextBlock x:Name="NoticeText" FontSize="13" Foreground="{DynamicResource Text.Primary}"
+                           TextWrapping="Wrap" MaxWidth="500" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                    <Button Content="▶  Play again" Click="NoticePlay_Click" Style="{StaticResource HeroButton}"
+                            Height="30" Width="112" FontSize="12" />
+                    <Button Content="Open app.log" Click="NoticeLog_Click" Style="{StaticResource TonalButton}"
+                            Height="30" Width="112" FontSize="12" Margin="8,0,0,0" />
+                    <Button Content="Dismiss" Click="NoticeDismiss_Click" Style="{StaticResource TonalButton}"
+                            Height="30" Width="84" FontSize="12" Margin="8,0,0,0" />
+                </StackPanel>
+            </StackPanel>
         </Border>
     </Grid>
 </Window>

@@ -56,6 +56,12 @@
         <DockPanel Grid.Row="2">
             <Button DockPanel.Dock="Right" Content="Close" Click="Close_Click" IsCancel="True"
                     Style="{StaticResource TonalButton}" Width="100" Height="36" />
+            <Button DockPanel.Dock="Right" Content="Fill missing metadata..." Click="FillMetadata_Click"
+                    Style="{StaticResource TonalButton}" Width="170" Height="36" Margin="0,0,8,0"
+                    ToolTip="Download metadata and artwork for many games at once." />
+            <Button DockPanel.Dock="Right" Content="Find moved folders..." Click="FindMoved_Click"
+                    Style="{StaticResource TonalButton}" Width="170" Height="36" Margin="0,0,8,0"
+                    ToolTip="Scan another drive for games whose folder moved." />
             <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Left" Width="180" Height="6"
                          Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed" />
             <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"

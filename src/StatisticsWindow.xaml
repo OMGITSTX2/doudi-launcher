@@ -66,11 +66,22 @@
                             </StackPanel>
                         </Border>
 
-                        <Border Style="{StaticResource SectionCard}">
+                        <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="Completion status" FontFamily="{StaticResource Font.Display}" FontSize="17"
                                            FontWeight="SemiBold" Margin="0,0,0,10" />
                                 <StackPanel x:Name="CompletionPanel" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource SectionCard}">
+                            <StackPanel>
+                                <TextBlock Text="Goals" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                           FontWeight="SemiBold" Margin="0,0,0,10" />
+                                <TextBlock Text="Set a finish date or a weekly play goal in Edit game." FontSize="12"
+                                           Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,0,0,8"
+                                           MaxWidth="300" HorizontalAlignment="Left" />
+                                <StackPanel x:Name="GoalPanel" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

@@ -26,6 +26,8 @@ public partial class LibraryHealthWindow : Window
     public HealthAction ActionKind { get; private set; }
     public bool SizesChanged { get; private set; }
     public bool AddGameRequested { get; private set; }
+    public bool BulkMetadataRequested { get; private set; }
+    public bool FindMovedRequested { get; private set; }
 
     public LibraryHealthWindow(IEnumerable<GameEntry> games, IEnumerable<EmulatorEntry> emulators)
     {
@@ -345,6 +347,18 @@ public partial class LibraryHealthWindow : Window
         {
             StatusText.Text = "Could not copy the report. Try again, or select the text and copy it by hand. Details: " + ex.Message;
         }
+    }
+
+    private void FillMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        BulkMetadataRequested = true;
+        DialogResult = false;
+    }
+
+    private void FindMoved_Click(object sender, RoutedEventArgs e)
+    {
+        FindMovedRequested = true;
+        DialogResult = false;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => DialogResult = false;

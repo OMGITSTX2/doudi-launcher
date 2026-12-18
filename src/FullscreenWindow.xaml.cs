@@ -12,7 +12,8 @@ namespace DoudiLauncher;
 /// <summary>A full screen library view for a TV or controller. Arrows and Xbox controller move, A or Enter plays.</summary>
 public partial class FullscreenWindow : Window
 {
-    private readonly List<GameEntry> _games;
+    private readonly List<GameEntry> _pool;
+    private List<GameEntry> _games;
     private readonly Dictionary<GameEntry, Border> _cards = new();
     private readonly DispatcherTimer _timer;
     private GameEntry? _selected;
@@ -31,12 +32,14 @@ public partial class FullscreenWindow : Window
         InitializeComponent();
 
         TopVersionText.Text = MainWindow.FormatVersion();
-        _games = games.ToList();
+        _pool = games.ToList();
+        _games = _pool;
         _useController = useController;
         _selected = selected is not null && _games.Contains(selected) ? selected : _games.FirstOrDefault();
 
         BuildStrip();
         UpdateDetails();
+        SearchBox.TextChanged += (_, _) => SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         _timer.Tick += Timer_Tick;
@@ -57,9 +60,60 @@ public partial class FullscreenWindow : Window
         DarkTitleBar.Apply(this);
     }
 
+    /// <summary>Filters the strip by name, genre, tag or source. Clears the selection when no game matches.</summary>
+    private void ApplyFilter()
+    {
+        if (!IsLoaded) return;
+
+        var text = SearchBox.Text.Trim();
+        if (text.Length == 0)
+        {
+            _games = _pool;
+        }
+        else
+        {
+            var terms = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            _games = _pool.Where(game =>
+            {
+                var haystack = (game.Name + " " + game.SourceDisplay + " " + string.Join(" ", game.Genres) + " " +
+                                string.Join(" ", game.Tags) + " " + string.Join(" ", game.Collections)).ToLowerInvariant();
+                return terms.All(term => haystack.Contains(term.ToLowerInvariant()));
+            }).ToList();
+        }
+
+        if (_selected is not null && !_games.Contains(_selected)) _selected = _games.FirstOrDefault();
+        if (_selected is null && _games.Count > 0) _selected = _games[0];
+        BuildStrip();
+        UpdateDetails();
+    }
+
+    private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (SearchHint is not null) SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ApplyFilter();
+    }
+
     private void BuildStrip()
     {
-        StripTitle.Text = "LIBRARY  ·  " + _games.Count + (_games.Count == 1 ? " game" : " games");
+        StripPanel.Children.Clear();
+        _cards.Clear();
+
+        StripTitle.Text = SearchBox.Text.Trim().Length > 0
+            ? "SEARCH  ·  " + _games.Count + (_games.Count == 1 ? " game" : " games")
+            : "LIBRARY  ·  " + _games.Count + (_games.Count == 1 ? " game" : " games");
+
+        if (_games.Count == 0)
+        {
+            StripPanel.Children.Add(new TextBlock
+            {
+                Text = "No games match \"" + SearchBox.Text.Trim() + "\". Press Esc to clear the search.",
+                FontSize = 14,
+                Foreground = (Brush)FindResource("Text.Muted"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 70, 0, 0),
+            });
+            return;
+        }
 
         foreach (var game in _games)
         {
@@ -130,7 +184,7 @@ public partial class FullscreenWindow : Window
     {
         if (_selected is null)
         {
-            NameText.Text = "No games in the library";
+            NameText.Text = _pool.Count == 0 ? "No games in the library" : "No games match the search";
             DescriptionText.Text = "";
             InfoText.Text = "";
             MetaText.Text = "";
@@ -160,6 +214,8 @@ public partial class FullscreenWindow : Window
         var info = new List<string> { game.PlaytimeDisplay, game.LastPlayedDisplay };
         if (game.UserScore is not null) info.Add("Your score " + game.UserScore + "/100");
         if (game.ReleaseDate.Length > 0) info.Add(game.ReleaseDate);
+        if (game.Genres.Count > 0) info.Add(string.Join(", ", game.Genres.Take(2)));
+        if (game.Favorite) info.Add("★ Favorite");
         InfoText.Text = string.Join("  ·  ", info);
 
         PlayButton.Content = "▶  Play";
@@ -222,6 +278,28 @@ public partial class FullscreenWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+
+        // Typing in the search box keeps the normal text keys; Enter, Esc and the arrows still work.
+        if (SearchBox.IsKeyboardFocusWithin)
+        {
+            if (e.Key == Key.Escape)
+            {
+                if (SearchBox.Text.Length > 0) SearchBox.Text = "";
+                else DialogResult = false;
+                e.Handled = true;
+                return;
+            }
+
+            if (e.Key is not (Key.Enter or Key.Down or Key.Up)) return;
+        }
+
+        if (e.Key == Key.Oem2 || e.Key == Key.Divide)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+            return;
+        }
 
         switch (e.Key)
         {

@@ -110,6 +110,8 @@ public partial class StatisticsWindow : Window
             AddRow(CompletionPanel, status, count.ToString());
         }
 
+        BuildGoals(games);
+
         foreach (var group in games.GroupBy(g => g.SourceDisplay).OrderByDescending(g => g.Count()))
             AddRow(SourcePanel, group.Key, group.Count().ToString());
 
@@ -125,6 +127,70 @@ public partial class StatisticsWindow : Window
         if (genres.Count == 0) AddEmpty(GenrePanel, "Add genres in Edit game or with Download metadata.");
         else
             foreach (var genre in genres) AddRow(GenrePanel, genre.Key, genre.Count().ToString());
+    }
+
+    /// <summary>Goals of the library: finish dates and weekly play goals, with progress bars.</summary>
+    private void BuildGoals(List<GameEntry> games)
+    {
+        var today = DateTime.Today;
+        var withGoals = games
+            .Where(g => g.GoalFinishBy is not null || g.WeeklyGoalMinutes > 0)
+            .OrderBy(g => g.GoalFinishBy ?? DateTime.MaxValue)
+            .ThenBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        if (withGoals.Count == 0)
+        {
+            AddEmpty(GoalPanel, "No goals yet. Open Edit game and set a finish date or a weekly play goal.");
+            return;
+        }
+
+        foreach (var game in withGoals)
+        {
+            var progress = PlayNextService.GoalProgress(game, today);
+            var completed = game.CompletionStatus.Equals("Completed", StringComparison.OrdinalIgnoreCase);
+            var overdue = !completed && game.GoalFinishBy is not null && game.GoalFinishBy.Value.Date < today;
+
+            var name = new TextBlock
+            {
+                Text = game.Name,
+                FontSize = 13,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("Text.Primary"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            GoalPanel.Children.Add(name);
+
+            var state = new TextBlock
+            {
+                Text = progress,
+                FontSize = 12,
+                Foreground = (Brush)FindResource(completed ? "Status.Success" : overdue ? "Status.Danger" : "Text.Secondary"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 3, 0, 0),
+                MaxWidth = 320,
+                HorizontalAlignment = HorizontalAlignment.Left,
+            };
+            GoalPanel.Children.Add(state);
+
+            if (game.WeeklyGoalMinutes > 0)
+            {
+                var playedMinutes = PlayNextService.WeekSeconds(game, today) / 60.0;
+                var bar = new ProgressBar
+                {
+                    Minimum = 0,
+                    Maximum = game.WeeklyGoalMinutes,
+                    Value = Math.Min(game.WeeklyGoalMinutes, playedMinutes),
+                    Height = 6,
+                    Margin = new Thickness(0, 6, 0, 0),
+                    MaxWidth = 320,
+                    HorizontalAlignment = HorizontalAlignment.Left,
+                };
+                GoalPanel.Children.Add(bar);
+            }
+
+            GoalPanel.Children.Add(new Border { Height = 1, Background = (Brush)FindResource("Border.Divider"), Margin = new Thickness(0, 10, 0, 10) });
+        }
     }
 
     /// <summary>One bar per day for the last 14 days, built from the saved sessions.</summary>

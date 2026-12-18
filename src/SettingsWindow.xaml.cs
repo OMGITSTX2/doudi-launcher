@@ -47,8 +47,12 @@ public partial class SettingsWindow : Window
         ConfirmExitBox.IsChecked = settings.ConfirmOnExit;
         FullscreenControllerBox.IsChecked = settings.FullscreenController;
         AutoBackupBox.IsChecked = settings.AutoBackup;
+        SaveBackupBox.IsChecked = settings.BackupSavesOnExit;
         AutoSyncBox.IsChecked = settings.AutoSync;
+        UpdatesBox.IsChecked = settings.CheckUpdatesOnStart;
         SyncBox.Text = settings.SyncFolder;
+        SyncBox.TextChanged += (_, _) => UpdateSyncState();
+        UpdateSyncState();
         IgdbIdBox.Text = settings.IgdbClientId;
         IgdbSecretBox.Text = settings.IgdbClientSecret;
         StartWithWindowsBox.IsChecked = SystemTools.StartsWithWindows();
@@ -57,6 +61,59 @@ public partial class SettingsWindow : Window
                          "  ·  one file, no installer, data stays local.\nData folder: " + AppPaths.DataDir +
                          "\nThe code is under the MIT license (see LICENSE).";
         LibraryStatusText.Text = "";
+    }
+
+    private bool SyncFolderReady => SyncBox.Text.Trim().Length > 0 && Directory.Exists(SyncBox.Text.Trim());
+
+    /// <summary>The two-way sync button needs a folder that exists, and its tooltip says what is missing.</summary>
+    private void UpdateSyncState()
+    {
+        if (SyncNowButton is null || SyncBox is null) return;
+        var ready = SyncFolderReady;
+        SyncNowButton.IsEnabled = !_libraryBusy && ready;
+        SyncNowButton.ToolTip = _libraryBusy
+            ? "Wait for the current library task to finish."
+            : ready ? "Merge games and files with this folder in both directions."
+            : SyncBox.Text.Trim().Length == 0 ? "Type the sync folder first, then sync." : "This sync folder does not exist. Pick an existing folder first.";
+    }
+
+    private async void SyncNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_libraryBusy) return;
+        if (!SyncFolderReady)
+        {
+            UpdateSyncState();
+            return;
+        }
+
+        SetLibraryBusy(true);
+        LibraryStatusText.Text = "Syncing with the folder in both directions...";
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.Background);
+
+        try
+        {
+            var folder = SyncBox.Text.Trim();
+            var outcome = await System.Threading.Tasks.Task.Run(() => SyncService.SyncWithFolder(folder));
+            LibraryStatusText.Text = outcome.Summary + (outcome.ChangedLocal ? " Press Close, then reload the library (F5) to see the changes from the folder." : "");
+            SyncFolderMerged = SyncFolderMerged || outcome.ChangedLocal;
+        }
+        catch (Exception ex)
+        {
+            LibraryStatusText.Text = "Sync failed. Check that the folder exists and is writable, then try again. Details: " + ex.Message;
+        }
+        finally
+        {
+            SetLibraryBusy(false);
+        }
+    }
+
+    /// <summary>True when a two-way sync changed the local library.</summary>
+    public bool SyncFolderMerged { get; private set; }
+
+    private void Updates_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new UpdateWindow { Owner = this };
+        dialog.ShowDialog();
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -91,6 +148,7 @@ public partial class SettingsWindow : Window
         if (BackupButton is not null) BackupButton.IsEnabled = !busy;
         if (LibraryProgress is not null) LibraryProgress.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         UpdateRestoreState();
+        UpdateSyncState();
     }
 
     private async void Backup_Click(object sender, RoutedEventArgs e)
@@ -236,7 +294,9 @@ public partial class SettingsWindow : Window
         _settings.ConfirmOnExit = ConfirmExitBox.IsChecked == true;
         _settings.FullscreenController = FullscreenControllerBox.IsChecked == true;
         _settings.AutoBackup = AutoBackupBox.IsChecked == true;
+        _settings.BackupSavesOnExit = SaveBackupBox.IsChecked == true;
         _settings.AutoSync = AutoSyncBox.IsChecked == true;
+        _settings.CheckUpdatesOnStart = UpdatesBox.IsChecked == true;
         _settings.SyncFolder = SyncBox.Text.Trim();
         _settings.IgdbClientId = IgdbIdBox.Text.Trim();
         _settings.IgdbClientSecret = IgdbSecretBox.Text.Trim();

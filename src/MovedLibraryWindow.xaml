@@ -1,0 +1,67 @@
+<Window x:Class="DoudiLauncher.MovedLibraryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Find moved game folders"
+        Height="680" Width="920" MinHeight="500" MinWidth="760"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Find moved game folders" FontFamily="{StaticResource Font.Display}" FontSize="24"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock Text="Scan another drive or a USB disk for games that need attention. A match with the same folder or game name can repair its paths."
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       MaxWidth="720" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,14,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel Grid.Column="0">
+                <TextBlock Text="Folder or drive to search" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="RootBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Folder or drive to search"
+                         ToolTip="Example: D:\Games or D:\. The scan looks three folders deep." />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Browse..." Click="Browse_Click"
+                    Style="{StaticResource TonalButton}" Width="100" Height="36" Margin="8,0,0,0" VerticalAlignment="Bottom" />
+            <Button x:Name="ScanButton" Grid.Column="2" Content="Scan" Click="Scan_Click"
+                    Style="{StaticResource HeroButton}" Width="110" Height="36" Margin="8,0,0,0" VerticalAlignment="Bottom"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Search this folder for the missing games." />
+            <Button x:Name="ApplyButton" Grid.Column="3" Content="Repair checked" Click="Apply_Click" IsEnabled="False"
+                    Style="{StaticResource TonalButton}" Width="140" Height="36" Margin="8,0,0,0" VerticalAlignment="Bottom"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Scan first, then pick the folders to use." />
+        </Grid>
+
+        <Border Grid.Row="2" Margin="0,0,0,12" Style="{StaticResource SectionCard}" Padding="0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                <StackPanel x:Name="ResultPanel" />
+            </ScrollViewer>
+        </Border>
+
+        <DockPanel Grid.Row="3">
+            <Button DockPanel.Dock="Right" Content="Close" Click="Close_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="100" Height="36" />
+            <ProgressBar x:Name="ScanProgress" DockPanel.Dock="Left" Width="180" Height="6" IsIndeterminate="True"
+                         Margin="0,0,12,0" VerticalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+        </DockPanel>
+    </Grid>
+</Window>

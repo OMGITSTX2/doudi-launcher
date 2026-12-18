@@ -31,6 +31,21 @@ public sealed class GameActionEntry
                              (RunAsAdmin ? "  ·  admin" : "");
 }
 
+/// <summary>A named set of start settings for one game, for example Windowed 1080p or Modded.</summary>
+public sealed class LaunchProfileEntry
+{
+    public string Id { get; set; } = Guid.NewGuid().ToString("N");
+    public string Name { get; set; } = "";
+    public string Arguments { get; set; } = "";
+    public string WorkingDirectory { get; set; } = "";
+    public bool RunAsAdmin { get; set; }
+
+    [JsonIgnore]
+    public string Summary => (string.IsNullOrWhiteSpace(Name) ? "Profile" : Name) +
+                             (string.IsNullOrWhiteSpace(Arguments) ? "  ·  default arguments" : "  ·  " + Arguments) +
+                             (RunAsAdmin ? "  ·  admin" : "");
+}
+
 /// <summary>One play session of a game.</summary>
 public sealed class PlaySession
 {
@@ -87,6 +102,9 @@ public sealed class AppSettings
     public bool FullscreenController { get; set; } = true;
     public bool HideOnLaunch { get; set; }
     public bool GamePerformanceMode { get; set; } = true;
+    public bool BackupSavesOnExit { get; set; } = true;
+    public bool CheckUpdatesOnStart { get; set; } = true;
+    public string IgnoredUpdateVersion { get; set; } = "";
 
     public string LastGameId { get; set; } = "";
 

@@ -15,6 +15,7 @@ public partial class GameEditWindow : Window
     private readonly List<EmulatorEntry> _emulators;
     private readonly List<EmulatorEntry?> _emulatorChoices = new();
     private readonly List<GameActionEntry> _actions;
+    private readonly List<LaunchProfileEntry> _profiles;
     private string _artPath;
     private string _coverPath;
     private long _installSizeBytes;
@@ -31,6 +32,7 @@ public partial class GameEditWindow : Window
         _game = game;
         _emulators = emulators.ToList();
         _actions = game.Actions.Select(CloneAction).ToList();
+        _profiles = game.LaunchProfiles.Select(CloneProfile).ToList();
         _artPath = game.ArtPath;
         _coverPath = game.CoverPath;
         _installSizeBytes = game.InstallSizeBytes;
@@ -47,6 +49,9 @@ public partial class GameEditWindow : Window
         WorkBox.Text = game.WorkingDirectory;
         InstallerBox.Text = game.InstallerPath;
         UninstallerBox.Text = game.UninstallerPath;
+        SaveFolderBox.Text = game.SaveFolder;
+        GoalDateBox.Text = game.GoalFinishBy?.ToString("yyyy-MM-dd") ?? "";
+        WeeklyGoalBox.Text = game.WeeklyGoalMinutes > 0 ? game.WeeklyGoalMinutes.ToString() : "";
 
         AdminBox.IsChecked = game.RunAsAdmin;
         HidePlayBox.IsChecked = game.HidePlay;
@@ -85,6 +90,9 @@ public partial class GameEditWindow : Window
         BuildEmulatorList();
         ActionsList.ItemsSource = _actions;
         UpdateActionButtons();
+        ProfilesList.ItemsSource = _profiles;
+        UpdateProfileButtons();
+        UpdateSaveFolderHint();
         UpdatePictureText();
         UpdateHistoryText();
         UpdateSizeText();
@@ -269,6 +277,97 @@ public partial class GameEditWindow : Window
         UpdatePictureText();
     }
 
+    // ---------------------------------------------------------------- save folder and profiles
+
+    private void SaveFolderBox_TextChanged(object sender, TextChangedEventArgs e) => UpdateSaveFolderHint();
+
+    /// <summary>Tells the user which save folder will be used, picked or found automatically.</summary>
+    private void UpdateSaveFolderHint()
+    {
+        if (SaveFolderHint is null || SaveFolderBox is null) return;
+
+        var picked = SaveFolderBox.Text.Trim();
+        if (picked.Length > 0)
+        {
+            SaveFolderHint.Text = Directory.Exists(picked)
+                ? "Saves are backed up from: " + picked
+                : "This save folder does not exist yet.";
+            return;
+        }
+
+        var auto = SaveGameService.Detect(_game);
+        SaveFolderHint.Text = auto.Length > 0 ? "Found automatically: " + auto : "No save folder found automatically. Pick one with Browse... so saves can be backed up.";
+    }
+
+    private void BrowseSave_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog { Title = "Pick the save folder of " + _game.Name };
+        var start = SaveFolderBox.Text.Trim();
+        if (!Directory.Exists(start)) start = SaveGameService.Detect(_game);
+        if (Directory.Exists(start)) dialog.InitialDirectory = start;
+        if (dialog.ShowDialog(this) == true) SaveFolderBox.Text = dialog.FolderName;
+    }
+
+    private void ClearSave_Click(object sender, RoutedEventArgs e) => SaveFolderBox.Text = "";
+
+    private static LaunchProfileEntry CloneProfile(LaunchProfileEntry p) => new()
+    {
+        Id = string.IsNullOrWhiteSpace(p.Id) ? Guid.NewGuid().ToString("N") : p.Id,
+        Name = p.Name,
+        Arguments = p.Arguments,
+        WorkingDirectory = p.WorkingDirectory,
+        RunAsAdmin = p.RunAsAdmin,
+    };
+
+    private void AddProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new ProfileEditWindow { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        _profiles.Add(dialog.Result);
+        ProfilesList.Items.Refresh();
+        ProfilesList.SelectedItem = dialog.Result;
+        UpdateProfileButtons();
+    }
+
+    private void EditProfile_Click(object sender, RoutedEventArgs e) => EditSelectedProfile();
+
+    private void ProfilesList_DoubleClick(object sender, MouseButtonEventArgs e) => EditSelectedProfile();
+
+    private void EditSelectedProfile()
+    {
+        if (ProfilesList.SelectedItem is not LaunchProfileEntry selected) return;
+
+        var dialog = new ProfileEditWindow(selected) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        var index = _profiles.IndexOf(selected);
+        if (index >= 0) _profiles[index] = dialog.Result;
+        ProfilesList.Items.Refresh();
+        ProfilesList.SelectedIndex = index;
+        UpdateProfileButtons();
+    }
+
+    private void RemoveProfile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ProfilesList.SelectedItem is not LaunchProfileEntry selected) return;
+        _profiles.Remove(selected);
+        ProfilesList.Items.Refresh();
+        UpdateProfileButtons();
+    }
+
+    private void ProfilesList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateProfileButtons();
+
+    private void UpdateProfileButtons()
+    {
+        if (ProfileEditButton is null || ProfileRemoveButton is null || ProfilesList is null) return;
+        var has = ProfilesList.SelectedItem is LaunchProfileEntry;
+        ProfileEditButton.IsEnabled = has;
+        ProfileEditButton.ToolTip = has ? "Edit the selected profile." : "Pick a profile first, then Edit.";
+        ProfileRemoveButton.IsEnabled = has;
+        ProfileRemoveButton.ToolTip = has ? "Remove the selected profile. Press Save changes to keep it." : "Pick a profile first, then Remove.";
+    }
+
     // ---------------------------------------------------------------- actions
 
     private void AddAction_Click(object sender, RoutedEventArgs e)
@@ -400,6 +499,30 @@ public partial class GameEditWindow : Window
             return;
         }
 
+        DateTime? goalDate = null;
+        var goalText = GoalDateBox.Text.Trim();
+        if (goalText.Length > 0)
+        {
+            if (!DateTime.TryParse(goalText, out var parsedGoal))
+            {
+                MessageBox.Show(this, "The goal date is not a date.\n\nType a date like 2027-01-31, or leave the box empty.",
+                    "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
+                GoalDateBox.Focus();
+                return;
+            }
+            goalDate = parsedGoal.Date;
+        }
+
+        var weeklyText = WeeklyGoalBox.Text.Trim();
+        var weeklyMinutes = 0;
+        if (weeklyText.Length > 0 && (!int.TryParse(weeklyText, out weeklyMinutes) || weeklyMinutes < 0 || weeklyMinutes > 10080))
+        {
+            MessageBox.Show(this, "The weekly goal must be a number of minutes from 0 to 10080, or empty.\n\nExample: 180 for 3 hours a week.",
+                "Edit game", MessageBoxButton.OK, MessageBoxImage.Information);
+            WeeklyGoalBox.Focus();
+            return;
+        }
+
         var links = new List<LinkEntry>();
         foreach (var raw in LinksBox.Text.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -438,6 +561,12 @@ public partial class GameEditWindow : Window
         _game.HidePlay = HidePlayBox.IsChecked == true;
         _game.Favorite = FavoriteBox.IsChecked == true;
         _game.Hidden = HiddenBox.IsChecked == true;
+        _game.SaveFolder = SaveFolderBox.Text.Trim();
+        _game.GoalFinishBy = goalDate;
+        _game.WeeklyGoalMinutes = weeklyMinutes;
+        _game.LaunchProfiles = _profiles.Select(CloneProfile).ToList();
+        if (!_game.LaunchProfiles.Any(p => p.Id.Equals(_game.ActiveProfileId, StringComparison.OrdinalIgnoreCase)))
+            _game.ActiveProfileId = "";
 
         _game.ArtPath = _artPath;
         _game.CoverPath = _coverPath;

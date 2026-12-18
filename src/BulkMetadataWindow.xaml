@@ -1,0 +1,64 @@
+<Window x:Class="DoudiLauncher.BulkMetadataWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Fill missing metadata"
+        Height="700" Width="900" MinHeight="520" MinWidth="760"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Fill missing metadata" FontFamily="{StaticResource Font.Display}" FontSize="24"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock Text="Look up many games one by one. The first search result is used when its name matches the game."
+                       FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,0" TextWrapping="Wrap"
+                       MaxWidth="700" HorizontalAlignment="Left" />
+        </StackPanel>
+
+        <WrapPanel Grid.Row="1" Margin="0,14,0,10">
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="Source" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <ComboBox x:Name="ProviderBox" Width="170" Height="36" Margin="0,6,0,0"
+                          AutomationProperties.Name="Metadata source" />
+            </StackPanel>
+            <CheckBox x:Name="OnlyEmptyBox" Content="Only fill empty fields" IsChecked="True" Margin="0,0,16,0"
+                      VerticalAlignment="Bottom" Height="36"
+                      ToolTip="Keeps the description, genres and pictures that a game already has." />
+            <CheckBox x:Name="MissingOnlyBox" Content="Only games without description or artwork" IsChecked="True"
+                      Margin="0,0,16,0" VerticalAlignment="Bottom" Height="36"
+                      ToolTip="Uncheck to also refresh games that already have details." />
+            <Button x:Name="StartButton" Content="Start" Click="Start_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="110" Height="36" VerticalAlignment="Bottom"
+                    ToolTipService.ShowOnDisabled="True" ToolTip="Start the lookup for the checked games." />
+            <Button x:Name="StopButton" Content="Stop" Click="Stop_Click" IsEnabled="False"
+                    Style="{StaticResource TonalButton}" Width="90" Height="36" Margin="8,0,0,0"
+                    VerticalAlignment="Bottom" />
+        </WrapPanel>
+
+        <Border Grid.Row="2" Margin="0,0,0,12" Style="{StaticResource SectionCard}" Padding="0">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
+                <StackPanel x:Name="GamePanel" />
+            </ScrollViewer>
+        </Border>
+
+        <DockPanel Grid.Row="3">
+            <Button DockPanel.Dock="Right" Content="Close" Click="Close_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="100" Height="36" />
+            <ProgressBar x:Name="Progress" DockPanel.Dock="Left" Width="200" Height="6" Margin="0,0,12,0"
+                         VerticalAlignment="Center" Visibility="Collapsed" />
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+        </DockPanel>
+    </Grid>
+</Window>

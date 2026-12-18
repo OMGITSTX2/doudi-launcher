@@ -71,6 +71,8 @@
                             <CheckBox x:Name="NotifyBox" Content="Show a notification when a game closes" Margin="0,0,20,8" />
                             <CheckBox x:Name="ConfirmExitBox" Content="Ask before exit when a game is running" Margin="0,0,20,8" />
                             <CheckBox x:Name="StartWithWindowsBox" Content="Start with Windows" Margin="0,0,20,8" />
+                            <CheckBox x:Name="UpdatesBox" Content="Check for updates when the launcher starts" Margin="0,0,20,8"
+                                      ToolTip="Look for a newer public release on GitHub in the background. The sidebar shows a small update button when one exists." />
                         </WrapPanel>
                     </StackPanel>
                 </Border>
@@ -109,16 +111,23 @@
                             </Grid>
                         </Border>
                         <CheckBox x:Name="AutoBackupBox" Content="Make one automatic backup a day (keep the newest 5 in data\backups\auto)" Margin="0,0,0,8" />
-                        <CheckBox x:Name="AutoSyncBox" Content="Sync the library to this folder after every change (for example a cloud drive folder)" Margin="0,0,0,8" />
+                        <CheckBox x:Name="SaveBackupBox" Content="Back up game saves when a game closes (keep the newest 5 for each game in data\saves)" Margin="0,0,0,8"
+                                  ToolTip="The launcher finds the save folder automatically, or uses the one you picked in Edit game." />
+                        <CheckBox x:Name="AutoSyncBox" Content="Two-way sync the library with this folder after every change (for example a cloud drive folder)" Margin="0,0,0,8" />
                         <TextBlock Text="Sync folder" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,0,0,4" />
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBox x:Name="SyncBox" Height="36" VerticalContentAlignment="Center"
-                                     AutomationProperties.Name="Sync folder" ToolTip="The folder where the library files are copied after every change." />
+                                     AutomationProperties.Name="Sync folder" ToolTip="The folder shared by your PCs. Newer edits and new games are merged in both directions." />
                             <Button Grid.Column="1" Content="Browse..." Click="BrowseSync_Click" Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                            <Button Grid.Column="2" x:Name="SyncNowButton" Content="Two-way sync now" Click="SyncNow_Click"
+                                    Style="{StaticResource TonalButton}" Width="150" Margin="8,0,0,0"
+                                    ToolTipService.ShowOnDisabled="True"
+                                    ToolTip="Type the sync folder first, then sync." />
                         </Grid>
                         <ProgressBar x:Name="LibraryProgress" IsIndeterminate="True" Visibility="Collapsed" Margin="0,10,0,0" />
                         <TextBlock x:Name="LibraryStatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
@@ -156,6 +165,9 @@
                         <TextBlock Text="About this build" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" />
                         <TextBlock x:Name="AboutText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                                    TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                        <Button x:Name="UpdatesButton" Content="Check for updates..." Click="Updates_Click"
+                                Style="{StaticResource TonalButton}" Width="170" Margin="0,12,0,0" HorizontalAlignment="Left"
+                                ToolTip="Look for a newer Doudi Launcher release on GitHub." />
                     </StackPanel>
                 </Border>
             </StackPanel>

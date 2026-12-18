@@ -50,6 +50,11 @@ public static class AppPaths
     /// <summary>Daily automatic backups. The newest five are kept.</summary>
     public static string AutoBackupsDir => Path.Combine(BackupsDir, "auto");
 
+    /// <summary>Save game backups, one folder per game: data\saves\<game id>\save-*.zip.</summary>
+    public static string SavesDir => Path.Combine(DataDir, "saves");
+
+    public static string SaveBackupsDirFor(string gameId) => Path.Combine(SavesDir, gameId);
+
     public static void EnsureDirs()
     {
         Directory.CreateDirectory(DataDir);

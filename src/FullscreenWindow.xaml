@@ -30,9 +30,21 @@
             </StackPanel>
             <TextBlock x:Name="ClockText" DockPanel.Dock="Right" FontSize="18" FontWeight="SemiBold"
                        Foreground="{DynamicResource Text.Secondary}" VerticalAlignment="Center" />
-            <TextBlock Text="Arrows / D-pad: choose   ·   Enter / A: play   ·   F / Y: favorite   ·   Esc / B: back"
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,18,0">
+                <TextBlock Text="Search" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,0,8,0"
+                           VerticalAlignment="Center" />
+                <Grid Width="210">
+                    <TextBox x:Name="SearchBox" Height="32" VerticalContentAlignment="Center" Padding="10,0,26,0"
+                             TextChanged="SearchBox_TextChanged" AutomationProperties.Name="Search games in fullscreen"
+                             ToolTip="Type to search by name, genre, tag or source. Press / to jump here." />
+                    <TextBlock x:Name="SearchHint" Text="Type to search (/)" FontSize="12"
+                               Foreground="{DynamicResource Text.Muted}" Margin="12,0,0,0"
+                               VerticalAlignment="Center" IsHitTestVisible="False" />
+                </Grid>
+            </StackPanel>
+            <TextBlock x:Name="HintBarText" Text="Arrows / D-pad: choose   ·   Enter / A: play   ·   F / Y: favorite   ·   Esc / B: back"
                        FontSize="12" Foreground="{DynamicResource Text.Muted}" HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
+                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
         </DockPanel>
 
         <!-- Selected game -->

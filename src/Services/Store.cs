@@ -107,6 +107,30 @@ public static class Store
         WriteAtomic(AppPaths.GamesPath, JsonSerializer.Serialize(games.ToList(), Options));
     }
 
+    /// <summary>Writes a game list to another path, for example the sync folder. Keeps the previous copy as .bak.</summary>
+    public static void WriteGamesTo(string path, IEnumerable<GameEntry> games)
+    {
+        try
+        {
+            if (File.Exists(path)) File.Copy(path, path + ".bak", overwrite: true);
+        }
+        catch (Exception)
+        {
+            // A backup copy is nice to have, not required.
+        }
+
+        WriteAtomic(path, JsonSerializer.Serialize(games.ToList(), Options));
+    }
+
+    /// <summary>Reads a games.json file from any folder, for example the sync folder. Null when missing or broken.</summary>
+    public static List<GameEntry>? LoadGamesFrom(string path)
+    {
+        if (!File.Exists(path)) return null;
+        if (TryLoadGames(path, out var games)) return games;
+        if (File.Exists(path + ".bak") && TryLoadGames(path + ".bak", out games)) return games;
+        return null;
+    }
+
     public static AppSettings LoadSettings()
     {
         if (!File.Exists(AppPaths.SettingsPath)) return new AppSettings();
@@ -203,6 +227,7 @@ public static class Store
         settings.GroupBy = string.IsNullOrWhiteSpace(settings.GroupBy) ? "None" : settings.GroupBy;
         settings.LastGameId ??= "";
         settings.SyncFolder ??= "";
+        settings.IgnoredUpdateVersion ??= "";
         settings.IgdbClientId ??= "";
         settings.IgdbClientSecret ??= "";
         if (double.IsNaN(settings.WindowWidth) || double.IsInfinity(settings.WindowWidth) || settings.WindowWidth <= 0) settings.WindowWidth = 1400;

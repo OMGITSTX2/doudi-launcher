@@ -20,7 +20,8 @@ public static class BackupService
             var settings = Store.LoadSettings();
             if (!settings.AutoSync || string.IsNullOrWhiteSpace(settings.SyncFolder)) return;
 
-            SyncToFolder(settings.SyncFolder);
+            // Two-way merge, so two PCs that share one folder keep each other's edits.
+            SyncService.SyncWithFolder(settings.SyncFolder);
         }
         catch (Exception ex)
         {

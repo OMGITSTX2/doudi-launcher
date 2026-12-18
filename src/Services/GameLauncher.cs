@@ -13,9 +13,10 @@ public static class GameLauncher
 {
     public static bool IsUacCanceled(Exception ex) => ex is Win32Exception { NativeErrorCode: 1223 };
 
-    public static LaunchOutcome Start(GameEntry game, IEnumerable<EmulatorEntry> emulators, bool forceAdmin = false)
+    public static LaunchOutcome Start(GameEntry game, IEnumerable<EmulatorEntry> emulators, bool forceAdmin = false,
+        LaunchProfileEntry? profile = null)
     {
-        var admin = forceAdmin || game.RunAsAdmin;
+        var admin = forceAdmin || game.RunAsAdmin || profile?.RunAsAdmin == true;
 
         var emulator = EmulatorCatalog.Find(emulators, game.EmulatorId);
 
@@ -28,7 +29,7 @@ public static class GameLauncher
                 throw new FileNotFoundException("The game image file does not exist.", game.ImagePath);
 
             var emuArgs = Expand(emulator.Arguments, game, emulator);
-            var extra = Expand(game.Arguments, game, emulator);
+            var extra = Expand(profile is not null ? profile.Arguments : game.Arguments, game, emulator);
             if (!string.IsNullOrWhiteSpace(extra))
                 emuArgs = emuArgs.Length > 0 ? emuArgs + " " + extra : extra;
 
@@ -49,9 +50,12 @@ public static class GameLauncher
 
         if (!string.IsNullOrWhiteSpace(game.Exe) && File.Exists(game.Exe))
         {
-            var args = Expand(game.Arguments, game, null);
-            var working = !string.IsNullOrWhiteSpace(game.WorkingDirectory) && Directory.Exists(game.WorkingDirectory)
-                ? game.WorkingDirectory
+            var args = Expand(profile is not null ? profile.Arguments : game.Arguments, game, null);
+            var wantedWorking = profile is not null && !string.IsNullOrWhiteSpace(profile.WorkingDirectory)
+                ? profile.WorkingDirectory
+                : game.WorkingDirectory;
+            var working = !string.IsNullOrWhiteSpace(wantedWorking) && Directory.Exists(wantedWorking)
+                ? wantedWorking
                 : Path.GetDirectoryName(game.Exe) ?? game.Folder;
 
             var psi = new ProcessStartInfo

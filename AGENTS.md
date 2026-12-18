@@ -65,7 +65,10 @@ released. Do not merge or release future branch work without maintainer approval
 Latest public release: 4.0.10. `4.0.8` adds save and preset disabled states. `4.0.9`
 adds disabled states and tooltips for Metadata Search, Add port, and Emulators Save.
 `4.0.10` fixes the main window startup position and size on high-DPI displays and
-clamps saved positions inside the work area.
+clamps saved positions inside the work area. `4.1.0` adds save game backups with
+automatic save folder detection, two-way library sync, update checks, Continue playing,
+bulk metadata fill, exit code crash reports, launch profiles, moved folder repair,
+fullscreen search, and Play next with goals.
 
 ## Maintainer release checklist
 
@@ -288,6 +291,10 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   Fullscreen empty toast shown. Live Steam metadata search returned 10 results for Portal 2.
   No physical controller or UAC test.
 - console harness run against 4.0.10: 140 passed, 0 failed.
+- console harness run against 4.1.0: 203 passed, 0 failed (new checks cover save folder
+  detection, save backup and restore, two-way merge, goal progress and Play next
+  ranking, moved folder repair, update version compare, bulk metadata match, new model
+  fields, palette commands, profile start, and loading every window with the real theme).
 
 ## Verification
 

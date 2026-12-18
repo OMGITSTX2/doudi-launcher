@@ -376,15 +376,23 @@ public static class MetadataService
 
     // ---------------------------------------------------------------- apply
 
-    /// <summary>Applies a metadata result to a game and optionally downloads its pictures.</summary>
+    /// <summary>
+    /// Applies a metadata result to a game and optionally downloads its pictures.
+    /// When onlyEmpty is true, fields that already have a value are kept.
+    /// </summary>
     public static async Task<bool> ApplyAsync(GameEntry game, MetadataResult result, bool downloadArt,
-        CancellationToken token = default)
+        CancellationToken token = default, bool onlyEmpty = false)
     {
         // Download the pictures first. The game is changed only at the end, so closing the
         // metadata window during a download leaves the game untouched.
         string? coverPath = null;
         string? backgroundPath = null;
         var downloaded = false;
+
+        var hasArt = downloadArt && AppPaths.ArtDirFor(game.Id) is { } existing &&
+                     Directory.Exists(existing) && Directory.GetFiles(existing).Length > 0;
+        if (onlyEmpty && (hasArt || !string.IsNullOrWhiteSpace(game.ArtPath) || !string.IsNullOrWhiteSpace(game.CoverPath)))
+            downloadArt = false;
 
         if (downloadArt)
         {
@@ -429,16 +437,16 @@ public static class MetadataService
 
         token.ThrowIfCancellationRequested();
 
-        if (!string.IsNullOrWhiteSpace(result.Name)) game.Name = result.Name.Trim();
-        if (!string.IsNullOrWhiteSpace(result.Description)) game.Description = result.Description.Trim();
-        if (result.Genres.Count > 0) game.Genres = result.Genres.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (result.Developers.Count > 0) game.Developers = result.Developers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (result.Publishers.Count > 0) game.Publishers = result.Publishers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (result.Platforms.Count > 0) game.Platforms = result.Platforms.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (result.Tags.Count > 0) game.Tags = result.Tags.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        if (!string.IsNullOrWhiteSpace(result.ReleaseDate)) game.ReleaseDate = result.ReleaseDate.Trim();
-        if (result.CriticScore is not null) game.CriticScore = result.CriticScore;
-        if (result.CommunityScore is not null) game.CommunityScore = result.CommunityScore;
+        if (!string.IsNullOrWhiteSpace(result.Name) && (!onlyEmpty || string.IsNullOrWhiteSpace(game.Name))) game.Name = result.Name.Trim();
+        if (!string.IsNullOrWhiteSpace(result.Description) && (!onlyEmpty || string.IsNullOrWhiteSpace(game.Description))) game.Description = result.Description.Trim();
+        if (result.Genres.Count > 0 && (!onlyEmpty || game.Genres.Count == 0)) game.Genres = result.Genres.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (result.Developers.Count > 0 && (!onlyEmpty || game.Developers.Count == 0)) game.Developers = result.Developers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (result.Publishers.Count > 0 && (!onlyEmpty || game.Publishers.Count == 0)) game.Publishers = result.Publishers.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (result.Platforms.Count > 0 && (!onlyEmpty || game.Platforms.Count == 0)) game.Platforms = result.Platforms.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (result.Tags.Count > 0 && (!onlyEmpty || game.Tags.Count == 0)) game.Tags = result.Tags.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (!string.IsNullOrWhiteSpace(result.ReleaseDate) && (!onlyEmpty || string.IsNullOrWhiteSpace(game.ReleaseDate))) game.ReleaseDate = result.ReleaseDate.Trim();
+        if (result.CriticScore is not null && (!onlyEmpty || game.CriticScore is null)) game.CriticScore = result.CriticScore;
+        if (result.CommunityScore is not null && (!onlyEmpty || game.CommunityScore is null)) game.CommunityScore = result.CommunityScore;
 
         if (!string.IsNullOrWhiteSpace(result.Website))
         {

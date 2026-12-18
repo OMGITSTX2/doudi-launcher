@@ -110,6 +110,27 @@
                                     Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
                         </Grid>
 
+                        <TextBlock Text="Save folder (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
+                        <Grid Margin="0,6,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="SaveFolderBox" Height="36" VerticalContentAlignment="Center"
+                                     TextChanged="SaveFolderBox_TextChanged"
+                                     AutomationProperties.Name="Save folder"
+                                     ToolTip="Leave empty to find the save folder automatically." />
+                            <Button Grid.Column="1" Content="Browse..." Click="BrowseSave_Click"
+                                    Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0"
+                                    ToolTip="Pick the folder where the game keeps its save files." />
+                            <Button Grid.Column="2" Content="Clear" Click="ClearSave_Click"
+                                    Style="{StaticResource TonalButton}" Width="70" Margin="8,0,0,0"
+                                    ToolTip="Remove the picked save folder and find it automatically again." />
+                        </Grid>
+                        <TextBlock x:Name="SaveFolderHint" FontSize="11" Foreground="{DynamicResource Text.Muted}"
+                                   Margin="0,6,0,0" TextWrapping="Wrap" MaxWidth="640" HorizontalAlignment="Left" />
+
                         <Grid Margin="0,12,0,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -119,6 +140,7 @@
                             <StackPanel Grid.Column="0">
                                 <TextBlock Text="Arguments" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
                                 <TextBox x:Name="ArgsBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Arguments"
                                          ToolTip="Placeholders: {GamePath}, {GameFolder}, {ImagePath}, {Name}" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
@@ -345,6 +367,26 @@
                             </StackPanel>
                         </Grid>
 
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Goal: finish by (yyyy-MM-dd, optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="GoalDateBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Goal finish date"
+                                         ToolTip="Example: 2027-01-31. Shows on the Play next list and in statistics." />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Weekly play goal in minutes (0 = none)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="WeeklyGoalBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Weekly play goal"
+                                         ToolTip="Example: 180 for 3 hours a week. Counts the saved play sessions of this week." />
+                            </StackPanel>
+                        </Grid>
+
                         <TextBlock Text="Notes" FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,12,0,0" />
                         <TextBox x:Name="NotesBox" Height="72" Margin="0,6,0,0" AcceptsReturn="True"
                                  TextWrapping="Wrap" VerticalContentAlignment="Top" Padding="12,8" />
@@ -368,6 +410,27 @@
                                    TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
                         <TextBox x:Name="LinksBox" Height="78" AcceptsReturn="True" TextWrapping="Wrap"
                                  VerticalContentAlignment="Top" Padding="12,8" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Launch profiles -->
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
+                        <TextBlock Text="Launch profiles" FontFamily="{StaticResource Font.Display}" FontSize="17"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Text="Named start settings, for example Windowed 1080p or Modded. Pick the active one next to Play or in the game menu."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" Margin="0,4,0,8"
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" />
+                        <ListBox x:Name="ProfilesList" Height="90" DisplayMemberPath="Summary"
+                                 SelectionChanged="ProfilesList_SelectionChanged"
+                                 MouseDoubleClick="ProfilesList_DoubleClick" />
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button Content="Add profile" Click="AddProfile_Click" Style="{StaticResource TonalButton}" Width="110" />
+                            <Button x:Name="ProfileEditButton" Content="Edit" Click="EditProfile_Click" Style="{StaticResource TonalButton}" Width="80" Margin="8,0,0,0"
+                                    IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a profile first, then Edit." />
+                            <Button x:Name="ProfileRemoveButton" Content="Remove" Click="RemoveProfile_Click" Style="{StaticResource TonalButton}" Width="90" Margin="8,0,0,0"
+                                    IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="Pick a profile first, then Remove." />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
 

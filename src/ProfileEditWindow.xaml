@@ -1,0 +1,62 @@
+<Window x:Class="DoudiLauncher.ProfileEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Launch profile"
+        Height="460" Width="620"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" x:Name="TitleText" Text="Launch profile" FontFamily="{StaticResource Font.Display}"
+                   FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,16,0,12">
+            <StackPanel>
+                <TextBlock Text="Profile name" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="NameBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Profile name"
+                         ToolTip="Example: Windowed 1080p or Modded." />
+
+                <TextBlock Text="Arguments (use these instead of the game arguments)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="ArgsBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Profile arguments"
+                         ToolTip="Placeholders: {GamePath}, {GameFolder}, {ImagePath}, {Name}" />
+
+                <TextBlock Text="Working folder (optional)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <Grid Margin="0,6,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="WorkBox" Height="36" VerticalContentAlignment="Center"
+                             AutomationProperties.Name="Profile working folder" />
+                    <Button Grid.Column="1" Content="Browse..." Click="BrowseWork_Click"
+                            Style="{StaticResource TonalButton}" Width="100" Margin="8,0,0,0" />
+                </Grid>
+
+                <CheckBox x:Name="AdminBox" Content="Run as administrator with this profile" Margin="0,4,0,0" />
+
+                <TextBlock Text="The profile changes only how the game starts. Name, exe, scripts and pictures stay the same."
+                           FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,14,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="Cancel" Click="Cancel_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="100" />
+            <Button Content="Save profile" Click="Save_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="140" Margin="10,0,0,0" />
+        </StackPanel>
+    </Grid>
+</Window>
