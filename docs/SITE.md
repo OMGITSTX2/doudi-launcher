@@ -2,9 +2,9 @@
 
 This folder is the GitHub Pages source for the public Doudi Launcher site.
 
-- `index.html` — main page
-- `styles.css` — theme and responsive layout
-- `app.js` — screenshot carousel, theme toggle, mobile menu, spring motion, card scroll reveal and live release data
+- `index.html` — main page, with a "What's new in 4.1.0" bento section
+- `styles.css` — theme, colour tint tiles, hero orbs, bento grid and responsive layout
+- `app.js` — screenshot carousel, theme toggle, mobile menu, spring motion, card scroll reveal, scroll progress bar, active nav link, hover spotlight, window tilt, back-to-top and live release data
 - `assets/` — public doodle icon, favicon, social card and public app screenshots
 - `404.html` — not-found page
 - `.nojekyll` — serve every static file as-is
