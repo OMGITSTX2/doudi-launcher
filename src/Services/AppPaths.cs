@@ -55,6 +55,11 @@ public static class AppPaths
 
     public static string SaveBackupsDirFor(string gameId) => Path.Combine(SavesDir, gameId);
 
+    /// <summary>Screenshots per game: data\screenshots\<game id>\shot-*.png.</summary>
+    public static string ScreenshotsDir => Path.Combine(DataDir, "screenshots");
+
+    public static string ScreenshotsDirFor(string gameId) => Path.Combine(ScreenshotsDir, gameId);
+
     public static void EnsureDirs()
     {
         Directory.CreateDirectory(DataDir);

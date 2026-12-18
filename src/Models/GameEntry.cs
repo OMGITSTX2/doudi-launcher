@@ -161,6 +161,18 @@ public sealed class GameEntry : INotifyPropertyChanged
     /// <summary>Weekly play goal in minutes. 0 means no goal.</summary>
     public int WeeklyGoalMinutes { get; set; }
 
+    /// <summary>Backlog board column: Now, Next, Later or Done. Empty means Later.</summary>
+    public string BacklogColumn { get; set; } = "";
+
+    /// <summary>Dated notes for this game, newest first. A spoiler note stays hidden until you show it.</summary>
+    public List<JournalEntry> Journal { get; set; } = new();
+
+    /// <summary>Unlocked achievements imported from local Steam files.</summary>
+    public int AchievementsUnlocked { get; set; }
+
+    /// <summary>Total achievements imported from local Steam files.</summary>
+    public int AchievementsTotal { get; set; }
+
     // ---------------------------------------------------------------- computed fields
 
     [JsonIgnore]
@@ -326,6 +338,13 @@ public sealed class GameEntry : INotifyPropertyChanged
         PostScript ??= "";
         SaveFolder ??= "";
         ActiveProfileId ??= "";
+        BacklogColumn ??= "";
+        Journal ??= new List<JournalEntry>();
+        Journal.RemoveAll(j => j is null);
+        foreach (var note in Journal)
+        {
+            note.Text ??= "";
+        }
 
         LaunchProfiles ??= new List<LaunchProfileEntry>();
         LaunchProfiles.RemoveAll(p => p is null);

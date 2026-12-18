@@ -26,6 +26,10 @@ public static class CommandSearch
             new("repair-moved", "Find moved game folders", "Find games on another drive and repair their paths", "moved missing drive usb scan repair"),
             new("sync-now", "Sync library now", "Two-way sync with the sync folder", "merge cloud folder"),
             new("check-updates", "Check for updates", "Look for a newer Doudi Launcher release", "version new download"),
+            new("disk-cleanup", "Disk cleanup advisor", "Sort games by size, find old games and move a game folder to another drive", "space size old stale move drive disk cleanup"),
+            new("steam-import", "Import Steam local data", "Read play time, achievements and artwork from local Steam files", "steam playtime achievements art local"),
+            new("bulk-edit", "Bulk edit selected games", "Change status, favorite, genres, tags, collections and saves for many games", "batch multiple select edit status tags"),
+            new("first-run", "Open setup guide", "Show the welcome guide for theme, stores and first games", "welcome wizard setup first run help"),
         };
 
         if (hasSelectedGame)
@@ -39,6 +43,9 @@ public static class CommandSearch
             list.Add(new("backup-saves-selected", "Back up saves for selected game", "Zip the save folder of the selected game", "save backup copy"));
             list.Add(new("open-save-folder-selected", "Open save folder of selected game", "Open the save folder that the launcher found", "save files"));
             list.Add(new("play-next-selected", "Play selected game with its active profile", "Start the selected game", "profile launch"));
+            list.Add(new("journal-selected", "Open journal for selected game", "Dated notes with spoilers and search", "notes diary spoiler log"));
+            list.Add(new("capture-selected", "Capture screenshot for selected game", "Save the screen to data\\screenshots", "screenshot capture screen f12"));
+            list.Add(new("bulk-edit-selected", "Bulk edit selected game", "Change many games at once", "batch tags status"));
         }
 
         list.AddRange(new PaletteCommand[]
@@ -53,6 +60,7 @@ public static class CommandSearch
             new("view-details", "View: Details", "Use the Details view", "details"),
             new("view-grid", "View: Grid", "Use the Grid view", "grid covers"),
             new("view-list", "View: List", "Use the List view", "list rows"),
+            new("view-board", "View: Board", "Use the backlog board with Now, Next, Later and Done", "board backlog kanban columns"),
             new("show-filters", "Show or hide filters", "Open the filter panel", "filter search"),
             new("reload", "Reload library from disk", "Read games.json again", "refresh f5"),
             new("settings", "Settings", "Themes, startup, backup, sync and IGDB keys", "options preferences theme"),

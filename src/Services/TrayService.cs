@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Windows.Forms;
+using DoudiLauncher.Models;
 
 namespace DoudiLauncher.Services;
 
@@ -9,17 +10,23 @@ public sealed class TrayService : IDisposable
     private readonly NotifyIcon _icon;
     private readonly Icon? _loadedIcon;
     private readonly ContextMenuStrip _menu;
+    private readonly Action _show;
+    private readonly Action _exit;
+    private readonly Action _randomGame;
+    private readonly Action _fullscreen;
+    private readonly Action _settings;
     private bool _disposed;
+    private IReadOnlyList<(string Label, Action Play)> _quickGames = Array.Empty<(string, Action)>();
+    private Action? _playNext;
 
     public TrayService(Action show, Action exit, Action randomGame, Action fullscreen, Action settings)
     {
+        _show = show;
+        _exit = exit;
+        _randomGame = randomGame;
+        _fullscreen = fullscreen;
+        _settings = settings;
         _menu = new ContextMenuStrip();
-        _menu.Items.Add("Open Doudi Launcher", null, (_, _) => show());
-        _menu.Items.Add("Pick a random game", null, (_, _) => randomGame());
-        _menu.Items.Add("Fullscreen", null, (_, _) => fullscreen());
-        _menu.Items.Add("Settings...", null, (_, _) => settings());
-        _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add("Exit", null, (_, _) => exit());
 
         var icon = LoadIcon();
         _loadedIcon = icon is null || ReferenceEquals(icon, SystemIcons.Application) ? null : icon;
@@ -32,6 +39,58 @@ public sealed class TrayService : IDisposable
         };
 
         _icon.DoubleClick += (_, _) => show();
+        RebuildMenu();
+    }
+
+    /// <summary>The games that were played last, newest first. Hidden games are left out.</summary>
+    public static List<GameEntry> RecentGames(IEnumerable<GameEntry> games, int max = 5) =>
+        (games ?? Enumerable.Empty<GameEntry>())
+            .Where(g => g is not null && !g.Hidden && g.LastPlayed is not null)
+            .OrderByDescending(g => g.LastPlayed)
+            .Take(Math.Max(1, max))
+            .ToList();
+
+    /// <summary>
+    /// Rebuilds the tray menu with a "Recent games" group at the top, then "Play next".
+    /// Call it again when the library changes.
+    /// </summary>
+    public void SetQuickGames(IReadOnlyList<(string Label, Action Play)>? quickGames, Action? playNext = null)
+    {
+        if (_disposed) return;
+        _quickGames = quickGames ?? Array.Empty<(string, Action)>();
+        _playNext = playNext;
+        RebuildMenu();
+    }
+
+    private void RebuildMenu()
+    {
+        _menu.Items.Clear();
+
+        if (_quickGames.Count > 0)
+        {
+            var header = new ToolStripMenuItem("Recent games") { Enabled = false };
+            _menu.Items.Add(header);
+            foreach (var (label, play) in _quickGames)
+            {
+                var text = string.IsNullOrWhiteSpace(label) ? "Game" : label.Trim();
+                if (text.Length > 48) text = text[..47] + "…";
+                _menu.Items.Add(text, null, (_, _) => play());
+            }
+        }
+
+        if (_playNext is not null)
+        {
+            if (_quickGames.Count > 0) _menu.Items.Add(new ToolStripSeparator());
+            _menu.Items.Add("Play next...", null, (_, _) => _playNext());
+        }
+
+        if (_quickGames.Count > 0 || _playNext is not null) _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add("Open Doudi Launcher", null, (_, _) => _show());
+        _menu.Items.Add("Pick a random game", null, (_, _) => _randomGame());
+        _menu.Items.Add("Fullscreen", null, (_, _) => _fullscreen());
+        _menu.Items.Add("Settings...", null, (_, _) => _settings());
+        _menu.Items.Add(new ToolStripSeparator());
+        _menu.Items.Add("Exit", null, (_, _) => _exit());
     }
 
     private static Icon LoadIcon()

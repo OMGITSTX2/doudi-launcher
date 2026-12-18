@@ -1,0 +1,72 @@
+<Window x:Class="DoudiLauncher.BulkEditWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Bulk edit"
+        Height="560" Width="620"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        Background="{DynamicResource Surface.Window}"
+        Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource Font.Ui}"
+        TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <TextBlock Text="Bulk edit" FontFamily="{StaticResource Font.Display}" FontSize="22"
+                       FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" />
+            <TextBlock x:Name="SummaryText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                       Margin="0,4,0,0" TextWrapping="Wrap" />
+        </StackPanel>
+
+        <WrapPanel Grid.Row="1" Margin="0,16,0,8">
+            <StackPanel Margin="0,0,16,12">
+                <TextBlock Text="Completion status" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <ComboBox x:Name="StatusBox" Width="180" Height="36" Margin="0,6,0,0"
+                          AutomationProperties.Name="Completion status" />
+            </StackPanel>
+            <StackPanel Margin="0,0,16,12">
+                <TextBlock Text="Favorite" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <ComboBox x:Name="FavoriteBox" Width="150" Height="36" Margin="0,6,0,0"
+                          AutomationProperties.Name="Favorite" />
+            </StackPanel>
+        </WrapPanel>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Text="Add a genre (comma separated for more)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="GenreBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Add genre" ToolTip="Example: Action, RPG" />
+
+                <TextBlock Text="Add tags (comma separated)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="TagsBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Add tags" ToolTip="Example: co-op, weekend, short" />
+
+                <TextBlock Text="Add to collection (comma separated)" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                <TextBox x:Name="CollectionBox" Height="36" Margin="0,6,0,12" VerticalContentAlignment="Center"
+                         AutomationProperties.Name="Add to collection" ToolTip="Example: Backlog, Favorites 2026" />
+
+                <CheckBox x:Name="BackupBox" Content="Back up saves for every selected game now" Margin="0,4,0,0"
+                          ToolTip="Zips each save folder to data\saves. The newest five are kept." />
+                <TextBlock Text="Fields left on Keep stay as they are. New genres, tags and collections are added only when missing."
+                           FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" Margin="0,14,0,0" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+            <Button DockPanel.Dock="Right" Content="Apply" Click="Apply_Click" IsDefault="True"
+                    Style="{StaticResource HeroButton}" Width="110" Height="36" />
+            <Button DockPanel.Dock="Right" Content="Cancel" Click="Cancel_Click" IsCancel="True"
+                    Style="{StaticResource TonalButton}" Width="100" Height="36" Margin="0,0,10,0" />
+            <TextBlock x:Name="StatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                       VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0" />
+        </DockPanel>
+    </Grid>
+</Window>

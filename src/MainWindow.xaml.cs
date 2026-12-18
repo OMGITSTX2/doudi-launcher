@@ -3,12 +3,14 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
@@ -64,6 +66,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool? _favoriteShown;
     private string _lastListSignature = "";
     private string _lastContentSignature = "";
+    private readonly HashSet<GameEntry> _bulkSelected = new();
+    private string _activePresetName = "";
+    private string _trayQuickSignature = "";
+    private bool _firstRunShown;
+    private HwndSource? _hwndSource;
+    private const int HotkeyScreenshot = 0xD0D1;
+    private const int WmHotkey = 0x0312;
+
+    [DllImport("user32.dll")]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+
+    [DllImport("user32.dll")]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     private sealed class RunState
     {
@@ -190,6 +205,33 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         base.OnSourceInitialized(e);
         DarkTitleBar.Apply(this);
+
+        // F12 captures a screenshot even when the launcher is hidden during a game.
+        try
+        {
+            _hwndSource = PresentationSource.FromVisual(this) as HwndSource;
+            if (_hwndSource is not null)
+            {
+                _hwndSource.AddHook(WndProc);
+                RegisterHotKey(_hwndSource.Handle, HotkeyScreenshot, 0x4000, 0x7B);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "hotkey: could not register F12");
+        }
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmHotkey && wParam.ToInt32() == HotkeyScreenshot)
+        {
+            handled = true;
+            if (!Dispatcher.HasShutdownStarted)
+                Dispatcher.BeginInvoke(new Action(CaptureScreenshotForActive));
+        }
+
+        return IntPtr.Zero;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -225,6 +267,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         RefreshUi();
         SetupTray();
+        SyncService.ConflictResolver = ResolveSyncConflicts;
 
         // Artwork warm-up and the daily backup wait a little, so they never compete with a game that starts with the app.
         _warmUpTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
@@ -246,6 +289,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // The tick timer only runs while a game or port is running.
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += Tick_Timer;
+
+        // The welcome guide runs once on a fresh install, after the window is ready.
+        Dispatcher.BeginInvoke(new Action(ShowFirstRunGuide), DispatcherPriority.ApplicationIdle);
 
         App.Log("window: ready with " + Games.Count + " game(s)");
     }
@@ -424,6 +470,40 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         UpdateTrayStatus();
+        UpdateTrayQuickMenu();
+    }
+
+    /// <summary>Tray menu: recent games start without opening the window; Play next opens the chooser.</summary>
+    private void UpdateTrayQuickMenu()
+    {
+        if (_tray is null) return;
+        var recent = TrayService.RecentGames(Games, 5);
+        var signature = string.Join("|", recent.Select(g => g.Id + ":" + g.Name)) + "|" + Games.Count;
+        if (signature == _trayQuickSignature) return;
+        _trayQuickSignature = signature;
+
+        var items = new List<(string Label, Action Play)>();
+        foreach (var game in recent)
+        {
+            var picked = game;
+            items.Add((picked.Name, () => Dispatcher.BeginInvoke(new Action(() => _ = PlayGameFromTrayAsync(picked)))));
+        }
+
+        _tray.SetQuickGames(items, () => Dispatcher.BeginInvoke(new Action(() => { ShowFromTray(); OpenPlayNext(); })));
+    }
+
+    private async Task PlayGameFromTrayAsync(GameEntry game)
+    {
+        if (_gameRuns.ContainsKey(game)) return;
+        if (!game.CanPlay)
+        {
+            ShowFromTray();
+            SelectGame(game);
+            await PlayGameAsync(game);
+            return;
+        }
+
+        await StartGameAsync(game, forceAdmin: false);
     }
 
     private void HideToTray()
@@ -508,6 +588,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void Window_Closed(object? sender, EventArgs e)
     {
+        try
+        {
+            if (_hwndSource is not null)
+            {
+                UnregisterHotKey(_hwndSource.Handle, HotkeyScreenshot);
+                _hwndSource.RemoveHook(WndProc);
+                _hwndSource = null;
+            }
+        }
+        catch (Exception) { }
+        SyncService.ConflictResolver = null;
         _tickTimer?.Stop();
         _snackTimer?.Stop();
         _warmUpTimer?.Stop();
@@ -749,6 +840,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void SelectGame(GameEntry? game, bool refresh = true)
     {
         var changed = !ReferenceEquals(game, _game);
+        if (_bulkSelected.Count > 0) _bulkSelected.Clear();
         SetSelectedGame(game);
         if (!refresh) return;
 
@@ -874,13 +966,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _lastListSignature = listSignature;
         _lastContentSignature = contentSignature;
 
+        _bulkSelected.RemoveWhere(g => !Games.Contains(g));
         BuildGameList();
+        BuildCollections();
         BuildGrid();
         BuildList();
+        BuildBoard();
         UpdateViewVisibility();
         BuildDetails();
+        UpdateSelectionBar();
         BuildContinue();
         BuildCards();
+        UpdateTrayQuickMenu();
         UpdatePortsSection();
         UpdateSummary();
         UpdateViewButtons();
@@ -905,6 +1002,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DetailsPanel.Visibility = mode == "Details" && hasSelection ? Visibility.Visible : Visibility.Collapsed;
         GridHost.Visibility = mode == "Grid" && _visibleGames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ListHost.Visibility = mode == "List" && _visibleGames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        BoardHost.Visibility = mode == "Board" && _visibleGames.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PortsSection.Visibility = hasSelection ? Visibility.Visible : Visibility.Collapsed;
 
         NoGamesPanel.Visibility = Games.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -915,14 +1013,15 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         var tabs = new (Button? Button, string Mode, double Left, double Width)[]
         {
-            (DetailsViewButton, "Details", 0, 74),
-            (GridViewButton, "Grid", 78, 60),
-            (ListViewButton, "List", 142, 58),
+            (DetailsViewButton, "Details", 0, 72),
+            (GridViewButton, "Grid", 76, 54),
+            (ListViewButton, "List", 134, 52),
+            (BoardViewButton, "Board", 190, 58),
         };
 
         var activeMode = "Details";
         var activeLeft = 0.0;
-        var activeWidth = 74.0;
+        var activeWidth = 72.0;
 
         foreach (var tab in tabs)
         {
@@ -1098,7 +1197,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
             // Only the selected row gets a local background, so the row style hover still works on the others.
             if (selectedRow) row.Background = (Brush)FindResource("Surface.CardHover");
-            row.MouseLeftButtonUp += (_, _) => SelectGame(game);
+            row.MouseLeftButtonUp += (_, _) => HandleGameSelection(game);
             System.Windows.Automation.AutomationProperties.SetName(row, prefix);
             System.Windows.Automation.AutomationProperties.SetItemStatus(row, selectedRow ? "Selected" : "");
             GameList.Children.Add(row);
@@ -1138,6 +1237,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         menu.Items.Add(new Separator());
         menu.Items.Add(Menu("Edit details...", () => OpenEditGame(game)));
         menu.Items.Add(Menu("Download metadata...", () => OpenMetadata(game)));
+        menu.Items.Add(Menu("Journal...", () => OpenJournal(game)));
         menu.Items.Add(Menu("Choose exe...", () => PickExe(game)));
         menu.Items.Add(Menu("Choose artwork...", () => ChooseArtwork(game)));
 
@@ -1159,6 +1259,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (saveFolder.Length > 0)
             menu.Items.Add(Menu("Open save folder", () => SystemTools.OpenFolder(saveFolder)));
 
+        menu.Items.Add(Menu("Capture screenshot (F12)", () => CaptureScreenshot(game)));
+        var shotCount = ScreenshotService.List(game.Id).Count;
+        if (shotCount > 0)
+            menu.Items.Add(Menu("Open screenshots folder (" + shotCount + ")", () => SystemTools.OpenFolder(ScreenshotService.DirFor(game.Id))));
+
         var statusMenu = new MenuItem { Header = "Set status" };
         foreach (var status in GameFiltering.CompletionStatuses)
         {
@@ -1167,6 +1272,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             statusMenu.Items.Add(Menu(mark + value, () => SetCompletionStatus(game, value)));
         }
         menu.Items.Add(statusMenu);
+
+        var boardMenu = new MenuItem { Header = "Board column" };
+        foreach (var column in BacklogBoardService.Columns)
+        {
+            var wanted = column;
+            var mark = BacklogBoardService.ColumnFor(game).Equals(wanted, StringComparison.OrdinalIgnoreCase) ? "✓  " : "    ";
+            boardMenu.Items.Add(Menu(mark + wanted, () => SetBoardColumn(game, wanted)));
+        }
+        menu.Items.Add(boardMenu);
+        menu.Items.Add(Menu(_bulkSelected.Contains(game) ? "Remove from bulk selection" : "Select for bulk edit", () => ToggleBulkSelection(game)));
         menu.Items.Add(Menu("Calculate folder size", () => _ = CalculateFolderSizeAsync(game)));
 
         if (game.Actions.Count > 0)
@@ -1399,7 +1514,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private Border BuildGridCard(GameEntry game)
     {
-        var selected = ReferenceEquals(game, _game);
+        var bulkPicked = _bulkSelected.Contains(game);
+        var selected = ReferenceEquals(game, _game) || bulkPicked;
         var cardBrush = (Brush)FindResource("Surface.Card");
         var hoverBrush = (Brush)FindResource("Surface.CardHover");
         var borderBrush = (Brush)FindResource("Border.Card");
@@ -1555,7 +1671,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             if (!ReferenceEquals(game, _game)) card.BorderBrush = borderBrush;
             card.Background = cardBrush;
         };
-        card.MouseLeftButtonUp += (_, _) => SelectGame(game);
+        card.MouseLeftButtonUp += (_, _) => HandleGameSelection(game);
         card.MouseLeftButtonDown += async (_, e) =>
         {
             if (e.ClickCount != 2) return;
@@ -1592,7 +1708,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private Border BuildListRow(GameEntry game)
     {
-        var selected = ReferenceEquals(game, _game);
+        var bulkPicked = _bulkSelected.Contains(game);
+        var selected = ReferenceEquals(game, _game) || bulkPicked;
         var muted = (Brush)FindResource("Text.Muted");
         var secondary = (Brush)FindResource("Text.Secondary");
 
@@ -1664,7 +1781,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ToolTip = game.Name + "  ·  " + game.RunningInfo,
         };
 
-        row.MouseLeftButtonUp += (_, _) => SelectGame(game);
+        row.MouseLeftButtonUp += (_, _) => HandleGameSelection(game);
         row.MouseLeftButtonDown += async (_, e) =>
         {
             if (e.ClickCount != 2) return;
@@ -1706,6 +1823,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (_game is null || _viewMode != "Details") return;
 
         var g = _game;
+        BuildScreenshotGallery(g);
         var any = false;
 
         any |= AddDetail("Genres", DisplayText.CommaList(g.Genres));
@@ -1742,6 +1860,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (goalLine.Length > 0) any |= AddDetail("Goal", goalLine);
         var saveDir = SaveGameService.Resolve(g);
         any |= AddDetail("Saves", saveDir.Length > 0 ? saveDir : "Not found. Set it in Edit.");
+        if (g.Journal.Count > 0) any |= AddDetail("Journal", g.Journal.Count + (g.Journal.Count == 1 ? " note" : " notes"));
+        if (g.AchievementsTotal > 0) any |= AddDetail("Achievements", g.AchievementsUnlocked + " / " + g.AchievementsTotal);
+        if (!string.IsNullOrWhiteSpace(g.BacklogColumn)) any |= AddDetail("Board", BacklogBoardService.ColumnFor(g));
+        if (ScreenshotService.List(g.Id).Count > 0) any |= AddDetail("Screenshots", ScreenshotService.List(g.Id).Count.ToString());
 
         if (!string.IsNullOrWhiteSpace(g.Notes))
         {
@@ -1999,6 +2121,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ClearFilterControls()
     {
+        _activePresetName = "";
         _loadingFilters = true;
 
         SearchBox.Text = "";
@@ -2026,6 +2149,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SearchClearButton.Visibility = SearchBox.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         if (!IsLoaded || _loadingFilters) return;
+        _activePresetName = "";
         ApplyFilters();
     }
 
@@ -2156,6 +2280,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var existing = _settings.Presets.FindIndex(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
         if (existing >= 0) _settings.Presets[existing] = preset;
         else _settings.Presets.Add(preset);
+        _activePresetName = name;
 
         Store.SaveSettings(_settings);
         LoadPresetList(name);
@@ -2198,6 +2323,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _settings.GroupBy = preset.GroupBy;
         ApplySettingsControls();
 
+        _activePresetName = preset.Name;
         _loadingFilters = false;
         ApplyFilters();
     }
@@ -2222,6 +2348,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (answer != MessageBoxResult.Yes) return;
 
         _settings.Presets.RemoveAll(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
+        if (_activePresetName.Equals(name, StringComparison.OrdinalIgnoreCase)) _activePresetName = "";
         Store.SaveSettings(_settings);
         LoadPresetList();
         ShowSnackbar("Preset removed: " + name);
@@ -3038,6 +3165,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case "play-next": OpenPlayNext(); break;
             case "bulk-metadata": OpenBulkMetadata(); break;
             case "repair-moved": OpenMovedLibrary(); break;
+            case "disk-cleanup": OpenDiskCleanup(); break;
+            case "steam-import": OpenSteamImport(); break;
+            case "bulk-edit": OpenBulkEditForSelection(); break;
+            case "bulk-edit-selected": OpenBulkEditForSelection(); break;
+            case "first-run": _ = ShowFirstRunGuide(force: true); break;
+            case "journal-selected": if (_game is not null) OpenJournal(_game); break;
+            case "capture-selected": if (_game is not null) CaptureScreenshot(_game); break;
             case "sync-now": _ = SyncNowAsync(); break;
             case "check-updates": _ = OpenUpdatesAsync(); break;
             case "backup-saves-selected": if (_game is not null) BackUpSavesNow(_game); break;
@@ -3052,6 +3186,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case "view-details": SetViewMode("Details"); break;
             case "view-grid": SetViewMode("Grid"); break;
             case "view-list": SetViewMode("List"); break;
+            case "view-board": SetViewMode("Board"); break;
             case "show-filters":
                 if (FilterPanel.Visibility == Visibility.Visible)
                 {
@@ -3434,6 +3569,575 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void NoticeDismiss_Click(object sender, RoutedEventArgs e) => HideNotice();
 
+    // ---------------------------------------------------------------- saved smart lists, backlog board, bulk edit
+
+    /// <summary>Sidebar group of saved presets (smart lists) with a live count for each.</summary>
+    private void BuildCollections()
+    {
+        if (CollectionsSection is null || CollectionsList is null) return;
+        CollectionsList.Children.Clear();
+
+        var presets = _settings.Presets.Where(p => !string.IsNullOrWhiteSpace(p.Name)).ToList();
+        CollectionsSection.Visibility = presets.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (presets.Count == 0) return;
+
+        var rowStyle = (Style)FindResource("GameRow");
+        var accent = (Brush)FindResource("Accent.Hero");
+        var textBrush = (Brush)FindResource("Text.Primary");
+        var muted = (Brush)FindResource("Text.Muted");
+
+        foreach (var preset in presets)
+        {
+            var picked = preset;
+            var count = GameFiltering.CountForPreset(Games, _settings, picked);
+            var active = _activePresetName.Equals(picked.Name, StringComparison.OrdinalIgnoreCase);
+
+            var dock = new DockPanel();
+            var countText = new TextBlock
+            {
+                Text = count.ToString(),
+                FontSize = 11,
+                Foreground = muted,
+                Margin = new Thickness(6, 0, 4, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            DockPanel.SetDock(countText, Dock.Right);
+            dock.Children.Add(countText);
+            dock.Children.Add(new TextBlock
+            {
+                Text = picked.Name,
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = textBrush,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+
+            var panel = new StackPanel { Orientation = Orientation.Horizontal };
+            panel.Children.Add(new Rectangle
+            {
+                Width = 3,
+                Height = 14,
+                RadiusX = 1.5,
+                RadiusY = 1.5,
+                Fill = active ? accent : System.Windows.Media.Brushes.Transparent,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            panel.Children.Add(dock);
+
+            var removeItem = Menu("Remove smart list", () =>
+            {
+                _settings.Presets.RemoveAll(p => p.Name.Equals(picked.Name, StringComparison.OrdinalIgnoreCase));
+                if (_activePresetName.Equals(picked.Name, StringComparison.OrdinalIgnoreCase)) _activePresetName = "";
+                Store.SaveSettings(_settings);
+                LoadPresetList();
+                RefreshUi();
+                ShowSnackbar("Smart list removed: " + picked.Name);
+            });
+            var menu = new ContextMenu();
+            menu.Items.Add(removeItem);
+
+            var row = new Border
+            {
+                Style = rowStyle,
+                Child = panel,
+                Tag = picked,
+                Margin = new Thickness(0, 0, 0, 6),
+                ContextMenu = menu,
+                ToolTip = "Smart list: shows " + count + (count == 1 ? " game now." : " games now.") + " Right-click to remove.",
+            };
+            if (active) row.Background = (Brush)FindResource("Surface.CardHover");
+            row.MouseLeftButtonUp += (_, _) =>
+            {
+                ApplyPreset(picked);
+                ShowSnackbar("Smart list: " + picked.Name + " (" + GameFiltering.CountForPreset(Games, _settings, picked) + ").");
+            };
+            CollectionsList.Children.Add(row);
+        }
+    }
+
+    private void BuildBoard()
+    {
+        BoardHost.Children.Clear();
+        if (_viewMode != "Board" || _visibleGames.Count == 0) return;
+
+        var buckets = BacklogBoardService.Buckets(_visibleGames);
+        var grid = new Grid();
+        for (var i = 0; i < BacklogBoardService.Columns.Length; i++)
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+        for (var i = 0; i < BacklogBoardService.Columns.Length; i++)
+        {
+            var column = BacklogBoardService.Columns[i];
+            var games = buckets[column];
+
+            var header = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var count = new TextBlock
+            {
+                Text = games.Count.ToString(),
+                FontSize = 11,
+                Foreground = (Brush)FindResource("Text.Muted"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            DockPanel.SetDock(count, Dock.Right);
+            header.Children.Add(count);
+            header.Children.Add(new TextBlock
+            {
+                Text = column,
+                FontFamily = (FontFamily)FindResource("Font.Display"),
+                FontSize = 16,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("Text.Primary"),
+            });
+
+            var stack = new StackPanel();
+            stack.Children.Add(header);
+            if (games.Count == 0)
+            {
+                stack.Children.Add(new TextBlock
+                {
+                    Text = "Drop a game here, or use the game menu.",
+                    FontSize = 11,
+                    Foreground = (Brush)FindResource("Text.Muted"),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 4, 0, 8),
+                });
+            }
+            foreach (var game in games) stack.Children.Add(BuildBoardCard(game));
+
+            var cell = new Border
+            {
+                Background = (Brush)FindResource("Surface.Card"),
+                BorderBrush = (Brush)FindResource("Border.Card"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(10, 10, 10, 8),
+                Margin = new Thickness(0, 0, i == BacklogBoardService.Columns.Length - 1 ? 0 : 10, 0),
+                Child = stack,
+                AllowDrop = true,
+                Tag = column,
+            };
+
+            var wanted = column;
+            cell.DragOver += (_, e) =>
+            {
+                e.Effects = e.Data.GetDataPresent("DoudiGame") ? DragDropEffects.Move : DragDropEffects.None;
+                e.Handled = true;
+            };
+            cell.Drop += (_, e) =>
+            {
+                if (e.Data.GetData("DoudiGame") is not string id) return;
+                var game = _visibleGames.FirstOrDefault(g => g.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
+                if (game is not null) SetBoardColumn(game, wanted);
+                e.Handled = true;
+            };
+
+            Grid.SetColumn(cell, i);
+            grid.Children.Add(cell);
+        }
+
+        BoardHost.Children.Add(grid);
+        BoardHost.Children.Add(new TextBlock
+        {
+            Text = "Drag a card to another column, or right-click a game and pick Board column. Double-click a card to play.",
+            FontSize = 11,
+            Foreground = (Brush)FindResource("Text.Muted"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 10, 0, 0),
+        });
+    }
+
+    private Border BuildBoardCard(GameEntry game)
+    {
+        var bulkPicked = _bulkSelected.Contains(game);
+        var selected = ReferenceEquals(game, _game) || bulkPicked;
+        Point start = default;
+
+        var cover = new Border
+        {
+            Width = 42,
+            Height = 56,
+            CornerRadius = new CornerRadius(7),
+            Background = (Brush)FindResource("Surface.Elevated"),
+            ClipToBounds = true,
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new Image { Source = GameArt.SmallImage(game), Stretch = Stretch.UniformToFill },
+        };
+        RenderOptions.SetBitmapScalingMode((Image)cover.Child, BitmapScalingMode.HighQuality);
+        cover.Clip = new RectangleGeometry(new Rect(0, 0, 42, 56), 7, 7);
+
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
+        text.Children.Add(new TextBlock
+        {
+            Text = (game.IsRunning ? "▶  " : "") + (game.Favorite ? "★  " : "") + game.Name,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("Text.Primary"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        text.Children.Add(new TextBlock
+        {
+            Text = game.CompletionStatus + (game.PlaytimeSeconds > 0 ? "  ·  " + DisplayText.Playtime(game.PlaytimeSeconds) : ""),
+            FontSize = 10,
+            Foreground = (Brush)FindResource("Text.Muted"),
+            Margin = new Thickness(0, 3, 0, 0),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(cover, 0);
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(cover);
+        grid.Children.Add(text);
+
+        var card = new Border
+        {
+            Background = (Brush)FindResource(selected ? "Surface.CardHover" : "Surface.Elevated"),
+            BorderBrush = (Brush)FindResource(selected ? "Accent.Hero" : "Border.Card"),
+            BorderThickness = new Thickness(selected ? 2 : 1),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(8, 7, 8, 7),
+            Margin = new Thickness(0, 0, 0, 7),
+            Cursor = Cursors.Hand,
+            Tag = game,
+            ContextMenu = BuildGameMenu(game),
+            Child = grid,
+            ToolTip = game.Name + "  ·  Drag to another column, or right-click for Board column.",
+        };
+
+        card.PreviewMouseLeftButtonDown += (_, e) => start = e.GetPosition(this);
+        card.MouseMove += (_, e) =>
+        {
+            if (e.LeftButton != MouseButtonState.Pressed) return;
+            var now = e.GetPosition(this);
+            if (Math.Abs(now.X - start.X) < SystemParameters.MinimumHorizontalDragDistance &&
+                Math.Abs(now.Y - start.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            DragDrop.DoDragDrop(card, new DataObject("DoudiGame", game.Id), DragDropEffects.Move);
+        };
+        card.MouseLeftButtonUp += (_, _) => HandleGameSelection(game);
+        card.MouseLeftButtonDown += async (_, e) =>
+        {
+            if (e.ClickCount != 2) return;
+            SelectGame(game);
+            await PlayGameAsync(game);
+        };
+
+        return card;
+    }
+
+    private void SetBoardColumn(GameEntry game, string column)
+    {
+        if (!BacklogBoardService.Move(game, column)) return;
+        Store.SaveGames(Games);
+        RefreshUi();
+        ShowSnackbar(game.Name + " moved to " + BacklogBoardService.ColumnFor(game) + ".");
+    }
+
+    private void HandleGameSelection(GameEntry game)
+    {
+        var ctrl = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control;
+        if (ctrl)
+        {
+            ToggleBulkSelection(game);
+            return;
+        }
+
+        SelectGame(game);
+    }
+
+    private void ToggleBulkSelection(GameEntry game)
+    {
+        if (!_bulkSelected.Remove(game)) _bulkSelected.Add(game);
+        RefreshUi();
+    }
+
+    private void UpdateSelectionBar()
+    {
+        if (SelectionBar is null || SelectionText is null) return;
+        var count = _bulkSelected.Count;
+        SelectionBar.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (count == 0) return;
+        var names = string.Join(", ", _bulkSelected.Take(3).Select(g => g.Name));
+        if (count > 3) names += " and " + (count - 3) + " more";
+        SelectionText.Text = count + (count == 1 ? " game" : " games") + " selected for bulk edit: " + names +
+                             ". Hold Ctrl and click more cards in Grid, List or Board.";
+    }
+
+    private void BulkEdit_Click(object sender, RoutedEventArgs e) => OpenBulkEditForSelection();
+
+    private void ClearBulkSelection_Click(object sender, RoutedEventArgs e)
+    {
+        _bulkSelected.Clear();
+        RefreshUi();
+    }
+
+    private void OpenBulkEditForSelection()
+    {
+        List<GameEntry> targets;
+        if (_bulkSelected.Count > 0) targets = _bulkSelected.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        else if (_game is not null) targets = new List<GameEntry> { _game };
+        else
+        {
+            ShowSnackbar("Pick games first: hold Ctrl and click cards in Grid, List or Board.");
+            return;
+        }
+
+        var dialog = new BulkEditWindow(targets) { Owner = this };
+        if (dialog.ShowDialog() != true) return;
+
+        var result = dialog.Result;
+        if (result.Changed == 0 && result.Backups == 0)
+        {
+            ShowSnackbar("No changes were made.");
+            return;
+        }
+
+        Store.SaveGames(Games);
+        _bulkSelected.Clear();
+        ReadFilterFromControls();
+        BuildFilterOptions();
+        ApplyFilters();
+        var parts = new List<string>();
+        if (result.Changed > 0) parts.Add(result.Changed + (result.Changed == 1 ? " game updated" : " games updated"));
+        if (result.Backups > 0) parts.Add(result.Backups + (result.Backups == 1 ? " save backup" : " save backups"));
+        if (result.Skipped > 0) parts.Add(result.Skipped + " without a save folder skipped");
+        ShowSnackbar(string.Join("  ·  ", parts) + ".");
+    }
+
+    // ---------------------------------------------------------------- screenshots, journal, cleanup, steam data
+
+    private void CaptureScreenshotForActive()
+    {
+        var target = _gameRuns.Keys.FirstOrDefault() ?? _game;
+        if (target is null)
+        {
+            ShowSnackbar("Pick a game first, then press F12 to capture a screenshot.");
+            return;
+        }
+
+        CaptureScreenshot(target);
+    }
+
+    private void CaptureScreenshot(GameEntry game)
+    {
+        var info = ScreenshotService.Capture(game);
+        if (info is null)
+        {
+            ShowSnackbar("The screenshot could not be saved. Details are in app.log.");
+            return;
+        }
+
+        ShowSnackbar("Screenshot saved for " + game.Name + ": " + info.Name);
+        if (ReferenceEquals(game, _game) && _viewMode == "Details") BuildDetails();
+    }
+
+    private void CaptureShot_Click(object sender, RoutedEventArgs e)
+    {
+        if (_game is not null) CaptureScreenshot(_game);
+    }
+
+    private void OpenShotsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (_game is null) return;
+        var folder = ScreenshotService.DirFor(_game.Id);
+        Directory.CreateDirectory(folder);
+        SystemTools.OpenFolder(folder);
+    }
+
+    private static ImageSource? LoadShotImage(string path)
+    {
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.UriSource = new Uri(path, UriKind.Absolute);
+            bitmap.DecodePixelWidth = 264;
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private void BuildScreenshotGallery(GameEntry game)
+    {
+        if (DetailsShotsPanel is null || DetailsShotsList is null) return;
+        DetailsShotsList.Children.Clear();
+        var shots = ScreenshotService.List(game.Id);
+        DetailsShotsPanel.Visibility = shots.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (shots.Count == 0) return;
+
+        if (DetailsShotsTitle is not null)
+            DetailsShotsTitle.Text = "Screenshots (" + shots.Count + ")";
+
+        foreach (var shot in shots.Take(8))
+        {
+            var image = LoadShotImage(shot.Path);
+            if (image is null) continue;
+
+            var thumb = new Border
+            {
+                Width = 132,
+                Height = 76,
+                CornerRadius = new CornerRadius(8),
+                Background = (Brush)FindResource("Surface.Elevated"),
+                ClipToBounds = true,
+                Cursor = Cursors.Hand,
+                Margin = new Thickness(0, 0, 8, 8),
+                Child = new Image { Source = image, Stretch = Stretch.UniformToFill },
+                ToolTip = shot.When.ToString("d MMM yyyy HH:mm") + "  ·  click to open",
+            };
+            thumb.Clip = new RectangleGeometry(new Rect(0, 0, 132, 76), 8, 8);
+
+            var current = shot;
+            var menu = new ContextMenu();
+            menu.Items.Add(Menu("Open", () => OpenFile(current.Path)));
+            menu.Items.Add(Menu("Show in folder", () =>
+            {
+                try { Process.Start(new ProcessStartInfo("explorer.exe", "/select,\"" + current.Path + "\"") { UseShellExecute = true }); }
+                catch (Exception ex) { App.Log(ex, "screenshots: show in folder"); }
+            }));
+            menu.Items.Add(DangerMenu("Delete screenshot", () =>
+            {
+                if (ScreenshotService.Delete(current.Path) && ReferenceEquals(game, _game))
+                {
+                    BuildDetails();
+                    ShowSnackbar("Screenshot deleted.");
+                }
+            }));
+            thumb.ContextMenu = menu;
+            thumb.MouseLeftButtonUp += (_, _) => OpenFile(current.Path);
+            DetailsShotsList.Children.Add(thumb);
+        }
+    }
+
+    private static void OpenFile(string path)
+    {
+        try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); }
+        catch (Exception ex) { App.Log(ex, "open file failed"); }
+    }
+
+    private void OpenJournal(GameEntry game)
+    {
+        var dialog = new JournalWindow(game, () =>
+        {
+            Store.SaveGames(Games);
+            RefreshUi();
+        }) { Owner = this };
+        dialog.ShowDialog();
+        RefreshUi();
+    }
+
+    private void OpenDiskCleanup()
+    {
+        var dialog = new DiskCleanupWindow(Games) { Owner = this };
+        dialog.ShowDialog();
+        if (!dialog.Changed) return;
+        Store.SaveGames(Games);
+        RefreshUi();
+        ShowSnackbar("Disk cleanup changes saved.");
+    }
+
+    private void OpenSteamImport()
+    {
+        var dialog = new SteamImportWindow(Games) { Owner = this };
+        dialog.ShowDialog();
+        if (dialog.Updated.Count == 0) return;
+
+        Store.SaveGames(Games);
+        _ = GameArt.WarmUpAsync(dialog.Updated);
+        RefreshUi();
+        ShowSnackbar("Steam local data imported for " + dialog.Updated.Count + (dialog.Updated.Count == 1 ? " game." : " games."));
+    }
+
+    /// <summary>Shows both copies of each sync conflict. Called from the sync worker or the UI thread.</summary>
+    private IReadOnlyDictionary<string, bool>? ResolveSyncConflicts(IReadOnlyList<SyncConflict> conflicts)
+    {
+        if (conflicts.Count == 0) return new Dictionary<string, bool>();
+        if (Dispatcher.HasShutdownStarted || _exiting) return null;
+
+        try
+        {
+            return Dispatcher.Invoke(() =>
+            {
+                var dialog = new SyncConflictWindow(conflicts) { Owner = IsVisible ? this : null };
+                return dialog.ShowDialog() == true
+                    ? (IReadOnlyDictionary<string, bool>?)dialog.Choices
+                    : null;
+            });
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "sync: conflict dialog failed");
+            return null;
+        }
+    }
+
+    // ---------------------------------------------------------------- first-run setup guide
+
+    private void ShowFirstRunGuide()
+    {
+        if (_firstRunShown || _exiting) return;
+        _firstRunShown = true;
+        if (_settings.FirstRunDone || File.Exists(AppPaths.GamesPath) || Games.Count > 0)
+        {
+            if (!_settings.FirstRunDone)
+            {
+                _settings.FirstRunDone = true;
+                try { Store.SaveSettings(_settings); } catch (Exception ex) { App.Log(ex, "first run: save settings"); }
+            }
+            return;
+        }
+
+        _ = ShowFirstRunGuide(force: false);
+    }
+
+    private async Task<bool> ShowFirstRunGuide(bool force)
+    {
+        if (_firstRunShown && !force) return false;
+        _firstRunShown = true;
+        if (force && _settings.FirstRunDone && File.Exists(AppPaths.GamesPath))
+        {
+            // An explicit request to see the guide again works even with a library.
+        }
+
+        var wasDark = _settings.Theme;
+        var dialog = new FirstRunWindow(_settings, Games) { Owner = IsVisible ? this : null };
+        var finished = dialog.ShowDialog() == true;
+        _settings.FirstRunDone = true;
+
+        if (!_settings.Theme.Equals(wasDark, StringComparison.OrdinalIgnoreCase))
+            ThemeService.Apply(_settings.Theme);
+        try { Store.SaveSettings(_settings); } catch (Exception ex) { App.Log(ex, "first run: save settings"); }
+
+        if (finished && dialog.Added.Count > 0)
+        {
+            foreach (var game in dialog.Added) Games.Add(game);
+            Store.SaveGames(Games);
+            _ = GameArt.WarmUpAsync(dialog.Added);
+            ClearFilterControls();
+            ReadFilterFromControls();
+            BuildFilterOptions();
+            LoadPresetList();
+            ApplySettingsControls();
+            _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+            if (_game is null && _visibleGames.Count > 0) SetSelectedGame(_visibleGames[0]);
+            RefreshUi();
+            await Task.Yield();
+            ShowSnackbar("Added " + dialog.Added.Count + (dialog.Added.Count == 1 ? " game" : " games") + " from your stores.");
+            return true;
+        }
+
+        RefreshUi();
+        return false;
+    }
+
     // ---------------------------------------------------------------- sync, updates, play next, bulk tools
 
     private async Task SyncNowAsync()
@@ -3607,6 +4311,16 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         else if (ctrl && (e.Key == Key.D3 || e.Key == Key.NumPad3))
         {
             SetViewMode("List");
+            e.Handled = true;
+        }
+        else if (ctrl && (e.Key == Key.D4 || e.Key == Key.NumPad4))
+        {
+            SetViewMode("Board");
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F12)
+        {
+            CaptureScreenshotForActive();
             e.Handled = true;
         }
         else if (ctrl && e.Key == Key.OemComma)

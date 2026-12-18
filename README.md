@@ -12,9 +12,12 @@ for each game.
 
 ### Library and search
 
-- **Three views:** **Details** (large banner and game details), **Grid** (cover cards)
-  and **List** (compact rows). All views use the same search and filters.
+- **Four views:** **Details** (large banner and game details), **Grid** (cover cards),
+  **List** (compact rows) and **Board** (Now, Next, Later and Done columns; drag cards
+  between columns or use the game menu). All views use the same search and filters.
 - **Library sidebar:** search, filters, sorting, grouping and saved filter presets.
+  Saved presets also show as **smart lists** in the sidebar with a live game count;
+  click one to apply its filters, or right-click to remove it.
   Filters include **Running**, **Installed** (the game folder exists on this PC) and
   **Needs attention** (a missing exe, game image or folder). You can also sort by
   **Size on disk**.
@@ -92,6 +95,11 @@ for each game.
   menu. Saves are zipped to `data\saves\<game id>` when the game closes (newest five are
   kept), and the game menu has **Back up saves now**, **Restore saves**, **Choose save
   folder...** and **Open save folder**.
+- **Screenshot gallery:** press **F12** (also works while a game runs) or use **Capture
+  screenshot** in the game menu. Pictures are saved to `data\screenshots\<game id>` and
+  show as thumbnails in Details; click one to open it or right-click to delete it.
+- **Journal:** keep dated notes for each game from **Journal...** in the game menu. Notes
+  can be marked as spoilers and searched.
 - **Play next and goals:** set a finish date or a weekly play goal in **Edit**. **Play
   next** (in the command palette) ranks open games from favorites, play history and
   goals, and Statistics shows a **Goals** card with progress. A game opened from
@@ -137,20 +145,35 @@ for each game.
   not leave a broken zip.
 - **Two-way sync:** sync a folder you pick, for example a cloud drive folder. Games are
   merged one by one: the newer edit wins, new games from both sides are kept, and equal
-  times with different data are reported as conflicts instead of being lost. Artwork,
+  times with different data are shown side by side in a conflict window: pick the local
+  copy or the folder copy for each game, or cancel the sync. Artwork,
   themes, scripts, settings and emulators are merged too. Use **Two-way sync now** in
   Settings or **Sync library now** in the command palette.
+- **Disk cleanup:** **Disk cleanup** (in the command palette) lists games not played
+  for months, with folder size, and can move a game folder to another drive and update
+  its paths.
+- **Steam local data import:** **Import Steam local data** (in the command palette) reads
+  play time, last played, achievements and library artwork from the local Steam files on
+  this PC. No Steam account or network is used.
+- **Bulk edit:** hold **Ctrl** and click games in Grid, List or Board (or use **Select for
+  bulk edit** in the game menu), then click **Bulk edit...** to change status, favorite,
+  genres, tags and collections for all selected games at once, with optional save
+  backups.
+- **First-run setup:** a new install opens a short guide that sets the theme and can
+  import installed store games. Open it again with **first-run** in the command palette.
 - **Updates:** the sidebar shows a small button when a newer public release exists.
   Settings and the command palette have **Check for updates**: it shows the release
   notes and can download the new exe into your Downloads folder.
 - **Moved game folders:** **Find moved game folders** (in Library health or the command
   palette) scans another drive or a USB disk for games that need attention, matches them
   by folder or game name, and repairs their folder and exe after you confirm.
-- **Notification area icon:** open the window, pick a random game, open fullscreen, open
+- **Notification area icon:** a **Quick play** section lists your recent games to start
+  without opening the window. The menu can also open the window, pick a random game, open fullscreen, open
   Settings or exit. **Close to the notification area** and **Minimize to the
   notification area** are options in Settings.
 - **Hotkeys:** **Ctrl+K** command palette, **Ctrl+F** search, **Ctrl+R** random game,
-  **Ctrl+E** edit game, **Ctrl+N** add game, **Ctrl+1/2/3** switch view, **Ctrl+,**
+  **Ctrl+E** edit game, **Ctrl+N** add game, **Ctrl+1/2/3/4** switch view, **F12** capture
+  screenshot, **Ctrl+,**
   settings, **F11** fullscreen, **F5** reload the library from disk, and **Esc** closes
   the filter panel. **Up/Down**, **Page Up/Down**, **Home** and **End** select a game in
   the current view. **Enter** starts the selected game when no button, text box or menu

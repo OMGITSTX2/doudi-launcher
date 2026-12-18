@@ -68,7 +68,10 @@ adds disabled states and tooltips for Metadata Search, Add port, and Emulators S
 clamps saved positions inside the work area. `4.1.0` adds save game backups with
 automatic save folder detection, two-way library sync, update checks, Continue playing,
 bulk metadata fill, exit code crash reports, launch profiles, moved folder repair,
-fullscreen search, and Play next with goals.
+fullscreen search, and Play next with goals. The same release adds screenshot gallery
+(F12), tray quick play, saved smart lists in the sidebar, backlog board view, notes
+journal, disk cleanup advisor, sync conflict window, Steam local data import, bulk edit
+for selected games, and the first-run setup guide.
 
 ## Maintainer release checklist
 
@@ -291,7 +294,10 @@ the Windows `AppsUseLightTheme` setting and resolves at apply time.
   Fullscreen empty toast shown. Live Steam metadata search returned 10 results for Portal 2.
   No physical controller or UAC test.
 - console harness run against 4.0.10: 140 passed, 0 failed.
-- console harness run against 4.1.0: 203 passed, 0 failed (new checks cover save folder
+- console harness run against 4.1.0: 264 passed, 0 failed (new checks cover screenshots,
+  board columns, journal, bulk edit, store import, disk cleanup move, Steam local data,
+  sync conflict choices, tray quick play, smart list counts, new windows and palette
+  commands; the first 203 checks also cover save folder
   detection, save backup and restore, two-way merge, goal progress and Play next
   ranking, moved folder repair, update version compare, bulk metadata match, new model
   fields, palette commands, profile start, and loading every window with the real theme).

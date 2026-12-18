@@ -28,8 +28,8 @@ public partial class SettingsWindow : Window
         ThemeBox.ItemsSource = themes;
         ThemeBox.SelectedItem = themes.FirstOrDefault(t => t.Equals(settings.Theme, StringComparison.OrdinalIgnoreCase)) ?? "Dark";
 
-        ViewBox.ItemsSource = new[] { "Details", "Grid", "List" };
-        ViewBox.SelectedItem = new[] { "Details", "Grid", "List" }
+        ViewBox.ItemsSource = new[] { "Details", "Grid", "List", "Board" };
+        ViewBox.SelectedItem = new[] { "Details", "Grid", "List", "Board" }
             .FirstOrDefault(v => v.Equals(settings.ViewMode, StringComparison.OrdinalIgnoreCase)) ?? "Details";
 
         GroupBox.ItemsSource = GameFiltering.GroupKeys;

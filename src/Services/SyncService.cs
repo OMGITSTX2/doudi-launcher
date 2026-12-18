@@ -4,6 +4,9 @@ using DoudiLauncher.Models;
 
 namespace DoudiLauncher.Services;
 
+/// <summary>Both versions of a game that changed at the same moment on two PCs.</summary>
+public sealed record SyncConflict(GameEntry Local, GameEntry Remote);
+
 /// <summary>What a two-way sync changed.</summary>
 public sealed record SyncMergeResult(
     List<GameEntry> Merged,
@@ -11,10 +14,14 @@ public sealed record SyncMergeResult(
     int LocalNewer,
     int RemoteNewer,
     int AddedToLocal,
-    int AddedToRemote);
+    int AddedToRemote)
+{
+    /// <summary>The local and remote copies of each unresolved conflict.</summary>
+    public List<SyncConflict> ConflictItems { get; init; } = new();
+}
 
 /// <summary>The result of a two-way sync with the sync folder.</summary>
-public sealed record SyncOutcome(string Summary, SyncMergeResult Games, int FilesCopied, bool ChangedLocal);
+public sealed record SyncOutcome(string Summary, SyncMergeResult Games, int FilesCopied, bool ChangedLocal, bool Cancelled = false);
 
 /// <summary>
 /// Two-way sync of the library with a folder (for example a cloud drive folder).
@@ -25,19 +32,30 @@ public static class SyncService
     private static readonly object Gate = new();
     private static bool _running;
 
+    /// <summary>
+    /// Optional UI hook. It shows both versions of each conflict and returns a choice per game id:
+    /// true keeps the folder copy, false keeps this PC, and null cancels the sync.
+    /// </summary>
+    public static Func<IReadOnlyList<SyncConflict>, IReadOnlyDictionary<string, bool>?>? ConflictResolver { get; set; }
+
     private static readonly JsonSerializerOptions CompareOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = false,
     };
 
-    /// <summary>Merges two game lists by game id. The newer Modified time wins; equal times with different data are conflicts.</summary>
-    public static SyncMergeResult MergeGames(IEnumerable<GameEntry> local, IEnumerable<GameEntry> remote)
+    /// <summary>
+    /// Merges two game lists by game id. The newer Modified time wins; equal times with different data are conflicts.
+    /// When preferRemote has an entry for a conflict, that copy is used instead of reporting it.
+    /// </summary>
+    public static SyncMergeResult MergeGames(IEnumerable<GameEntry> local, IEnumerable<GameEntry> remote,
+        IReadOnlyDictionary<string, bool>? preferRemote = null)
     {
         var localList = local.Where(g => g is not null).ToList();
         var remoteList = remote.Where(g => g is not null).ToList();
         var merged = new List<GameEntry>();
         var conflicts = new List<string>();
+        var conflictItems = new List<SyncConflict>();
         var localNewer = 0;
         var remoteNewer = 0;
         var addedToLocal = 0;
@@ -84,9 +102,22 @@ public static class SyncService
                 merged.Add(other);
                 remoteNewer++;
             }
+            else if (!SameJson(game, other))
+            {
+                if (preferRemote is not null && preferRemote.TryGetValue(key, out var takeRemote))
+                {
+                    merged.Add(takeRemote ? other : game);
+                    if (takeRemote) remoteNewer++;
+                }
+                else
+                {
+                    conflicts.Add(DisplayName(game));
+                    conflictItems.Add(new SyncConflict(game, other));
+                    merged.Add(game);
+                }
+            }
             else
             {
-                if (!SameJson(game, other)) conflicts.Add(DisplayName(game));
                 merged.Add(game);
             }
         }
@@ -100,11 +131,15 @@ public static class SyncService
             addedToLocal++;
         }
 
-        return new SyncMergeResult(merged, conflicts, localNewer, remoteNewer, addedToLocal, addedToRemote);
+        return new SyncMergeResult(merged, conflicts, localNewer, remoteNewer, addedToLocal, addedToRemote)
+        {
+            ConflictItems = conflictItems,
+        };
     }
 
     /// <summary>Two-way sync with a folder: merge game lists, then copy newer artwork, themes, scripts, settings and emulators.</summary>
-    public static SyncOutcome SyncWithFolder(string folder)
+    public static SyncOutcome SyncWithFolder(string folder,
+        Func<IReadOnlyList<SyncConflict>, IReadOnlyDictionary<string, bool>?>? conflictResolver = null)
     {
         if (string.IsNullOrWhiteSpace(folder)) throw new InvalidOperationException("Pick a sync folder first.");
 
@@ -134,6 +169,19 @@ public static class SyncService
             var remoteGames = Store.LoadGamesFrom(remoteGamesPath) ?? new List<GameEntry>();
 
             var merge = MergeGames(localGames, remoteGames);
+
+            if (merge.ConflictItems.Count > 0)
+            {
+                var resolver = conflictResolver ?? ConflictResolver;
+                if (resolver is not null)
+                {
+                    var choices = resolver(merge.ConflictItems);
+                    if (choices is null)
+                        return new SyncOutcome("Sync cancelled. Nothing was changed.", merge, 0, false, Cancelled: true);
+                    merge = MergeGames(localGames, remoteGames, choices);
+                }
+            }
+
             var changedLocal = merge.AddedToLocal > 0 || merge.RemoteNewer > 0;
             var changedRemote = merge.AddedToRemote > 0 || merge.LocalNewer > 0;
 

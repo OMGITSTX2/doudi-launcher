@@ -126,6 +126,12 @@
                     <StackPanel>
                         <StackPanel x:Name="GameList" />
 
+                        <StackPanel x:Name="CollectionsSection" Visibility="Collapsed" Margin="0,12,0,0">
+                            <TextBlock Text="SAVED LISTS" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource Text.Muted}" Margin="4,0,0,6" />
+                            <StackPanel x:Name="CollectionsList" />
+                        </StackPanel>
+
                         <Border x:Name="AddGameRow" Style="{StaticResource GameRow}"
                                 MouseLeftButtonUp="AddGame_Click" Margin="0,2,0,0">
                             <StackPanel Orientation="Horizontal">
@@ -185,22 +191,22 @@
                     Padding="20,14,20,12">
                 <DockPanel LastChildFill="True">
                     <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
-                        <ComboBox x:Name="SortBox" Width="138" Height="34" Margin="0,0,6,0"
+                        <ComboBox x:Name="SortBox" Width="126" Height="34" Margin="0,0,6,0"
                                   SelectionChanged="Sort_Changed" ToolTip="Sort games"
                                   AutomationProperties.Name="Sort games" />
                         <Button x:Name="SortDirButton" Content="↑" Click="SortDir_Click"
-                                Style="{StaticResource IconButton}" Width="36" Height="34" Margin="0,0,12,0"
+                                Style="{StaticResource IconButton}" Width="36" Height="34" Margin="0,0,8,0"
                                 ToolTip="Change the sort direction"
                                 AutomationProperties.Name="Sort direction" />
                         <Button Content="Random" Click="Random_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="82" Padding="8,0" Margin="0,0,6,0"
+                                Height="34" Width="76" Padding="8,0" Margin="0,0,6,0"
                                 ToolTip="Pick a random game from the current view (Ctrl+R)" />
                         <Button Content="Fullscreen" Click="Fullscreen_Click" Style="{StaticResource TonalButton}"
-                                Height="34" Width="104" Padding="8,0" Margin="0,0,12,0"
+                                Height="34" Width="96" Padding="8,0" Margin="0,0,8,0"
                                 ToolTip="Open the full screen view (F11)" />
-                        <Grid Height="34" Width="200" Margin="0,0,4,0">
-                            <Canvas Width="200" Height="34" IsHitTestVisible="False">
-                                <Border x:Name="ViewPill" Width="74" Height="34"
+                        <Grid Height="34" Width="248" Margin="0,0,4,0">
+                            <Canvas Width="248" Height="34" IsHitTestVisible="False">
+                                <Border x:Name="ViewPill" Width="72" Height="34"
                                         Background="{DynamicResource Accent.Blue}" CornerRadius="8">
                                     <Border.RenderTransform>
                                         <TranslateTransform X="0" />
@@ -209,14 +215,17 @@
                             </Canvas>
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="DetailsViewButton" Content="Details" Click="ViewMode_Click" Tag="Details"
-                                        Style="{StaticResource ViewTabButton}" Height="34" Width="74"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="72"
                                         ToolTip="Details view (Ctrl+1)" />
                                 <Button x:Name="GridViewButton" Content="Grid" Click="ViewMode_Click" Tag="Grid"
-                                        Style="{StaticResource ViewTabButton}" Height="34" Width="60" Margin="4,0,0,0"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="54" Margin="4,0,0,0"
                                         ToolTip="Grid view (Ctrl+2)" />
                                 <Button x:Name="ListViewButton" Content="List" Click="ViewMode_Click" Tag="List"
-                                        Style="{StaticResource ViewTabButton}" Height="34" Width="58" Margin="4,0,0,0"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="52" Margin="4,0,0,0"
                                         ToolTip="List view (Ctrl+3)" />
+                                <Button x:Name="BoardViewButton" Content="Board" Click="ViewMode_Click" Tag="Board"
+                                        Style="{StaticResource ViewTabButton}" Height="34" Width="58" Margin="4,0,0,0"
+                                        ToolTip="Backlog board (Ctrl+4)" />
                             </StackPanel>
                         </Grid>
                     </StackPanel>
@@ -319,6 +328,20 @@
             <ScrollViewer x:Name="ContentScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="22,18,24,26">
+
+                    <!-- Shown while games are picked for a bulk edit -->
+                    <Border x:Name="SelectionBar" Visibility="Collapsed" Style="{StaticResource SectionCard}" Padding="12,8" Margin="0,0,0,14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Bulk edit..." Click="BulkEdit_Click" Style="{StaticResource HeroButton}"
+                                        Width="110" Height="32" FontSize="12" />
+                                <Button Content="Clear" Click="ClearBulkSelection_Click" Style="{StaticResource TonalButton}"
+                                        Width="70" Height="32" FontSize="12" Margin="8,0,0,0" />
+                            </StackPanel>
+                            <TextBlock x:Name="SelectionText" FontSize="13" Foreground="{DynamicResource Text.Primary}"
+                                       VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </DockPanel>
+                    </Border>
 
                     <!-- Games you were playing, one click away -->
                     <StackPanel x:Name="ContinuePanel" Margin="0,0,0,14" Visibility="Collapsed">
@@ -429,6 +452,20 @@
                             <TextBlock x:Name="DetailsSessionsText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
                                        TextWrapping="Wrap" Margin="0,4,0,0" MaxWidth="720" HorizontalAlignment="Left" Visibility="Collapsed" />
                             <WrapPanel x:Name="DetailsLinksPanel" Margin="0,6,0,0" />
+                            <StackPanel x:Name="DetailsShotsPanel" Margin="0,10,0,0" Visibility="Collapsed">
+                                <DockPanel Margin="0,0,0,6">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button Content="Capture" Click="CaptureShot_Click" Style="{StaticResource TonalButton}"
+                                                Width="82" Height="28" FontSize="11"
+                                                ToolTip="Save a screenshot of the screen for this game (F12)." />
+                                        <Button Content="Open folder" Click="OpenShotsFolder_Click" Style="{StaticResource TonalButton}"
+                                                Width="96" Height="28" FontSize="11" Margin="6,0,0,0" />
+                                    </StackPanel>
+                                    <TextBlock x:Name="DetailsShotsTitle" FontSize="12" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource Text.Secondary}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <WrapPanel x:Name="DetailsShotsList" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
@@ -437,6 +474,9 @@
 
                     <!-- List view -->
                     <StackPanel x:Name="ListHost" />
+
+                    <!-- Backlog board view -->
+                    <StackPanel x:Name="BoardHost" />
 
                     <StackPanel x:Name="NoGamesPanel" Margin="0,36,0,0" MaxWidth="660" HorizontalAlignment="Left">
                         <TextBlock Text="Your library is empty" FontFamily="{StaticResource Font.Display}" FontSize="22"

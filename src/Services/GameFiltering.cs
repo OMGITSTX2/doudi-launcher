@@ -58,6 +58,24 @@ public static class GameFiltering
         return list;
     }
 
+    /// <summary>The filter that a saved preset or smart list describes.</summary>
+    public static LibraryFilter FromPreset(FilterPresetEntry preset) => new()
+    {
+        Search = preset.Search ?? "",
+        FilterKey = string.IsNullOrWhiteSpace(preset.FilterKey) ? "All" : preset.FilterKey,
+        Genre = preset.Genre ?? "",
+        Platform = preset.Platform ?? "",
+        Source = preset.Source ?? "",
+        Completion = preset.Completion ?? "",
+        Tag = preset.Tag ?? "",
+        Category = preset.Category ?? "",
+        Collection = preset.Collection ?? "",
+    };
+
+    /// <summary>How many games a saved preset or smart list shows now, with the current settings.</summary>
+    public static int CountForPreset(IEnumerable<GameEntry> games, AppSettings settings, FilterPresetEntry preset) =>
+        Apply(games, settings, FromPreset(preset)).Count;
+
     public static bool Matches(GameEntry g, AppSettings settings, LibraryFilter filter) =>
         Matches(g, settings, filter, SearchQuery.Parse(filter.Search));
 

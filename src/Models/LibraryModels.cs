@@ -46,6 +46,14 @@ public sealed class LaunchProfileEntry
                              (RunAsAdmin ? "  ·  admin" : "");
 }
 
+/// <summary>One dated journal note for a game. Spoiler notes stay hidden until you show them.</summary>
+public sealed class JournalEntry
+{
+    public DateTime Date { get; set; } = DateTime.Now;
+    public string Text { get; set; } = "";
+    public bool Spoiler { get; set; }
+}
+
 /// <summary>One play session of a game.</summary>
 public sealed class PlaySession
 {
@@ -111,6 +119,9 @@ public sealed class AppSettings
     public string SyncFolder { get; set; } = "";
     public bool AutoSync { get; set; }
     public bool AutoBackup { get; set; } = true;
+
+    /// <summary>False until the first-run setup guide has been shown once.</summary>
+    public bool FirstRunDone { get; set; }
 
     // Window size and position, kept between runs.
     public bool HasWindowBounds { get; set; }
