@@ -1,0 +1,5 @@
+.build/
+build/
+.xcross/
+.DS_Store
+.sourcekit-lsp/

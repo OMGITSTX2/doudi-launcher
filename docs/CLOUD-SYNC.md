@@ -96,6 +96,12 @@ The apps use the same rules: read `users/{uid}/games` with the signed-in user, w
 changed games with a new `updatedAtMs`, write `deleted: true` with empty `data` for a
 deleted game, and remember the last synced hash and `updatedAtMs` per game locally.
 
+## Phone apps
+
+The iOS app lives in `mobile/ios` (SwiftUI, built with xcross). It uses the same
+account and the same data format: add a game on the phone and it shows up on the PC.
+Play time stays on the PC; the phone shows the play time it gets from the PC.
+
 ## Security
 
 - The Web API key and project id are not secrets. They are the same in every app.

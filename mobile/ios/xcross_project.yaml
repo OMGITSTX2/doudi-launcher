@@ -1,0 +1,4 @@
+swift:
+  org_id: com.doudi
+  product: DoudiTracker
+  info_path: Sources/DoudiTracker/Info.plist
