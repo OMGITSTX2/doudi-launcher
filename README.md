@@ -45,6 +45,10 @@ for each game.
 - **+ Add game:** pick a game folder and enter a name. The name fills from the folder
   path. The exe is not guessed: the first time you press **Play**, the launcher opens a
   file browser in the game folder. Pick the exe there.
+- **Add from catalog:** search the Steam Store or IGDB and add a game straight from
+  the online catalog. The game joins your list as **Plan to Play**, with its cover,
+  banner and details, and has no folder or exe, so you can track games on any system.
+  Open it from **+ Add from catalog** in the sidebar.
 - **Add every game in a folder:** scan a folder of games and add each game folder it
   finds. You pick each exe on its first **Play**.
 - **Import installed games:** finds games installed by Steam, Epic Games, GOG, EA,
@@ -295,6 +299,7 @@ doudi-launcher
     LibraryHealthWindow  check missing files, duplicates and details
     ActionEditWindow     edit one custom action
     AddGameWindow        add a game, or a folder of games
+    CatalogWindow        add a game from the online catalog
     ProfileEditWindow    edit one launch profile
     BulkMetadataWindow   fill metadata for many games
     PlayNextWindow       ranked suggestions from favorites, history and goals

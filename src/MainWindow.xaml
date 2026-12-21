@@ -142,6 +142,18 @@
                                            VerticalAlignment="Center" />
                             </StackPanel>
                         </Border>
+
+                        <Border x:Name="AddCatalogRow" Style="{StaticResource GameRow}"
+                                MouseLeftButtonUp="AddCatalog_Click" Margin="0,2,0,0"
+                                ToolTip="Search the Steam Store or IGDB and add a game to track, with its cover.">
+                            <StackPanel Orientation="Horizontal">
+                                <Rectangle Width="3" Height="14" RadiusX="1.5" RadiusY="1.5"
+                                           Fill="Transparent" VerticalAlignment="Center" />
+                                <TextBlock Text="+  Add from catalog" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Text.Secondary}" Margin="10,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -489,6 +501,9 @@
                                     Width="150" Height="40" />
                             <Button Content="Import installed games" Click="ImportGames_Click"
                                     Style="{StaticResource TonalButton}" Width="190" Height="40" Margin="10,0,0,0" />
+                            <Button Content="Add from catalog" Click="AddCatalogButton_Click"
+                                    Style="{StaticResource TonalButton}" Width="170" Height="40" Margin="10,0,0,0"
+                                    ToolTip="Search the Steam Store or IGDB and add a game to track, with its cover." />
                         </StackPanel>
                     </StackPanel>
 

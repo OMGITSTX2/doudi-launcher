@@ -2871,6 +2871,30 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AddFirstGame_Click(object sender, RoutedEventArgs e) => OpenAddGameDialog();
 
+    private void AddCatalog_Click(object sender, MouseButtonEventArgs e) => OpenCatalogDialog();
+
+    private void AddCatalogButton_Click(object sender, RoutedEventArgs e) => OpenCatalogDialog();
+
+    /// <summary>Adds a game from the online catalog as a tracker entry. The game has no folder or exe.</summary>
+    private void OpenCatalogDialog()
+    {
+        var dialog = new CatalogWindow(Games, _settings) { Owner = this };
+        if (dialog.ShowDialog() != true || dialog.Added is null) return;
+
+        var game = dialog.Added;
+        Games.Add(game);
+
+        Store.SaveGames(Games);
+        ReadFilterFromControls();
+        BuildFilterOptions();
+        ClearFilterControls();
+        SetSelectedGame(game);
+        _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+        RefreshUi();
+        _ = GameArt.WarmUpAsync(new[] { game });
+        ShowSnackbar("Added to your library: " + game.Name + ". Change its status when you start playing.");
+    }
+
     private void OpenAddGameDialog()
     {
         var dialog = new AddGameWindow(Games) { Owner = this };
