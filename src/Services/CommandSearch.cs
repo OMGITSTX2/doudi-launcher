@@ -25,6 +25,7 @@ public static class CommandSearch
             new("bulk-metadata", "Fill missing metadata", "Download metadata and artwork for many games", "bulk batch queue fill missing art"),
             new("repair-moved", "Find moved game folders", "Find games on another drive and repair their paths", "moved missing drive usb scan repair"),
             new("sync-now", "Sync library now", "Two-way sync with the sync folder", "merge cloud folder"),
+            new("cloud-sync", "Cloud sync now", "Send and receive games with your PC and phones", "cloud phone android ios sync account"),
             new("check-updates", "Check for updates", "Look for a newer Doudi Launcher release", "version new download"),
             new("disk-cleanup", "Disk cleanup advisor", "Sort games by size, find old games and move a game folder to another drive", "space size old stale move drive disk cleanup"),
             new("steam-import", "Import Steam local data", "Read play time, achievements and artwork from local Steam files", "steam playtime achievements art local"),

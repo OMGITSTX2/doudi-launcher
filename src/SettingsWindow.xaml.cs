@@ -11,6 +11,7 @@ public partial class SettingsWindow : Window
     private readonly bool _gamesRunning;
     private bool _restored;
     private bool _libraryBusy;
+    private bool _cloudBusy;
 
     public bool SettingsSaved { get; private set; }
     public bool EmulatorsChanged { get; private set; }
@@ -55,6 +56,11 @@ public partial class SettingsWindow : Window
         UpdateSyncState();
         IgdbIdBox.Text = settings.IgdbClientId;
         IgdbSecretBox.Text = settings.IgdbClientSecret;
+        CloudEmailBox.Text = settings.CloudEmail;
+        CloudProjectBox.Text = settings.CloudProjectId;
+        CloudApiKeyBox.Text = settings.CloudApiKey;
+        CloudAutoSyncBox.IsChecked = settings.CloudAutoSync;
+        UpdateCloudState();
         StartWithWindowsBox.IsChecked = SystemTools.StartsWithWindows();
 
         AboutText.Text = "Doudi Launcher " + BackupService.BuildVersion() +
@@ -109,6 +115,150 @@ public partial class SettingsWindow : Window
 
     /// <summary>True when a two-way sync changed the local library.</summary>
     public bool SyncFolderMerged { get; private set; }
+
+    /// <summary>True when a cloud sync changed the local library.</summary>
+    public bool CloudMerged { get; private set; }
+
+    private bool CloudSignedIn =>
+        _settings.CloudRefreshToken.Trim().Length > 0 && _settings.CloudUid.Trim().Length > 0;
+
+    private void CloudField_Changed(object sender, RoutedEventArgs e) => UpdateCloudState();
+
+    /// <summary>Shows the right cloud buttons for the sign-in state and says why a button is disabled.</summary>
+    private void UpdateCloudState()
+    {
+        if (CloudAccountText is null || CloudEmailBox is null || CloudPasswordBox is null) return;
+
+        var signedIn = CloudSignedIn;
+        var busy = _cloudBusy;
+        CloudAccountText.Text = signedIn
+            ? "Signed in as " + (_settings.CloudEmail.Length > 0 ? _settings.CloudEmail : _settings.CloudUid)
+            : "Not signed in";
+        CloudSignInPanel.Visibility = signedIn ? Visibility.Collapsed : Visibility.Visible;
+        CloudSignOutButton.Visibility = signedIn ? Visibility.Visible : Visibility.Collapsed;
+
+        var ready = CloudEmailBox.Text.Trim().Length > 0 && CloudPasswordBox.Password.Length > 0;
+        CloudSignInButton.IsEnabled = !busy && !signedIn && ready;
+        CloudSignInButton.ToolTip = busy
+            ? "Wait for the cloud to answer."
+            : signedIn ? "You are already signed in."
+            : ready ? "Sign in to cloud sync with this email and password." : "Type your email and password first.";
+        CloudCreateButton.IsEnabled = !busy && !signedIn && ready;
+        CloudCreateButton.ToolTip = busy
+            ? "Wait for the cloud to answer."
+            : signedIn ? "You are already signed in."
+            : ready ? "Make a new cloud sync account. Use at least 6 characters for the password." : "Type an email and a password of at least 6 characters first.";
+        CloudSyncButton.IsEnabled = !busy && signedIn;
+        CloudSyncButton.ToolTip = busy
+            ? "Wait for the cloud to answer."
+            : signedIn ? "Send and receive game changes now." : "Sign in first, then sync.";
+
+        CloudEmailBox.IsEnabled = !busy && !signedIn;
+        CloudPasswordBox.IsEnabled = !busy && !signedIn;
+        CloudProjectBox.IsEnabled = !busy;
+        CloudApiKeyBox.IsEnabled = !busy;
+    }
+
+    private async void CloudSignIn_Click(object sender, RoutedEventArgs e) => await CloudAuthAsync(create: false);
+
+    private async void CloudCreate_Click(object sender, RoutedEventArgs e) => await CloudAuthAsync(create: true);
+
+    private async System.Threading.Tasks.Task CloudAuthAsync(bool create)
+    {
+        if (_cloudBusy) return;
+
+        var project = CloudProjectBox.Text.Trim();
+        var apiKey = CloudApiKeyBox.Text.Trim();
+        var email = CloudEmailBox.Text.Trim();
+        var password = CloudPasswordBox.Password;
+
+        if (project.Length == 0 || apiKey.Length == 0)
+        {
+            CloudStatusText.Text = "Type the cloud project id and the Web API key from your Firebase project first.";
+            return;
+        }
+        if (email.Length == 0 || password.Length == 0)
+        {
+            CloudStatusText.Text = "Type your email and password first.";
+            return;
+        }
+
+        _cloudBusy = true;
+        UpdateCloudState();
+        CloudStatusText.Text = create ? "Making the account..." : "Signing in...";
+
+        try
+        {
+            var account = await System.Threading.Tasks.Task.Run(() => create
+                ? CloudSyncService.CreateAccountAsync(apiKey, email, password)
+                : CloudSyncService.SignInAsync(apiKey, email, password));
+
+            _settings.CloudProjectId = project;
+            _settings.CloudApiKey = apiKey;
+            _settings.CloudEmail = account.Email;
+            _settings.CloudUid = account.Uid;
+            _settings.CloudRefreshToken = account.RefreshToken;
+            CloudPasswordBox.Password = "";
+            Store.SaveSettings(_settings);
+            CloudStatusText.Text = create
+                ? "Account made. This PC is signed in. Use the same email and password on your phones later."
+                : "Signed in. Games now sync with your other devices.";
+            CloudSyncService.RequestSync();
+        }
+        catch (Exception ex)
+        {
+            CloudStatusText.Text = (create ? "Could not make the account. " : "Could not sign in. ") + ex.Message;
+        }
+        finally
+        {
+            _cloudBusy = false;
+            UpdateCloudState();
+        }
+    }
+
+    private void CloudSignOut_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.CloudEmail = "";
+        _settings.CloudUid = "";
+        _settings.CloudRefreshToken = "";
+        CloudSyncService.ClearSession();
+        Store.SaveSettings(_settings);
+        CloudStatusText.Text = "Signed out on this PC. Your games stay here and in the cloud.";
+        UpdateCloudState();
+    }
+
+    private async void CloudSyncNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cloudBusy || !CloudSignedIn)
+        {
+            UpdateCloudState();
+            return;
+        }
+
+        _settings.CloudProjectId = CloudProjectBox.Text.Trim();
+        _settings.CloudApiKey = CloudApiKeyBox.Text.Trim();
+        _cloudBusy = true;
+        UpdateCloudState();
+        CloudStatusText.Text = "Syncing with the cloud...";
+
+        try
+        {
+            var games = Store.LoadGames() ?? new List<GameEntry>();
+            var outcome = await System.Threading.Tasks.Task.Run(() => CloudSyncService.SyncAsync(_settings, games));
+            CloudStatusText.Text = outcome.Summary +
+                (outcome.ChangedLocal ? " Press Close, then Reload (F5) to see the changes from the cloud." : "");
+            CloudMerged = CloudMerged || outcome.ChangedLocal;
+        }
+        catch (Exception ex)
+        {
+            CloudStatusText.Text = "Cloud sync failed. " + ex.Message;
+        }
+        finally
+        {
+            _cloudBusy = false;
+            UpdateCloudState();
+        }
+    }
 
     private void Updates_Click(object sender, RoutedEventArgs e)
     {
@@ -300,6 +450,9 @@ public partial class SettingsWindow : Window
         _settings.SyncFolder = SyncBox.Text.Trim();
         _settings.IgdbClientId = IgdbIdBox.Text.Trim();
         _settings.IgdbClientSecret = IgdbSecretBox.Text.Trim();
+        _settings.CloudProjectId = CloudProjectBox.Text.Trim();
+        _settings.CloudApiKey = CloudApiKeyBox.Text.Trim();
+        _settings.CloudAutoSync = CloudAutoSyncBox.IsChecked == true;
 
         try
         {

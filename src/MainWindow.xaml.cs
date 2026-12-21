@@ -42,6 +42,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private DispatcherTimer? _snackTimer;
     private DispatcherTimer? _warmUpTimer;
     private DispatcherTimer? _backupTimer;
+    private DispatcherTimer? _cloudTimer;
+    private DispatcherTimer? _cloudDebounce;
+    private bool _cloudSyncing;
     private bool _performanceModeActive;
     private bool _warmUpPending;
     private bool _autoBackupPending;
@@ -276,6 +279,17 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _backupTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(10) };
         _backupTimer.Tick += (_, _) => { _backupTimer?.Stop(); QueueAutoBackup(); };
         _backupTimer.Start();
+
+        // Cloud sync: one check soon after start, every 5 minutes, and a few seconds after every local save.
+        CloudSyncService.SyncRequested += OnCloudSyncRequested;
+        var cloudStart = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        cloudStart.Tick += (_, _) => { cloudStart.Stop(); _ = RunCloudSyncAsync(false); };
+        cloudStart.Start();
+        _cloudTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
+        _cloudTimer.Tick += (_, _) => _ = RunCloudSyncAsync(false);
+        _cloudTimer.Start();
+        _cloudDebounce = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _cloudDebounce.Tick += (_, _) => { _cloudDebounce?.Stop(); _ = RunCloudSyncAsync(false); };
 
         // Update check waits a few seconds, so it never slows the first paint.
         _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
@@ -3067,7 +3081,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (dialog.EmulatorsChanged) _emulators = Store.LoadEmulators();
         if (!saved) return;
 
-        if (dialog.LibraryRestored || dialog.SyncFolderMerged)
+        if (dialog.LibraryRestored || dialog.SyncFolderMerged || dialog.CloudMerged)
         {
             ReloadLibraryFromDisk();
             return;
@@ -3197,6 +3211,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             case "journal-selected": if (_game is not null) OpenJournal(_game); break;
             case "capture-selected": if (_game is not null) CaptureScreenshot(_game); break;
             case "sync-now": _ = SyncNowAsync(); break;
+            case "cloud-sync": _ = RunCloudSyncAsync(true); break;
             case "check-updates": _ = OpenUpdatesAsync(); break;
             case "backup-saves-selected": if (_game is not null) BackUpSavesNow(_game); break;
             case "open-save-folder-selected": if (_game is not null) OpenSaveFolder(_game); break;
@@ -4191,6 +4206,95 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             App.Log(ex, "sync now");
             ShowSnackbar("Sync failed: " + ex.Message);
+        }
+    }
+
+    // ---------------------------------------------------------------- cloud sync
+
+    private bool CloudSignedIn =>
+        _settings is not null &&
+        _settings.CloudRefreshToken.Trim().Length > 0 && _settings.CloudUid.Trim().Length > 0 &&
+        _settings.CloudProjectId.Trim().Length > 0 && _settings.CloudApiKey.Trim().Length > 0;
+
+    private void OnCloudSyncRequested()
+    {
+        if (Dispatcher.HasShutdownStarted) return;
+        if (!Dispatcher.CheckAccess())
+        {
+            Dispatcher.BeginInvoke(new Action(OnCloudSyncRequested));
+            return;
+        }
+
+        if (_settings is null || !_settings.CloudAutoSync || !CloudSignedIn || _cloudDebounce is null) return;
+        _cloudDebounce.Stop();
+        _cloudDebounce.Start();
+    }
+
+    /// <summary>
+    /// Sends local changes to the cloud and brings back changes from other devices.
+    /// Automatic runs skip while a game runs, so they never slow a game. Manual runs say why.
+    /// </summary>
+    private async Task RunCloudSyncAsync(bool manual)
+    {
+        if (_cloudSyncing)
+        {
+            if (manual) ShowSnackbar("A cloud sync is already running.");
+            return;
+        }
+        if (_settings is null || !CloudSignedIn)
+        {
+            if (manual) ShowSnackbar("Sign in to cloud sync in Settings first.");
+            return;
+        }
+        if (!manual && !_settings.CloudAutoSync) return;
+        if (AnyRunActive)
+        {
+            if (manual) ShowSnackbar("Close the running games first, then sync.");
+            return;
+        }
+
+        _cloudSyncing = true;
+        if (manual) ShowSnackbar("Syncing with the cloud...");
+
+        try
+        {
+            var snapshot = Games.ToList();
+            var result = await Task.Run(() => CloudSyncService.SyncAsync(_settings, snapshot));
+
+            if (result.ChangedLocal && !AnyRunActive && !Dispatcher.HasShutdownStarted)
+            {
+                var selectedId = _game?.Id ?? "";
+                Games.Clear();
+                foreach (var game in result.MergedGames) Games.Add(game);
+
+                _loadingFilters = true;
+                ReadFilterFromControls();
+                BuildFilterOptions();
+                BuildSortAndGroup();
+                _loadingFilters = false;
+
+                var selected = Games.FirstOrDefault(g =>
+                                   string.Equals(g.Id, selectedId, StringComparison.OrdinalIgnoreCase))
+                               ?? Games.FirstOrDefault();
+                SetSelectedGame(selected);
+                _visibleGames = GameFiltering.Apply(Games, _settings, _filter);
+                RefreshUi();
+                _ = GameArt.WarmUpAsync(Games);
+                ShowSnackbar(result.Summary);
+            }
+            else if (manual)
+            {
+                ShowSnackbar(result.Summary);
+            }
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "cloud sync");
+            if (manual) ShowSnackbar("Cloud sync failed: " + ex.Message);
+        }
+        finally
+        {
+            _cloudSyncing = false;
         }
     }
 

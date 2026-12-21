@@ -134,6 +134,14 @@ public sealed class AppSettings
     public string IgdbClientId { get; set; } = "";
     public string IgdbClientSecret { get; set; } = "";
 
+    // Cloud sync (Firebase Authentication + Cloud Firestore). The refresh token signs this PC in and stays on this PC.
+    public string CloudProjectId { get; set; } = "";
+    public string CloudApiKey { get; set; } = "";
+    public string CloudEmail { get; set; } = "";
+    public string CloudUid { get; set; } = "";
+    public string CloudRefreshToken { get; set; } = "";
+    public bool CloudAutoSync { get; set; } = true;
+
     public List<FilterPresetEntry> Presets { get; set; } = new();
 }
 

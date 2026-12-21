@@ -137,6 +137,69 @@
 
                 <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
                     <StackPanel>
+                        <TextBlock Text="Cloud sync" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
+                        <TextBlock Text="Sign in with the same account on this PC and on your phones. A game you add or change on one device shows up on the others by themselves. No files to move."
+                                   FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,0,0,10" />
+                        <TextBlock x:Name="CloudAccountText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}" Margin="0,0,0,8" />
+                        <StackPanel x:Name="CloudSignInPanel">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Account email" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                    <TextBox x:Name="CloudEmailBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                             TextChanged="CloudField_Changed" AutomationProperties.Name="Cloud account email" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Password" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                    <PasswordBox x:Name="CloudPasswordBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                                 PasswordChanged="CloudField_Changed" AutomationProperties.Name="Cloud account password" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button x:Name="CloudSignInButton" Content="Sign in" Click="CloudSignIn_Click" Style="{StaticResource HeroButton}"
+                                        Width="120" Height="36" ToolTipService.ShowOnDisabled="True" ToolTip="Type your email and password first." />
+                                <Button x:Name="CloudCreateButton" Content="Create account" Click="CloudCreate_Click" Style="{StaticResource TonalButton}"
+                                        Width="140" Height="36" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Type an email and a password of at least 6 characters first." />
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                            <Button x:Name="CloudSignOutButton" Content="Sign out" Click="CloudSignOut_Click" Style="{StaticResource TonalButton}"
+                                    Width="110" Height="36" ToolTip="Sign out of cloud sync on this PC. Your games stay on this PC." />
+                            <Button x:Name="CloudSyncButton" Content="Sync now" Click="CloudSyncNow_Click" Style="{StaticResource TonalButton}"
+                                    Width="120" Height="36" Margin="8,0,0,0" ToolTipService.ShowOnDisabled="True" ToolTip="Sign in first, then sync." />
+                        </StackPanel>
+                        <CheckBox x:Name="CloudAutoSyncBox" Content="Sync with the cloud automatically when games change" Margin="0,10,0,0"
+                                  ToolTip="The launcher sends changes a few seconds after every save, and checks for changes from your phones every 5 minutes and at start." />
+                        <TextBlock x:Name="CloudStatusText" FontSize="12" Foreground="{DynamicResource Text.Muted}"
+                                   TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,8,0,0" />
+                        <Grid Margin="0,12,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="16" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Cloud project id" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="CloudProjectBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Cloud project id" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Web API key" FontSize="12" Foreground="{DynamicResource Text.Muted}" />
+                                <TextBox x:Name="CloudApiKeyBox" Height="36" Margin="0,6,0,0" VerticalContentAlignment="Center"
+                                         AutomationProperties.Name="Cloud Web API key" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Text="The project id and Web API key come from your Firebase project (Project settings, then Web API key). They are not secrets. The same two values go into the Android and iOS apps."
+                                   FontSize="11" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                    </StackPanel>
+                </Border>
+
+                <Border Style="{StaticResource SectionCard}" Margin="0,0,0,12">
+                    <StackPanel>
                         <TextBlock Text="Metadata lookup" FontFamily="{StaticResource Font.Display}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,6" />
                         <TextBlock Text="Steam Store lookup needs no key. IGDB needs a free client id and secret from a Twitch developer account. Keys stay on this PC."
                                    FontSize="12" Foreground="{DynamicResource Text.Muted}" TextWrapping="Wrap" MaxWidth="620" HorizontalAlignment="Left" Margin="0,0,0,12" />

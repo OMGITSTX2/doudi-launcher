@@ -153,6 +153,13 @@ for each game.
   copy or the folder copy for each game, or cancel the sync. Artwork,
   themes, scripts, settings and emulators are merged too. Use **Two-way sync now** in
   Settings or **Sync library now** in the command palette.
+- **Cloud sync:** sign in with one account in Settings, then the library syncs with the
+  cloud by itself (Firebase Authentication and Cloud Firestore). A game added or changed
+  on a phone shows up here, and changes here show up on the phones. No files to export or
+  import. Sync runs a few seconds after every save, every 5 minutes, at start, and from
+  **Cloud sync now** in Settings or the command palette. The newer edit wins per game;
+  journal notes and play sessions of both copies are kept; a delete removes the game on
+  all devices. Setup steps for the free cloud project are in `docs\CLOUD-SYNC.md`.
 - **Disk cleanup:** **Disk cleanup** (in the command palette) lists games not played
   for months, with folder size, and can move a game folder to another drive and update
   its paths.
@@ -314,7 +321,10 @@ State files in `data\`:
   good copy is kept as `games.json.bak`; if the file is broken at start, the launcher
   loads the `.bak`.
 - `settings.json` – theme, view, sort, filter presets, window size and position, tray and
-  startup options, automatic backup, sync folder and optional IGDB keys. The previous
+  startup options, automatic backup, sync folder, optional IGDB keys and the cloud sync
+  sign-in (the refresh token stays on this PC).
+- `cloud-sync.json` – the hash and change time of every game at the last cloud sync, so
+  the launcher knows what changed here and what changed on the phones. The previous
   good copy is kept as `settings.json.bak`; if `settings.json` is broken at start, the
   launcher loads the `.bak` and saves the broken file as `settings.json.broken`.
 - `emulators.json` – emulator profiles. Built-in profiles are written when you save the

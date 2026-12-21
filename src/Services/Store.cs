@@ -99,6 +99,7 @@ public static class Store
 
         WriteAtomic(AppPaths.GamesPath, JsonSerializer.Serialize(list, Options));
         BackupService.SyncAfterSave();
+        CloudSyncService.RequestSync();
     }
 
     public static void SaveGamesQuiet(IEnumerable<GameEntry> games)
