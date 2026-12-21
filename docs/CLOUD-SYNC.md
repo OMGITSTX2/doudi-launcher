@@ -40,9 +40,11 @@ writes a day, which is far more than a personal game list uses.
   devices, and records delete markers for games deleted here.
 - Sync runs by itself: a few seconds after every save, every 5 minutes, at start, and
   from **Cloud sync now** in Settings or the command palette (Ctrl+K).
-- If two devices change the same game, the newer change wins. Journal notes and play
-  sessions of both copies are kept, and play time is added up. If both changes have the
-  same time, the PC copy wins and the conflict is reported.
+- Play time is tracked on the PC only, because games start there. Phones show the play
+  time they get from the PC and do not add sessions.
+- If two devices change the same game, the newer change wins. Journal notes from both
+  copies are kept. If both changes have the same time, the PC copy wins and the conflict
+  is reported.
 - Deleting a game on a device sends a small delete marker. The marker stays in the cloud
   so other devices remove the game too. A game edited on another device after the delete
   wins over the delete.

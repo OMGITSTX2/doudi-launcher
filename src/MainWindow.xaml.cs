@@ -86,6 +86,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private sealed class RunState
     {
         public Process? Process;
+        public int ProcessId;
+        public long ProcessStartUtcTicks;
         public DateTime StartLocal;
         public DateTime LastTickUtc;
         public long SessionSeconds;
@@ -303,6 +305,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         // The tick timer only runs while a game or port is running.
         _tickTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         _tickTimer.Tick += Tick_Timer;
+
+        // Continue the play time of games that were running when the launcher last closed or stopped.
+        RecoverRunningSessions();
 
         // The welcome guide runs once on a fresh install, after the window is ready.
         Dispatcher.BeginInvoke(new Action(ShowFirstRunGuide), DispatcherPriority.ApplicationIdle);
@@ -589,6 +594,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         {
             // Write the games first: SaveSettings also copies both files to the sync folder.
             Store.SaveGamesQuiet(Games);
+            SaveRunningSessions();
             Store.SaveSettings(_settings);
         }
         catch (Exception ex)
@@ -720,6 +726,179 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
+    /// <summary>Saves the running games, so play time does not stop if the launcher closes or crashes.</summary>
+    private void SaveRunningSessions()
+    {
+        var list = _gameRuns.Select(pair => new RunningSession
+        {
+            GameId = pair.Key.Id,
+            ProcessId = pair.Value.ProcessId,
+            ProcessStartUtcTicks = pair.Value.ProcessStartUtcTicks,
+            StartUtc = pair.Value.StartLocal.ToUniversalTime(),
+            LastSeenUtc = pair.Value.LastTickUtc,
+            SessionSeconds = pair.Value.SessionSeconds,
+            External = pair.Value.ExternalUri,
+        }).ToList();
+
+        RunningSessionService.Save(list);
+    }
+
+    /// <summary>
+    /// Continues the sessions of games that were running when the launcher last closed or
+    /// stopped. A game that still runs is watched again. A game that ended while the
+    /// launcher was away gets its session closed at the last time the launcher saw it.
+    /// </summary>
+    private void RecoverRunningSessions()
+    {
+        var saved = RunningSessionService.Load();
+        if (saved.Count == 0) return;
+
+        var changed = false;
+        var touched = false;
+        var recoveries = RunningSessionService.PlanRecovery(saved, Games, RunningSessionService.IsStillRunning);
+
+        foreach (var recovery in recoveries)
+        {
+            if (recovery.Game is null || recovery.Kind == RecoveryKind.Drop) continue;
+            touched = true;
+
+            if (recovery.Kind == RecoveryKind.Resume && TryResumeSession(recovery)) continue;
+
+            FinishSavedSession(recovery);
+            changed = true;
+        }
+
+        SaveRunningSessions();
+
+        if (changed) Store.SaveGamesQuiet(Games);
+        if (touched)
+        {
+            RefreshUi();
+            NotifyHero();
+        }
+    }
+
+    private bool TryResumeSession(RunningRecovery recovery)
+    {
+        var game = recovery.Game!;
+        var session = recovery.Session;
+
+        try
+        {
+            var process = Process.GetProcessById(session.ProcessId);
+            if (process.HasExited)
+            {
+                process.Dispose();
+                return false;
+            }
+
+            var state = new RunState
+            {
+                StartLocal = session.StartUtc.ToLocalTime(),
+                LastTickUtc = session.LastSeenUtc,
+                SessionSeconds = session.SessionSeconds,
+                ProcessId = session.ProcessId,
+                ProcessStartUtcTicks = session.ProcessStartUtcTicks,
+            };
+
+            _gameRuns[game] = state;
+            AttachProcess(game, state, process);
+
+            if (_gameRuns.ContainsKey(game))
+            {
+                game.IsRunning = true;
+                game.Status = "Running...";
+                game.LastPlayed = DateTime.Now;
+                game.NotifyLibraryChanged();
+                UpdatePerformanceMode();
+                EnsureTickTimer();
+                App.Log("session resumed for " + game.Name + " (" + session.SessionSeconds + "s before)");
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex, "session resume failed for " + game.Name);
+            return false;
+        }
+    }
+
+    private static void FinishSavedSession(RunningRecovery recovery)
+    {
+        var game = recovery.Game!;
+        var session = recovery.Session;
+
+        game.IsRunning = false;
+        if (game.Status.StartsWith("Running", StringComparison.OrdinalIgnoreCase)) game.Status = "Stopped.";
+
+        if (session.SessionSeconds > 0)
+        {
+            game.Sessions.Add(new PlaySession
+            {
+                Start = session.StartUtc.ToLocalTime(),
+                End = session.LastSeenUtc.ToLocalTime(),
+                Seconds = session.SessionSeconds,
+            });
+            if (game.Sessions.Count > 100) game.Sessions.RemoveRange(0, game.Sessions.Count - 100);
+        }
+
+        game.PlayCount++;
+        game.NotifyLibraryChanged();
+    }
+
+    /// <summary>Watches a game process. The session ends when the process closes, in any way.</summary>
+    private void AttachProcess(GameEntry game, RunState state, Process process)
+    {
+        state.Process = process;
+        state.ExternalUri = false;
+        state.ProcessId = process.Id;
+        state.ProcessStartUtcTicks = RunningSessionService.StartTicks(process);
+
+        process.EnableRaisingEvents = true;
+        process.Exited += (_, _) =>
+        {
+            if (Dispatcher.HasShutdownStarted) return;
+            Dispatcher.BeginInvoke(new Action(() => OnGameExited(game, state)));
+        };
+
+        if (process.HasExited) OnGameExited(game, state);
+    }
+
+    /// <summary>
+    /// A store link starts the game through another program, so there is no process at
+    /// first. Look for the game process in the game folder for a short time, then watch
+    /// it. When none is found, the session runs until the user presses Stop.
+    /// </summary>
+    private async Task WatchUriGameAsync(GameEntry game, RunState state)
+    {
+        if (string.IsNullOrWhiteSpace(game.Folder)) return;
+        var launchedUtc = state.StartLocal.ToUniversalTime().AddSeconds(-2);
+
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            await Task.Delay(1500);
+            if (Dispatcher.HasShutdownStarted) return;
+            if (!_gameRuns.TryGetValue(game, out var current) || !ReferenceEquals(current, state)) return;
+
+            var process = RunningSessionService.FindProcessInFolder(game.Folder, launchedUtc, Environment.ProcessId);
+            if (process is null) continue;
+
+            AttachProcess(game, state, process);
+            if (_gameRuns.ContainsKey(game))
+            {
+                game.IsRunning = true;
+                game.Status = "Running...";
+                game.NotifyLibraryChanged();
+                RefreshUi();
+                SaveRunningSessions();
+                App.Log("store link game process found: " + game.Name);
+            }
+
+            return;
+        }
+    }
+
     private static long CreditSeconds(RunState state)
     {
         var delta = (DateTime.UtcNow - state.LastTickUtc).TotalSeconds;
@@ -781,6 +960,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             try
             {
                 Store.SaveGamesQuiet(Games);
+                SaveRunningSessions();
             }
             catch (Exception ex)
             {
@@ -2514,6 +2694,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         var state = new RunState
         {
             Process = outcome.Process,
+            ProcessId = outcome.Process?.Id ?? 0,
+            ProcessStartUtcTicks = RunningSessionService.StartTicks(outcome.Process),
             StartLocal = DateTime.Now,
             LastTickUtc = DateTime.UtcNow,
             ExternalUri = outcome.Process is null,
@@ -2531,23 +2713,18 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
         if (outcome.Process is { } process)
         {
-            process.EnableRaisingEvents = true;
-            process.Exited += (_, _) =>
-            {
-                if (Dispatcher.HasShutdownStarted) return;
-                Dispatcher.BeginInvoke(new Action(() => OnGameExited(game, state)));
-            };
-
-            if (process.HasExited) OnGameExited(game, state);
+            AttachProcess(game, state, process);
         }
         else
         {
             game.Status = "Launched through " + outcome.Target + ".";
+            _ = WatchUriGameAsync(game, state);
         }
 
         if (_gameRuns.ContainsKey(game))
         {
             game.NotifyLibraryChanged();
+            SaveRunningSessions();
             Store.SaveGames(Games);
         }
 
@@ -2634,6 +2811,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         _gameRuns.Remove(game);
+        SaveRunningSessions();
         UpdatePerformanceMode();
         EnsureTickTimer();
 

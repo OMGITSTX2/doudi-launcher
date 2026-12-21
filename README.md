@@ -66,7 +66,12 @@ for each game.
 - **Play and Stop:** **Play** starts the selected game. While it runs, the button turns
   red and says **Stop**. **Stop** closes the game and its child processes. The button
   goes back to **Play** when the game closes by itself. A game that is already starting
-  cannot start a second time at the same moment.
+  cannot start a second time at the same moment. Play time counts from launch until the
+  game closes, in any way: closed by the user, crashed, stopped here, or closed from Task
+  Manager. If the launcher closes, restarts or stops while a game runs, the timing
+  continues from the running game on the next start. A store link that starts a game
+  through another program is watched in the game folder for a short time; if no process
+  is found, the session runs until you press **Stop**.
 - **Exit report:** each session saves its exit code. If a game closes with an error, a
   small notice offers **Play again** and **Open app.log**, and the game shows a crash
   count in its details.
@@ -324,7 +329,9 @@ State files in `data\`:
   startup options, automatic backup, sync folder, optional IGDB keys and the cloud sync
   sign-in (the refresh token stays on this PC).
 - `cloud-sync.json` – the hash and change time of every game at the last cloud sync, so
-  the launcher knows what changed here and what changed on the phones. The previous
+  the launcher knows what changed here and what changed on the phones.
+- `running-sessions.json` – the games that are running, so play time continues after a
+  launcher close or restart. The file is removed when no game runs. The previous
   good copy is kept as `settings.json.bak`; if `settings.json` is broken at start, the
   launcher loads the `.bak` and saves the broken file as `settings.json.broken`.
 - `emulators.json` – emulator profiles. Built-in profiles are written when you save the
