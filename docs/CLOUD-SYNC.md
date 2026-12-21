@@ -50,6 +50,31 @@ writes a day, which is far more than a personal game list uses.
   wins over the delete.
 - Offline changes stay on the device and go out on the next sync.
 
+## Merge engine and change list (the base for all three apps)
+
+Each app does the same three steps. The PC code is in `Services/CloudSyncService.cs`
+and is covered by the console test harness.
+
+1. **Change list of this device.** Compare each game with the hash and change time
+   saved at the last sync. A new or edited game gives an **Upsert** change with its id,
+   the game and a change time in UTC milliseconds. A game that was removed gives a
+   **Delete** change (no game data) with the current time. Unchanged games are left out.
+   On the PC this is `CloudSyncService.LocalChanges` and `Plan.Changes`.
+2. **Merge with the cloud copy.** Compare the device copy and the cloud copy of each
+   game:
+   - one side changed: that change is sent or received;
+   - both changed: the newer change time wins;
+   - same time with different data: the device copy wins and a conflict is reported;
+   - a delete is a change with the flag `deleted` set, so every device removes the game;
+     a game edited after the delete wins over the delete;
+   - journal notes and play sessions of both copies are always kept as a union
+     (`MergeActivity`). Play time is tracked on the PC only.
+3. **Apply the change list.** An **Upsert** adds the game or replaces it. A **Delete**
+   removes the game and remembers the delete marker so the game does not come back.
+   On the PC this is `CloudSyncService.ApplyChange`.
+
+After a sync, save the hash and change time of every game as the new last-sync state.
+
 ## Data format (for the Android and iOS apps)
 
 Collection: `users/{uid}/games/{gameId}`. Document fields:

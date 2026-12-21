@@ -46,6 +46,21 @@ public sealed record CloudWrite(GameEntry Game, long UpdatedAtMs);
 /// <summary>A game to mark as deleted in the cloud with its change time.</summary>
 public sealed record CloudDelete(string Id, long UpdatedAtMs);
 
+public enum CloudChangeKind
+{
+    /// <summary>Add a new game or replace a game.</summary>
+    Upsert,
+
+    /// <summary>Delete a game. Game is null.</summary>
+    Delete,
+}
+
+/// <summary>
+/// One change in a change list: add or edit a game, or delete it. All three apps use
+/// this same idea: a device sends only its changes, and the other devices apply them.
+/// </summary>
+public sealed record CloudChange(string GameId, CloudChangeKind Kind, GameEntry? Game, long UpdatedAtMs);
+
 /// <summary>What a merge decided to send and receive.</summary>
 public sealed class CloudSyncPlan
 {
@@ -57,6 +72,12 @@ public sealed class CloudSyncPlan
     public List<GameEntry> MergedGames { get; } = new();
     public CloudSyncState NextState { get; set; } = new();
     public bool LocalChanged { get; set; }
+
+    /// <summary>The change list this PC sends to the other devices after the merge.</summary>
+    public List<CloudChange> Changes { get; } = new();
+
+    /// <summary>The change list this PC applies on itself from the other devices.</summary>
+    public List<CloudChange> Incoming { get; } = new();
 }
 
 /// <summary>Result of one cloud sync.</summary>
@@ -376,7 +397,91 @@ public static class CloudSyncService
         next.Games = marks;
         plan.MergedGames.AddRange(merged);
         plan.NextState = next;
+
+        foreach (var write in plan.PushGames)
+            plan.Changes.Add(new CloudChange(write.Game.Id, CloudChangeKind.Upsert, write.Game, write.UpdatedAtMs));
+        foreach (var delete in plan.PushDeletes)
+            plan.Changes.Add(new CloudChange(delete.Id, CloudChangeKind.Delete, null, delete.UpdatedAtMs));
+        foreach (var game in plan.PullGames)
+            plan.Incoming.Add(new CloudChange(game.Id, CloudChangeKind.Upsert, game, marks[game.Id].UpdatedAtMs));
+        foreach (var id in plan.PullDeletes)
+            plan.Incoming.Add(new CloudChange(id, CloudChangeKind.Delete, null, marks[id]?.UpdatedAtMs ?? 0));
+
         return plan;
+    }
+
+    // ---------------------------------------------------------------- change list (pure)
+
+    /// <summary>
+    /// The change list of this device before any merge: one entry for every game that
+    /// was added or edited since the last sync, and one delete entry for every game that
+    /// was removed since the last sync. Unchanged games are left out.
+    /// </summary>
+    public static List<CloudChange> LocalChanges(IReadOnlyList<GameEntry> local, CloudSyncState state, DateTime nowUtc)
+    {
+        var nowMs = new DateTimeOffset(nowUtc).ToUnixTimeMilliseconds();
+        var saved = state?.Games ?? new Dictionary<string, CloudSyncMark>();
+        var changes = new List<CloudChange>();
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var game in local ?? Array.Empty<GameEntry>())
+        {
+            if (game is null || string.IsNullOrWhiteSpace(game.Id)) continue;
+            if (!ids.Add(game.Id)) continue;
+
+            saved.TryGetValue(game.Id, out var mark);
+            var hash = Hash(game);
+            if (mark is not null && string.Equals(mark.Hash, hash, StringComparison.Ordinal)) continue;
+
+            changes.Add(new CloudChange(game.Id, CloudChangeKind.Upsert, game, LocalEditMs(game, mark, nowMs)));
+        }
+
+        foreach (var pair in saved)
+        {
+            if (string.IsNullOrWhiteSpace(pair.Key) || pair.Value is null || string.IsNullOrWhiteSpace(pair.Value.Hash)) continue;
+            if (ids.Contains(pair.Key)) continue;
+            changes.Add(new CloudChange(pair.Key, CloudChangeKind.Delete, null, nowMs));
+        }
+
+        return changes;
+    }
+
+    /// <summary>
+    /// Applies one change from a change list to a local game list. Returns true when the
+    /// list changed. A delete of a game that is not in the list changes nothing.
+    /// </summary>
+    public static bool ApplyChange(IList<GameEntry> local, CloudChange change)
+    {
+        if (local is null || change is null || string.IsNullOrWhiteSpace(change.GameId)) return false;
+
+        var index = -1;
+        for (var i = 0; i < local.Count; i++)
+        {
+            var item = local[i];
+            if (item is not null && string.Equals(item.Id, change.GameId, StringComparison.OrdinalIgnoreCase))
+            {
+                index = i;
+                break;
+            }
+        }
+
+        if (change.Kind == CloudChangeKind.Delete)
+        {
+            if (index < 0) return false;
+            local.RemoveAt(index);
+            return true;
+        }
+
+        if (change.Game is null) return false;
+        change.Game.Id = change.GameId;
+        if (index >= 0)
+        {
+            local[index] = change.Game;
+            return true;
+        }
+
+        local.Add(change.Game);
+        return true;
     }
 
     private static void ApplyRemote(CloudGameDoc doc, CloudSyncPlan plan, Action<GameEntry> replace,
